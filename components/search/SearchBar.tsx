@@ -105,8 +105,11 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web' ? { outlineStyle: 'none' as any } : null),
   },
   clearButton: {
-    padding: 4,
-    marginLeft: 8,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 4,
   },
   loader: {
     marginLeft: 8,

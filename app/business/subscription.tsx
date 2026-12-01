@@ -7,7 +7,7 @@ import {
   ActivityIndicator,
   Platform,
   ScrollView,
-  Alert,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -26,6 +26,14 @@ import {
   purchaseLocationSubscription,
   restoreLocationPurchases,
 } from '../../utils/purchases';
+import { notify } from '../../utils/notify';
+import { Seo } from '../../components/Seo';
+import {
+  classifySubscription,
+  DEFAULT_LOCATION_PRICE_NET_PLN,
+  DEFAULT_TRIAL_DAYS,
+  subscriptionPriceLabel,
+} from '../../utils/subscriptionPrice';
 
 const STATUS_PL: Record<string, string> = {
   trialing: 'Okres próbny',
@@ -44,13 +52,8 @@ function formatDate(value?: string | null) {
   }
 }
 
-function notify(title: string, message: string) {
-  if (Platform.OS === 'web') {
-    window.alert(`${title}\n${message}`);
-  } else {
-    Alert.alert(title, message);
-  }
-}
+const IOS_STORE_URL = process.env.EXPO_PUBLIC_IOS_STORE_URL || 'https://apps.apple.com/search?term=Sessly';
+const ANDROID_STORE_URL = process.env.EXPO_PUBLIC_ANDROID_STORE_URL || 'https://play.google.com/store/search?q=Sessly&c=apps';
 
 export default function BusinessSubscriptionScreen() {
   const [loading, setLoading] = useState(true);
@@ -117,7 +120,7 @@ export default function BusinessSubscriptionScreen() {
     try {
       setBusyId(sub.business_id);
       const result = await purchaseLocationSubscription(sub.business_id);
-      notify(result.ok ? 'Gotowe' : 'Płatność', result.message);
+      notify(result.ok ? 'Gotowe' : result.pending ? 'Płatność' : 'Płatność', result.message);
       await load();
     } catch (e: any) {
       notify('Błąd', e?.message || 'Zakup nieudany');
@@ -152,17 +155,15 @@ export default function BusinessSubscriptionScreen() {
   }
 
   const netAmount = Number(catalog?.monthly_price_amount);
-  const net = Number.isFinite(netAmount) && netAmount > 0 && netAmount !== 99 ? netAmount : 125;
-  const gross = Math.round(Math.round(net * 100) * 123 / 100) / 100;
-  const formatPln = (amount: number) => amount.toLocaleString('pl-PL', {
-    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
-  const price = `${formatPln(net)} zł netto / mc (${formatPln(gross)} zł brutto)`;
-  const trialDays = catalog?.trial_days ?? 90;
+  const net = Number.isFinite(netAmount) && netAmount > 0 && netAmount !== 99
+    ? netAmount
+    : DEFAULT_LOCATION_PRICE_NET_PLN;
+  const price = subscriptionPriceLabel(net, catalog?.currency || 'PLN');
+  const trialDays = catalog?.trial_days ?? DEFAULT_TRIAL_DAYS;
 
   return (
     <View style={styles.container}>
+      <Seo title="Subskrypcja" description="Subskrypcja lokalizacji Sessly." noindex />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => goBackToApp(router, '/(tabs)')} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color={Colors.light.text} />
@@ -178,10 +179,19 @@ export default function BusinessSubscriptionScreen() {
           <Text style={styles.currentPlan}>{price}</Text>
           <Text style={styles.currentStatus}>za każde miejsce (lokalizację)</Text>
           <Text style={styles.note}>
-            Start: {trialDays} dni za darmo. Potem płatność przez App
-            Store / Google Play. Na webie status tylko podgląd — zakup w aplikacji
-            mobilnej.
+            Start: {trialDays} dni bez opłat za każdą lokalizację. Potem {price}.
+            Płatność idzie przez App Store albo Google Play. Na webie ten ekran pokazuje status — zakup jest w aplikacji mobilnej.
           </Text>
+          {Platform.OS === 'web' ? (
+            <View style={styles.storeLinks}>
+              <TouchableOpacity onPress={() => Linking.openURL(IOS_STORE_URL)}>
+                <Text style={styles.storeLink}>Otwórz w App Store</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => Linking.openURL(ANDROID_STORE_URL)}>
+                <Text style={styles.storeLink}>Otwórz w Google Play</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
           {!storeReady && Platform.OS !== 'web' ? (
             <Text style={styles.warn}>
               Brak kluczy RevenueCat w tym buildzie — dodaj EXPO_PUBLIC_REVENUECAT_IOS_KEY /
@@ -228,11 +238,8 @@ export default function BusinessSubscriptionScreen() {
           <Text style={styles.empty}>Brak lokalizacji — dodaj miejsce w panelu salonu.</Text>
         ) : (
           subs.map((sub) => {
-            const needsPay =
-              !sub.access_allowed ||
-              sub.status === 'expired' ||
-              sub.status === 'past_due' ||
-              sub.status === 'cancelled';
+            const access = classifySubscription(sub);
+            const needsPay = access.needsPay;
             const busy = busyId === sub.business_id;
             return (
               <View
@@ -263,8 +270,9 @@ export default function BusinessSubscriptionScreen() {
                 <Text style={styles.planPrice}>
                   {sub.plan === 'complimentary'
                     ? 'Complimentary (bez opłat)'
-                    : `${sub.monthly_price_amount} ${sub.currency} / mc`}
+                    : subscriptionPriceLabel(Number(sub.monthly_price_amount), sub.currency || 'PLN')}
                 </Text>
+                <Text style={styles.meta}>{access.detail}</Text>
                 <Text style={styles.meta}>Trial do: {formatDate(sub.trial_ends_at)}</Text>
                 <Text style={styles.meta}>
                   Okres do: {formatDate(sub.current_period_end)}
@@ -295,6 +303,9 @@ export default function BusinessSubscriptionScreen() {
                       onPress={() => void onRestore(sub)}
                     >
                       <Text style={styles.restoreBtnText}>Przywróć zakup</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.restoreBtn} onPress={() => void load()} disabled={busy}>
+                      <Text style={styles.restoreBtnText}>Odśwież status</Text>
                     </TouchableOpacity>
                   </View>
                 ) : null}
@@ -339,6 +350,8 @@ const styles = StyleSheet.create({
   currentStatus: { color: '#D1D5DB', marginTop: 6 },
   note: { color: '#9CA3AF', fontSize: 12, marginTop: 12, lineHeight: 18 },
   warn: { color: '#FBBF24', fontSize: 12, marginTop: 10, lineHeight: 18 },
+  storeLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
+  storeLink: { color: '#C4B5FD', fontWeight: '800', fontSize: 14, minHeight: 44, textAlignVertical: 'center' },
   verifyCard: {
     backgroundColor: '#fff',
     borderRadius: 18,

@@ -1,10 +1,30 @@
-import { useWindowDimensions } from 'react-native';
+import { useSyncExternalStore } from 'react';
+import { Dimensions } from 'react-native';
 import { Breakpoints } from '../constants/designTokens';
 
 export type ScreenSize = 'mobile' | 'tablet' | 'desktop' | 'wide';
 
+const SERVER_WIDTH = 390;
+
+function subscribe(onStoreChange: () => void) {
+  const subscription = Dimensions.addEventListener('change', onStoreChange);
+  return () => subscription.remove();
+}
+
+/**
+ * Server and the first client render share one width so static HTML matches
+ * hydration (React error #418). The real viewport is applied after mount.
+ */
+export function useViewportWidth() {
+  return useSyncExternalStore(
+    subscribe,
+    () => Dimensions.get('window').width || SERVER_WIDTH,
+    () => SERVER_WIDTH,
+  );
+}
+
 export const useResponsive = () => {
-  const { width } = useWindowDimensions();
+  const width = useViewportWidth();
 
   const getScreenSize = (): ScreenSize => {
     if (width < Breakpoints.tablet) return 'mobile';
@@ -14,7 +34,6 @@ export const useResponsive = () => {
   };
 
   const screenSize = getScreenSize();
-
   const isDesktopUp = width >= Breakpoints.desktop;
 
   return {
@@ -22,20 +41,17 @@ export const useResponsive = () => {
     width,
     isMobile: screenSize === 'mobile',
     isTablet: screenSize === 'tablet',
-    /** Desktop band only (1024–1279). Prefer `isDesktopUp` for layout shells. */
     isDesktop: screenSize === 'desktop',
     isWide: screenSize === 'wide',
     isTabletUp: width >= Breakpoints.tablet,
-    /** True from desktop breakpoint up (includes wide). */
     isDesktopUp,
-    // Helper functions for conditional rendering
-    whenMobile: (mobileValue: any, otherValue: any = null) =>
+    whenMobile: (mobileValue: unknown, otherValue: unknown = null) =>
       screenSize === 'mobile' ? mobileValue : otherValue,
-    whenTablet: (tabletValue: any, otherValue: any = null) =>
+    whenTablet: (tabletValue: unknown, otherValue: unknown = null) =>
       screenSize === 'tablet' ? tabletValue : otherValue,
-    whenDesktop: (desktopValue: any, otherValue: any = null) =>
+    whenDesktop: (desktopValue: unknown, otherValue: unknown = null) =>
       isDesktopUp ? desktopValue : otherValue,
-    whenWide: (wideValue: any, otherValue: any = null) =>
+    whenWide: (wideValue: unknown, otherValue: unknown = null) =>
       screenSize === 'wide' ? wideValue : otherValue,
   };
 };

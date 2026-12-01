@@ -13,6 +13,9 @@ import {
   clearAuthSecretHandoff,
 } from '../../utils/authSecrets';
 import { notify } from '../../utils/notify';
+import { Seo } from '../../components/Seo';
+import { getPasswordValidationError } from '../../utils/password';
+import { PasswordRequirements } from '../../components/ui/PasswordRequirements';
 
 type Step = 'email' | 'reset';
 
@@ -41,10 +44,8 @@ export default function ForgotPasswordScreen() {
     try {
       setLoading(true);
       const detail = await requestPasswordReset(email);
-      notify(
-        'Kod wysłany',
-        `${detail}\n\nLokalnie: treść maila zobaczysz w terminalu Django (console backend).`,
-      );
+      const localHint = /console backend|terminalu Django/i.test(detail || '') ? '' : detail;
+      notify('Kod wysłany', localHint || 'Sprawdź skrzynkę e-mail i wpisz kod z wiadomości.');
       setStep('reset');
     } catch (error: any) {
       notify('Błąd', error?.message || 'Nie udało się wysłać kodu.');
@@ -58,8 +59,9 @@ export default function ForgotPasswordScreen() {
       notify('Kod', 'Wpisz 6-cyfrowy kod z e-maila albo użyj linku.');
       return;
     }
-    if (password.length < 8) {
-      notify('Hasło', 'Hasło musi mieć minimum 8 znaków.');
+    const passwordError = getPasswordValidationError(password);
+    if (passwordError) {
+      notify('Hasło', passwordError);
       return;
     }
     if (password !== password2) {
@@ -87,6 +89,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <View style={styles.container}>
+      <Seo title="Odzyskaj hasło" description="Reset hasła do konta Sessly." path="/forgot-password" noindex />
       <TouchableOpacity style={styles.back} onPress={() => (step === 'reset' ? setStep('email') : goBackToApp(router, '/(auth)/login'))}>
         <Ionicons name="arrow-back" size={24} color={Colors.light.text} />
       </TouchableOpacity>
@@ -150,6 +153,7 @@ export default function ForgotPasswordScreen() {
               secureTextEntry
               autoComplete="new-password"
             />
+            <PasswordRequirements password={password} />
             <TouchableOpacity style={styles.button} onPress={submitReset} disabled={loading}>
               {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Zmień hasło</Text>}
             </TouchableOpacity>

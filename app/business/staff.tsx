@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, Image, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator, FlatList, Image, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -13,7 +13,9 @@ import Colors from '../../constants/Colors';
 import { useLocation } from '../../contexts/LocationContext';
 import { useColorScheme } from '../../hooks/useColorScheme';
 import { BusinessStaff } from '../../types/api';
-import { notify } from '../../utils/notify';
+import { notify, confirm } from '../../utils/notify';
+import { getPasswordValidationError } from '../../utils/password';
+import { formatApiError } from '../../api/errors';
 
 export default function StaffScreen() {
   const { activeLocation } = useLocation();
@@ -45,7 +47,7 @@ export default function StaffScreen() {
   const pickAvatar = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Brak dostępu', 'Zezwól aplikacji na dostęp do zdjęć.');
+      notify('Brak dostępu', 'Zezwól aplikacji na dostęp do zdjęć.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -60,6 +62,11 @@ export default function StaffScreen() {
   const add = async () => {
     if (!activeLocation?.slug || !username.trim() || !password || !firstName.trim()) {
       notify('Uzupełnij dane', 'Podaj login, hasło i imię pracownika.');
+      return;
+    }
+    const passwordError = getPasswordValidationError(password);
+    if (passwordError) {
+      notify('Hasło', passwordError);
       return;
     }
     try {
@@ -91,17 +98,21 @@ export default function StaffScreen() {
 
   const remove = (member: BusinessStaff) => {
     if (!activeLocation?.slug) return;
-    Alert.alert('Usuń pracownika?', 'Utraci dostęp do grafiku tego miejsca.', [
-      { text: 'Anuluj', style: 'cancel' },
-      {
-        text: 'Usuń',
-        style: 'destructive',
-        onPress: async () => {
-          await removeBusinessStaff(activeLocation.slug, member.id);
-          setStaff((current) => current.filter((item) => item.id !== member.id));
-        },
-      },
-    ]);
+    void (async () => {
+      const accepted = await confirm({
+        title: 'Usuń pracownika?',
+        message: 'Utraci dostęp do grafiku tego miejsca.',
+        confirmText: 'Usuń',
+        destructive: true,
+      });
+      if (!accepted) return;
+      try {
+        await removeBusinessStaff(activeLocation.slug, member.id);
+        setStaff((current) => current.filter((item) => item.id !== member.id));
+      } catch (error) {
+        notify('Nie udało się usunąć', formatApiError(error, 'Spróbuj ponownie.'));
+      }
+    })();
   };
 
   return (

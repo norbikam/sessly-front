@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { 
   View, Text, StyleSheet, ScrollView, ActivityIndicator, 
-  TouchableOpacity, Platform, Linking, Alert, Share,
+  TouchableOpacity, Platform, Linking, Share,
   Animated, Pressable, TextInput, Modal,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -22,7 +22,11 @@ import OpeningHoursCard from '../../components/business/OpeningHoursCard';
 import { Business, Review, Service, ServiceOption } from '../../types/api';
 import { formatMoney, formatServicePrice, getServicePrice, isIndividuallyPriced } from '../../utils/currency';
 import { localizedDescription, localizedName } from '../../utils/localized';
-import { notify } from '../../utils/notify';
+import { notify, showAlert } from '../../utils/notify';
+import { bookedServicesLabel } from '../../utils/cartCopy';
+import { serviceAccusative } from '../../utils/plural';
+import { googleCalendarUrl } from '../../utils/calendarLink';
+import { isAllowedWebsiteUrl } from '../../utils/safeUrl';
 import { getFollowing, toggleFollowing } from '../../api/following';
 import { buildServiceGroups, filterServiceGroups } from '../../utils/serviceGroups';
 import { StarRating } from '../../components/ui/StarRating';
@@ -100,6 +104,8 @@ export default function BusinessDetailScreen() {
     [cart],
   );
   const [showBookingModal, setShowBookingModal] = useState(false);
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const bookingLock = useRef(false);
   const [cartExpanded, setCartExpanded] = useState(false);
   const [optionPickerService, setOptionPickerService] = useState<Service | null>(null);
   const [loginPromptVisible, setLoginPromptVisible] = useState(false);
@@ -246,57 +252,83 @@ export default function BusinessDetailScreen() {
 
   // ✅ PODPIĘTE PRAWDZIWE API REZERWACJI
   const handleBookingConfirm = async (date: string, time: string, staffId?: string) => {
-    if (!business || !selectedService) return;
+    if (!business || !selectedService || bookingLock.current) return;
+    bookingLock.current = true;
+    setBookingSubmitting(true);
+    const booked = cart.length;
+    const minutes = cart.reduce((sum, item) => (
+      sum + (item.option?.effective_duration_minutes || item.option?.duration_minutes || item.service.duration_minutes || 0)
+    ), 0);
 
     try {
       const businessSlug = business.slug || String(business.id);
-      
-      // Wysyłamy prośbę o rezerwację do Django
-      await createAppointment(businessSlug, {
+      const created = await createAppointment(businessSlug, {
         service_ids: cart.map((item) => String(item.service.id)),
         service_option_ids: cartOptionIds,
-        date: date,
+        date,
         start_time: time,
         staff_id: staffId,
       });
+      const appointmentId = (created as { id?: string; data?: { id?: string } })?.id
+        || (created as { data?: { id?: string } })?.data?.id;
 
-      // Zamykamy modal przed wyskoczeniem alertu, żeby się nie zablokował
       setShowBookingModal(false);
       setCart([]);
-
-      // Dodajemy małe opóźnienie na Alert, by Modal zdążył zniknąć (głównie dla iOS)
-      setTimeout(() => {
-        Alert.alert(
-          'Rezerwacja wysłana',
-          `Wizyta (${cart.length || 1} usług) została zapisana na ${date} o ${time}. Czeka na zatwierdzenie.`
-        );
-      }, 300);
-
+      const summary = `Wizyta (${bookedServicesLabel(booked || 1, language)}) została zapisana na ${date} o ${time}. Czeka na zatwierdzenie.`;
+      const calendarUrl = googleCalendarUrl({
+        title: business.name,
+        date,
+        time,
+        minutes: minutes || selectedService.duration_minutes || 60,
+        details: summary,
+        location: [business.address_line1, business.city].filter(Boolean).join(', '),
+      });
+      await showAlert({
+        title: 'Rezerwacja wysłana',
+        message: summary,
+        tone: 'success',
+        actions: [
+          {
+            label: 'Dodaj do kalendarza',
+            style: 'primary',
+            onPress: () => { void Linking.openURL(calendarUrl); },
+          },
+          ...(appointmentId
+            ? [{
+              label: 'Zobacz wizytę',
+              style: 'cancel' as const,
+              onPress: () => router.push(`/appointment/${appointmentId}` as never),
+            }]
+            : []),
+          { label: 'OK', style: 'cancel' },
+        ],
+      });
     } catch (error: any) {
-      setShowBookingModal(false);
       const code = error?.response?.data?.error?.code || error?.code;
       const message = error?.message || 'Nie udało się zarezerwować wizyty. Spróbuj ponownie.';
-      setTimeout(() => {
-        if (code === 'EMAIL_NOT_VERIFIED') {
-          Alert.alert(
-            'Potwierdź e-mail',
-            'Żeby umówić wizytę, potwierdź adres e-mail (link w wiadomości).',
-            [
-              { text: 'Anuluj', style: 'cancel' },
-              {
-                text: 'Potwierdź teraz',
-                onPress: () =>
-                  router.push({
-                    pathname: '/(auth)/verify-email',
-                    params: { email: user?.email || '' },
-                  } as any),
-              },
-            ],
-          );
-          return;
-        }
-        Alert.alert('Błąd', message);
-      }, 300);
+      if (code === 'EMAIL_NOT_VERIFIED') {
+        await showAlert({
+          title: 'Potwierdź e-mail',
+          message: 'Żeby umówić wizytę, potwierdź adres e-mail (link w wiadomości).',
+          tone: 'error',
+          actions: [
+            { label: 'Anuluj', style: 'cancel' },
+            {
+              label: 'Potwierdź teraz',
+              style: 'primary',
+              onPress: () => router.push({
+                pathname: '/(auth)/verify-email',
+                params: { email: user?.email || '' },
+              } as never),
+            },
+          ],
+        });
+      } else {
+        await showAlert({ title: 'Błąd', message, tone: 'error' });
+      }
+    } finally {
+      bookingLock.current = false;
+      setBookingSubmitting(false);
     }
   };
 
@@ -480,16 +512,16 @@ export default function BusinessDetailScreen() {
             
             <TouchableOpacity 
               style={[styles.actionBtn, styles.actionBtnSecondary, isDesktop && styles.actionBtnDesktop]} 
-              onPress={() => Linking.openURL(`http://maps.apple.com/?q=${encodeURIComponent(address || business.name)}`)}
+              onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || business.name)}`)}
             >
               <Ionicons name="map-outline" size={18} color={Colors.light.accent} />
               <Text style={[styles.actionBtnText, { color: Colors.light.accent }]} numberOfLines={1}>{t('business.directions')}</Text>
             </TouchableOpacity>
 
-            {(business as any).website_url && (
-              <TouchableOpacity 
-                style={[styles.actionBtn, styles.actionBtnSecondary, isDesktop && styles.actionBtnDesktop]} 
-                onPress={() => Linking.openURL((business as any).website_url)}
+            {isAllowedWebsiteUrl((business as { website_url?: string }).website_url) && (
+              <TouchableOpacity
+                style={[styles.actionBtn, styles.actionBtnSecondary, isDesktop && styles.actionBtnDesktop]}
+                onPress={() => Linking.openURL((business as { website_url?: string }).website_url as string)}
               >
                 <Ionicons name="globe-outline" size={18} color={Colors.light.accent} />
                 <Text style={[styles.actionBtnText, { color: Colors.light.accent }]} numberOfLines={1}>WWW</Text>
@@ -620,7 +652,7 @@ export default function BusinessDetailScreen() {
                               </View>
                             ) : null}
                             <View style={styles.serviceDetails}>
-                              <Text style={styles.serviceName} numberOfLines={isDesktop ? 2 : undefined}>
+                              <Text style={styles.serviceName} numberOfLines={2}>
                                 {localizedName(service, language)}
                               </Text>
                               {localizedDescription(service, language) ? (
@@ -637,6 +669,7 @@ export default function BusinessDetailScreen() {
                                 <Text style={styles.servicePrice}>
                                   {formatServicePrice(service, currency, {
                                     individuallyPricedLabel: t('booking.individuallyPriced'),
+                                    priceOnRequestLabel: t('booking.priceOnRequest', 'Cena ustalana indywidualnie'),
                                   })}
                                   {service.price_is_indicative && !isIndividuallyPriced(service) ? '*' : ''}
                                 </Text>
@@ -802,10 +835,7 @@ export default function BusinessDetailScreen() {
                 <Text style={styles.cartBarText}>
                   {t('business.bookServices', undefined, {
                     count: cart.length,
-                    label:
-                      cart.length === 1
-                        ? t('business.serviceSingular')
-                        : t('business.servicePlural'),
+                    label: serviceAccusative(cart.length, language),
                     minutes: cartMinutes,
                   })}
                 </Text>
@@ -843,6 +873,12 @@ export default function BusinessDetailScreen() {
             };
           })}
           business={business as any}
+          submitting={bookingSubmitting}
+          cancellationNote={
+            typeof (business as { change_min_hours?: number }).change_min_hours === 'number'
+              ? `Zmiana i odwołanie możliwe do ${(business as { change_min_hours?: number }).change_min_hours} godz. przed wizytą.`
+              : 'Zasady odwołania potwierdza salon. Limit godzin zobaczysz przy wizycie.'
+          }
           onConfirm={handleBookingConfirm}
         />
       )}
@@ -1094,7 +1130,6 @@ const styles = StyleSheet.create({
   serviceDetails: { flex: 1, minWidth: 0 },
   serviceName: {
     fontSize: 17, fontWeight: '800', color: Colors.light.text, marginBottom: 6,
-    ...(Platform.OS === 'web' ? ({ overflowWrap: 'anywhere' } as object) : null),
   },
   serviceDesc: { fontSize: 13, color: Colors.light.textSecondary, marginBottom: 10, lineHeight: 18 },
   serviceMeta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },

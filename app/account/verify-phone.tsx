@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
@@ -10,6 +10,7 @@ import { requestPhoneCode, verifyPhoneCode } from '../../api/phone';
 import Colors from '../../constants/Colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { notify } from '../../utils/notify';
+import { PHONE_VERIFY_ENABLED } from '../../constants/config';
 
 type Step = 'phone' | 'code';
 
@@ -19,6 +20,12 @@ export default function VerifyPhoneScreen() {
   const [phone, setPhone] = useState(user?.phone_number || user?.phone || '');
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!PHONE_VERIFY_ENABLED) {
+      router.replace('/(tabs)/account');
+    }
+  }, [router]);
 
   const sendCode = async () => {
     if (!phone.trim()) {
@@ -32,7 +39,7 @@ export default function VerifyPhoneScreen() {
       await refreshUser?.();
       notify(
         'Kod wysłany',
-        'Sprawdź SMS. Lokalnie kod zobaczysz w terminalu Django (SMS console).',
+        'Sprawdź SMS i wpisz kod z wiadomości.',
       );
       setStep('code');
     } catch (error: any) {

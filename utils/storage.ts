@@ -29,26 +29,22 @@ async function nativeGet(key: string): Promise<string | null> {
   try {
     const secure = await SecureStore.getItemAsync(key);
     if (secure != null) return secure;
-    // One-time migrate from AsyncStorage (pre-hardening builds).
+    // One-time migrate from AsyncStorage, then drop the insecure copy.
     const legacy = await AsyncStorage.getItem(key);
-    if (legacy) {
-      await SecureStore.setItemAsync(key, legacy, secureOpts);
-      await AsyncStorage.removeItem(key);
-      return legacy;
-    }
-    return null;
+    if (!legacy) return null;
+    await SecureStore.setItemAsync(key, legacy, secureOpts);
+    await AsyncStorage.removeItem(key);
+    return legacy;
   } catch {
-    return AsyncStorage.getItem(key);
+    // SecureStore unavailable: fail closed. Do not keep JWTs in AsyncStorage.
+    await AsyncStorage.removeItem(key).catch(() => undefined);
+    return null;
   }
 }
 
 async function nativeSet(key: string, value: string): Promise<void> {
-  try {
-    await SecureStore.setItemAsync(key, value, secureOpts);
-    await AsyncStorage.removeItem(key);
-  } catch {
-    await AsyncStorage.setItem(key, value);
-  }
+  await SecureStore.setItemAsync(key, value, secureOpts);
+  await AsyncStorage.removeItem(key);
 }
 
 async function nativeDelete(key: string): Promise<void> {
@@ -108,10 +104,23 @@ const writeSavedAccountsValue = async (value: string): Promise<void> => {
   await nativeSet(SAVED_ACCOUNTS_KEY, value);
 };
 
+function withoutWebSecrets(accounts: SavedAccount[]): SavedAccount[] {
+  return accounts.map((account) => ({
+    ...account,
+    accessToken: '',
+    refreshToken: '',
+  }));
+}
+
 export const getSavedAccounts = async (): Promise<SavedAccount[]> => {
   try {
     const raw = await readSavedAccountsValue();
-    return raw ? JSON.parse(raw) : [];
+    const accounts: SavedAccount[] = raw ? JSON.parse(raw) : [];
+    if (Platform.OS !== 'web') return accounts;
+    const stripped = withoutWebSecrets(accounts);
+    const hadSecrets = accounts.some((account) => account.accessToken || account.refreshToken);
+    if (hadSecrets) await writeSavedAccountsValue(JSON.stringify(stripped));
+    return stripped;
   } catch {
     return [];
   }
@@ -123,7 +132,9 @@ export const rememberAccount = async (
   refreshToken: string,
 ): Promise<SavedAccount[]> => {
   const accounts = await getSavedAccounts();
-  const account = { id: String(user.id), user, accessToken, refreshToken };
+  const account = Platform.OS === 'web'
+    ? { id: String(user.id), user, accessToken: '', refreshToken: '' }
+    : { id: String(user.id), user, accessToken, refreshToken };
   const next = [account, ...accounts.filter((item) => item.id !== account.id)].slice(0, 5);
   await writeSavedAccountsValue(JSON.stringify(next));
   return next;

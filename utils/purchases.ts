@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 import apiClient from '../api/client';
+import { missingProductMessage, purchaseOutcome, selectStorePackage } from './purchasePolicy';
 
 type PurchasesModule = typeof import('react-native-purchases');
 
@@ -90,28 +91,26 @@ export async function prepareLocationPurchase(businessId: string): Promise<{
 
   const offerings = await RC.getOfferings();
   const current = offerings.current;
-  let packageToBuy =
-    current?.availablePackages.find(
-      (p) => p.product.identifier === productId
-    ) || null;
-  if (!packageToBuy && current?.availablePackages?.length) {
-    packageToBuy =
-      current.availablePackages.find((p) => p.identifier === '$rc_monthly') ||
-      current.availablePackages[0];
-  }
+  const packageToBuy = selectStorePackage(
+    (current?.availablePackages || []).map((item) => ({
+      identifier: item.identifier,
+      productIdentifier: item.product.identifier,
+      pack: item,
+    })),
+    productId,
+  )?.pack || null;
 
   return {
     appUserId,
     productId,
     packageToBuy,
-    offeringError: packageToBuy
-      ? undefined
-      : `Brak pakietu w RevenueCat Offering (szukano product_id=${productId}).`,
+    offeringError: packageToBuy ? undefined : missingProductMessage(productId),
   };
 }
 
 export async function purchaseLocationSubscription(businessId: string): Promise<{
   ok: boolean;
+  pending?: boolean;
   message: string;
 }> {
   if (!isStoreBillingAvailable()) {
@@ -135,12 +134,7 @@ export async function purchaseLocationSubscription(businessId: string): Promise<
     const entitlementId =
       process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID || 'location_access';
     const active = Boolean(customerInfo.entitlements.active[entitlementId]);
-    return {
-      ok: active || true,
-      message: active
-        ? 'Subskrypcja aktywna. Status zaktualizuje się za chwilę.'
-        : 'Zakup przyjęty. Status zaktualizuje webhook RevenueCat.',
-    };
+    return purchaseOutcome(active);
   } catch (e: any) {
     if (e?.userCancelled) {
       return { ok: false, message: 'Anulowano.' };

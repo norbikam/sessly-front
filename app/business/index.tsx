@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Alert,
   RefreshControl,
   Platform,
 } from 'react-native';
@@ -21,6 +20,8 @@ import { useLocation } from '@/contexts/LocationContext';
 import { useResponsive } from '@/hooks/useResponsive';
 import { NotificationBell } from '@/components/ui/NotificationBell';
 import { appointmentClientName, staffDisplayName } from '@/utils/staffName';
+import { polishGreeting } from '@/utils/warsawTime';
+import { confirm, notify } from '@/utils/notify';
 
 const ACTIONS = [
   {
@@ -181,17 +182,16 @@ export default function BusinessDashboard() {
   };
 
   const handleExitDashboard = () => {
-    Alert.alert('Wylogować się?', 'Zakończysz bieżącą sesję konta biznesowego.', [
-      { text: 'Anuluj', style: 'cancel' },
-      {
-        text: 'Wyloguj',
-        style: 'destructive',
-        onPress: async () => {
-          await logout();
-          router.replace('/(auth)/login');
-        },
-      },
-    ]);
+    void confirm({
+      title: 'Wylogować się?',
+      message: 'Zakończysz bieżącą sesję konta biznesowego. To wylogowanie nie usuwa pozostałych zapisanych kont.',
+      confirmText: 'Wyloguj',
+      destructive: true,
+    }).then(async (accepted) => {
+      if (!accepted) return;
+      await logout();
+      router.replace('/(auth)/login');
+    });
   };
 
   const now = new Date();
@@ -232,12 +232,7 @@ export default function BusinessDashboard() {
   }
 
   const bizName = business?.name || user?.business?.name || 'Twoja Firma';
-  const greeting =
-    new Date().getHours() < 12
-      ? 'Dzień dobry'
-      : new Date().getHours() < 18
-      ? 'Dobry wieczór'
-      : 'Dobry wieczór';
+  const greeting = polishGreeting();
   const needsOnboarding = business != null && business.is_active === false;
 
   return (
@@ -342,7 +337,7 @@ export default function BusinessDashboard() {
             <Ionicons name="calendar-outline" size={40} color="#CBD5E1" />
             <Text style={styles.emptyTitle}>Brak nadchodzących wizyt</Text>
             <Text style={styles.emptySub}>
-              Rezerwacje pojawią się tutaj po zatwierdzeniu przez klientów.
+              Rezerwacje pojawią się tutaj, gdy klienci umówią wizytę. To Ty je potwierdzasz.
             </Text>
           </View>
         ) : (
@@ -429,7 +424,7 @@ export default function BusinessDashboard() {
                 if (action.route === '__preview__') {
                   const slug = activeLocation?.slug || business?.slug;
                   if (!slug) {
-                    Alert.alert('Brak lokalizacji', 'Najpierw dodaj lub wybierz miejsce.');
+                    notify('Brak lokalizacji', 'Najpierw dodaj lub wybierz miejsce.');
                     return;
                   }
                   router.push({

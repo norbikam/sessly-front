@@ -14,6 +14,9 @@ import { useLocale } from '../../contexts/LocaleContext';
 import { useLocation } from '../../contexts/LocationContext';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useNotifications } from '../../contexts/NotificationsContext';
+import { Seo } from '../../components/Seo';
+import { askPassword } from '../../utils/feedback';
+import { notify } from '../../utils/notify';
 
 function LocationSwitcher() {
   const { locations, activeLocation, selectLocation } = useLocation();
@@ -96,7 +99,16 @@ export default function AccountScreen() {
   const handleSwitchAccount = async (accountId: string) => {
     try {
       setSwitchingAccount(accountId);
-      await switchAccount(accountId);
+      let password: string | undefined;
+      if (Platform.OS === 'web') {
+        const entered = await askPassword({
+          title: t('account.switchAccount'),
+          message: 'Podaj hasło tego konta. To wylogowanie nie usuwa pozostałych zapisanych kont.',
+        });
+        if (!entered) return;
+        password = entered;
+      }
+      await switchAccount(accountId, password);
       router.replace('/(tabs)');
     } catch {
       await removeSavedAccount(accountId);
@@ -107,6 +119,7 @@ export default function AccountScreen() {
 
   return (
     <View style={styles.container}>
+      <Seo title="Konto" description="Twoje konto Sessly." path="/account" noindex />
       <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.light.accent} />}>
         <View style={[styles.shell, isDesktop && styles.shellDesktop]}>
         {/* Header */}
@@ -323,7 +336,14 @@ export default function AccountScreen() {
           </View>
 
           {/* Wyloguj */}
-          <TouchableOpacity style={styles.logoutButton} onPress={logout}>
+          <TouchableOpacity style={styles.logoutButton} onPress={() => {
+            const others = savedAccounts.filter((account) => account.id !== String(user?.id));
+            void logout().then(() => {
+              if (others.length) {
+                notify('Wylogowano', 'To wylogowanie nie usuwa pozostałych zapisanych kont.');
+              }
+            });
+          }}>
             <Ionicons name="log-out-outline" size={22} color="#EF4444" />
             <Text style={styles.logoutText}>{t('account.logout')}</Text>
           </TouchableOpacity>

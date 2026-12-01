@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
 import Colors from '../../constants/Colors';
 import { getAvailability } from '../../api/appointments';
+import { formatApiError } from '../../api/errors';
 import type { Appointment } from '../../types/api';
+import { optionIdsFromAppointment, staffIdFromAppointment } from '../../utils/appointmentRules';
+import { isCurrentAvailabilityRequest, parseSlotTimes } from '../../utils/slots';
+import { warsawDateIso } from '../../utils/warsawTime';
 
 LocaleConfig.locales.pl = {
   monthNames: [
@@ -50,7 +54,9 @@ export default function RescheduleModal({
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const requestRef = useRef(0);
 
   useEffect(() => {
     if (!visible) return;
@@ -62,30 +68,30 @@ export default function RescheduleModal({
   const fetchAvailability = useCallback(
     async (date: string) => {
       if (!appointment?.business || !appointment.service?.id) return;
+      const requestId = requestRef.current + 1;
+      requestRef.current = requestId;
       setLoading(true);
+      setSlotsError(null);
+      setAvailableSlots([]);
       try {
         const availability = await getAvailability(
           appointment.business,
           String(appointment.service.id),
-          date
+          date,
+          staffIdFromAppointment(appointment),
+          optionIdsFromAppointment(appointment),
         );
-        const rawSlots = (availability.slots as any[]) || [];
-        let slots: string[] = [];
-        if (rawSlots.length > 0) {
-          if (typeof rawSlots[0] === 'string') {
-            slots = rawSlots as string[];
-          } else if (rawSlots[0]?.time) {
-            slots = rawSlots.map((slot: any) => slot.time);
-          }
-        }
-        setAvailableSlots(slots);
-      } catch {
+        if (!isCurrentAvailabilityRequest(requestId, requestRef.current)) return;
+        setAvailableSlots(parseSlotTimes(availability.slots));
+      } catch (error: unknown) {
+        if (!isCurrentAvailabilityRequest(requestId, requestRef.current)) return;
+        setSlotsError(formatApiError(error, 'Nie udało się sprawdzić wolnych godzin.'));
         setAvailableSlots([]);
       } finally {
-        setLoading(false);
+        if (isCurrentAvailabilityRequest(requestId, requestRef.current)) setLoading(false);
       }
     },
-    [appointment?.business, appointment?.service?.id]
+    [appointment]
   );
 
   useEffect(() => {
@@ -94,7 +100,7 @@ export default function RescheduleModal({
     }
   }, [selectedDate, fetchAvailability]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = warsawDateIso();
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -136,6 +142,8 @@ export default function RescheduleModal({
                 <Text style={styles.slotsTitle}>Dostępne godziny</Text>
                 {loading ? (
                   <ActivityIndicator color={Colors.accent} style={{ marginVertical: 16 }} />
+                ) : slotsError ? (
+                  <Text style={styles.emptySlots}>{slotsError}</Text>
                 ) : availableSlots.length === 0 ? (
                   <Text style={styles.emptySlots}>Brak wolnych godzin tego dnia</Text>
                 ) : (
