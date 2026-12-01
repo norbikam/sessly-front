@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getBusinessCategories, searchBusinesses } from '../../api/business';
 import Colors from '../../constants/Colors';
 import { Business } from '../../types/api';
+import { Seo } from '../../components/Seo';
 
 type SortMode = 'rating' | 'name';
 
@@ -50,6 +51,11 @@ export default function CategoryScreen() {
 
   return (
     <View style={styles.container}>
+      <Seo
+        title={categoryName}
+        description={`Salony w kategorii ${categoryName} na Sessly — rezerwacja wizyt online.`}
+        path={slug ? `/category/${slug}` : undefined}
+      />
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <TouchableOpacity style={styles.backButton} onPress={() => goBackToApp(router, '/(tabs)')}>
           <Ionicons name="arrow-back" size={23} color="#fff" />

@@ -13,6 +13,7 @@ import Colors from '../../constants/Colors';
 import { notify } from '../../utils/notify';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getPasswordRuleStatus, getPasswordValidationError } from '../../utils/password';
+import { Seo } from '../../components/Seo';
 
 type Role = 'customer' | 'business_owner';
 
@@ -203,6 +204,11 @@ export default function RegisterScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
       style={styles.container}
     >
+      <Seo
+        title="Załóż konto"
+        description="Utwórz konto Sessly — dla klientów oraz salonów beauty i wellness."
+        path="/register"
+      />
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingTop: Math.max(insets.top, 20), paddingBottom: insets.bottom + 40 }]}
         showsVerticalScrollIndicator={false}

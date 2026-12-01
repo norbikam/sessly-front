@@ -26,6 +26,7 @@ import { getFollowing, toggleFollowing } from '../../api/following';
 import { buildServiceGroups, filterServiceGroups } from '../../utils/serviceGroups';
 import { StarRating } from '../../components/ui/StarRating';
 import { LoginRequiredModal } from '../../components/ui/LoginRequiredModal';
+import { Seo } from '../../components/Seo';
 
 type CartItem = { service: Service; option?: ServiceOption };
 
@@ -327,9 +328,16 @@ export default function BusinessDetailScreen() {
     setCollapsedCategories((current) => ({ ...current, [id]: !current[id] }));
   };
 
+  const routeSlug = String(id || '');
+
   if (loading) {
     return (
       <View style={styles.center}>
+        <Seo
+          title="Salon"
+          description="Wizytówka salonu w Sessly — rezerwacja wizyt online."
+          path={routeSlug ? `/business/${routeSlug}` : undefined}
+        />
         <ActivityIndicator size="large" color={Colors.light.accent} />
       </View>
     );
@@ -338,6 +346,12 @@ export default function BusinessDetailScreen() {
   if (!business) {
     return (
       <View style={styles.center}>
+        <Seo
+          title="Nie znaleziono salonu"
+          description="Ta wizytówka nie jest dostępna w Sessly."
+          path={routeSlug ? `/business/${routeSlug}` : undefined}
+          noindex
+        />
         <Ionicons name="storefront-outline" size={64} color="#CBD5E1" />
         <Text style={styles.errorText}>Nie znaleziono biznesu.</Text>
         <TouchableOpacity style={styles.backBtn} onPress={() => goBackToApp(router, '/(tabs)')}>
@@ -354,8 +368,19 @@ export default function BusinessDetailScreen() {
 
   const coverUri = business.cover_image || null;
 
+  const publicName = localizedName(business, language) || business.name;
+  const publicDescription = localizedDescription(business, language)
+    || `${publicName} — rezerwacja wizyt w Sessly.`;
+
   return (
     <View style={styles.container}>
+      <Seo
+        title={publicName}
+        description={publicDescription}
+        path={`/business/${business.slug}`}
+        image={business.cover_image || business.logo_url || undefined}
+        noindex={isPreview || business.is_active === false}
+      />
       {isPreview ? (
         <View style={styles.previewBanner}>
           <Ionicons name="eye-outline" size={18} color="#fff" />

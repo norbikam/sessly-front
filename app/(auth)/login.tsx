@@ -17,6 +17,7 @@ import Colors from '../../constants/Colors';
 import { useLocale } from '../../contexts/LocaleContext';
 import { useResponsive } from '../../hooks/useResponsive';
 import { getApiErrorPayload } from '../../api/errors';
+import { Seo } from '../../components/Seo';
 
 const { height } = Dimensions.get('window');
 
@@ -82,6 +83,11 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
+      <Seo
+        title="Zaloguj się"
+        description="Zaloguj się do Sessly, aby rezerwować wizyty i zarządzać kontem salonu."
+        path="/login"
+      />
       <StatusBar style="light" />
 
       <LinearGradient

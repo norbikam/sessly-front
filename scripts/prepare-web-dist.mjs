@@ -14,6 +14,35 @@ const dist = path.join(root, 'dist');
 const landingDir = path.join(root, 'web-landing');
 const legalDir = path.join(root, 'docs', 'legal');
 
+const SITE_URL = (process.env.EXPO_PUBLIC_WEB_URL || 'https://sessly.pl').replace(/\/+$/, '');
+const OG_IMAGE = `${SITE_URL}/brand/sessly-mark.png`;
+const GSC_TOKEN = (process.env.EXPO_PUBLIC_GOOGLE_SITE_VERIFICATION || '').trim();
+const SITEMAP_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
+
+const PRIVATE_ROBOTS_PATHS = [
+  '/account',
+  '/appointment',
+  '/notifications',
+  '/forgot-password',
+  '/verify-email',
+  '/verify-phone',
+  '/business/edit-profile',
+  '/business/manage-services',
+  '/business/opening-hours',
+  '/business/schedule',
+  '/business/gallery',
+  '/business/staff',
+  '/business/staff-home',
+  '/business/staff-hours',
+  '/business/staff-stats',
+  '/business/locations',
+  '/business/onboarding',
+  '/business/subscription',
+  '/business/add-location',
+  '/business/categories',
+  '/business/service-form',
+];
+
 function mustExist(filePath, label) {
   if (!fs.existsSync(filePath)) {
     throw new Error(`Missing ${label}: ${filePath}`);
@@ -57,7 +86,19 @@ function mdToHtmlDocument({ title, description, slug, markdown }) {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(title)} | Sessly</title>
   <meta name="description" content="${escapeHtml(description)}" />
-  <link rel="canonical" href="https://sessly.pl/${slug}" />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="${SITE_URL}/${slug}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pl_PL" />
+  <meta property="og:site_name" content="Sessly" />
+  <meta property="og:title" content="${escapeHtml(title)} | Sessly" />
+  <meta property="og:description" content="${escapeHtml(description)}" />
+  <meta property="og:url" content="${SITE_URL}/${slug}" />
+  <meta property="og:image" content="${escapeHtml(OG_IMAGE)}" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="${escapeHtml(title)} | Sessly" />
+  <meta name="twitter:description" content="${escapeHtml(description)}" />
+  <meta name="twitter:image" content="${escapeHtml(OG_IMAGE)}" />
   <link rel="icon" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -129,4 +170,132 @@ if (fs.existsSync(faviconSrc)) {
 writeLegal('privacy', 'Polityka prywatności Sessly', 'Polityka prywatności SESSLY sp. z o.o.', 'PRIVACY.pl.md');
 writeLegal('terms', 'Regulamin Aplikacji Sessly dla Klientów', 'Regulamin Aplikacji Sessly dla Klientów', 'TERMS.pl.md');
 
-console.log('Prepared web dist: company landing at /, legal at /privacy and /terms');
+function verificationTag() {
+  if (!GSC_TOKEN) return '';
+  return `\n  <meta name="google-site-verification" content="${escapeHtml(GSC_TOKEN)}" />`;
+}
+
+function injectVerification(html) {
+  const tag = verificationTag();
+  if (!tag || html.includes('name="google-site-verification"')) return html;
+  return html.replace(/<\/head>/i, `${tag}\n</head>`);
+}
+
+function ensureAppShellMeta(html) {
+  if (!/name="description"/i.test(html)) {
+    const tags = `
+  <meta name="description" content="Sessly — platforma rezerwacji wizyt dla salonów beauty i wellness." />
+  <meta property="og:site_name" content="Sessly" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pl_PL" />
+  <meta property="og:image" content="${escapeHtml(OG_IMAGE)}" />
+  <meta name="twitter:card" content="summary" />`;
+    html = html.replace(/<\/head>/i, `${tags}\n</head>`);
+  }
+  return injectVerification(html);
+}
+
+function writeText(filePath, contents) {
+  fs.writeFileSync(filePath, contents);
+  const written = fs.readFileSync(filePath, 'utf8');
+  if (written !== contents) {
+    throw new Error(`Failed to write ${filePath}`);
+  }
+}
+
+function normalizeApiUrl(value) {
+  const trimmed = String(value || 'https://api.sessly.pl').replace(/\/+$/, '');
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+}
+
+async function fetchJson(url) {
+  const response = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!response.ok) {
+    throw new Error(`${response.status} ${url}`);
+  }
+  return response.json();
+}
+
+async function fetchPaged(url) {
+  const items = [];
+  let next = url;
+  for (let page = 0; page < 20 && next; page += 1) {
+    const data = await fetchJson(next);
+    const batch = Array.isArray(data) ? data : data?.results;
+    if (Array.isArray(batch)) items.push(...batch);
+    next = !Array.isArray(data) && data?.next ? data.next : null;
+  }
+  return items;
+}
+
+async function publicCatalogPaths() {
+  const api = normalizeApiUrl(process.env.EXPO_PUBLIC_API_URL);
+  const paths = [];
+  try {
+    const businesses = await fetchPaged(`${api}/businesses/`);
+    for (const item of businesses) {
+      if (item?.is_active === false) continue;
+      const slug = String(item?.slug || '').trim();
+      if (SITEMAP_SLUG.test(slug)) paths.push(`/business/${slug}`);
+    }
+    const categories = await fetchJson(`${api}/businesses/categories/`);
+    const list = Array.isArray(categories) ? categories : categories?.results || [];
+    for (const item of list) {
+      const slug = String(item?.value || item?.slug || '').trim();
+      if (slug && slug !== 'all' && SITEMAP_SLUG.test(slug)) paths.push(`/category/${slug}`);
+    }
+  } catch (error) {
+    console.warn(`Sitemap: public catalog unavailable (${error.message}). Static pages only.`);
+  }
+  return paths;
+}
+
+function sitemapXml(paths) {
+  const lastmod = new Date().toISOString().slice(0, 10);
+  const urls = paths.map((entry) => {
+    const loc = `${SITE_URL}${entry.path}`;
+    return `  <url><loc>${escapeHtml(loc)}</loc><lastmod>${lastmod}</lastmod><changefreq>${entry.changefreq}</changefreq><priority>${entry.priority}</priority></url>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+}
+
+function robotsTxt() {
+  const lines = [
+    'User-agent: *',
+    ...PRIVATE_ROBOTS_PATHS.map((entry) => `Disallow: ${entry}`),
+    '',
+    `Sitemap: ${SITE_URL}/sitemap.xml`,
+    '',
+  ];
+  return lines.join('\n');
+}
+
+const landingHtml = injectVerification(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'));
+fs.writeFileSync(path.join(dist, 'index.html'), landingHtml);
+
+for (const relative of ['privacy.html', 'privacy/index.html', 'terms.html', 'terms/index.html', 'app-shell.html']) {
+  const filePath = path.join(dist, relative);
+  if (!fs.existsSync(filePath)) continue;
+  const html = fs.readFileSync(filePath, 'utf8');
+  const next = relative === 'app-shell.html' ? ensureAppShellMeta(html) : injectVerification(html);
+  fs.writeFileSync(filePath, next);
+}
+
+const catalogPaths = await publicCatalogPaths();
+const sitemapPaths = [
+  { path: '/', changefreq: 'weekly', priority: '1.0' },
+  { path: '/privacy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/terms', changefreq: 'yearly', priority: '0.3' },
+  { path: '/login', changefreq: 'monthly', priority: '0.5' },
+  { path: '/register', changefreq: 'monthly', priority: '0.4' },
+  ...catalogPaths.map((entry) => ({
+    path: entry,
+    changefreq: 'weekly',
+    priority: entry.startsWith('/business/') ? '0.8' : '0.6',
+  })),
+];
+
+writeText(path.join(dist, 'robots.txt'), robotsTxt());
+writeText(path.join(dist, 'sitemap.xml'), sitemapXml(sitemapPaths));
+
+console.log(`Prepared web dist: landing, legal, robots.txt, sitemap.xml (${sitemapPaths.length} URLs) at ${SITE_URL}`);
