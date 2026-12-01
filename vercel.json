@@ -12,7 +12,7 @@
   ],
   "rewrites": [
     {
-      "source": "/business/:slug((?!subscription$|locations$|add-location$|schedule$|staff$|staff-hours$|staff-stats$|staff-home$|gallery$|manage-services$|service-form$|opening-hours$|edit-profile$|onboarding$|categories$|medical-credentials$).+)",
+      "source": "/business/:slug",
       "destination": "/business/profile.html"
     },
     {
