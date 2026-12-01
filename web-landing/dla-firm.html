@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sessly dla firm — rezerwacje dla salonów beauty | SESSLY sp. z o.o.</title>
+  <meta name="description" content="Panel Sessly dla salonów beauty i wellness: grafik, usługi, personel i rezerwacje online. @@TRIAL@@ bez opłat, potem @@PRICE@@ miesięcznie za lokalizację." />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://sessly.pl/dla-firm" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pl_PL" />
+  <meta property="og:site_name" content="Sessly" />
+  <meta property="og:title" content="Sessly dla firm — rezerwacje dla salonów beauty" />
+  <meta property="og:description" content="Grafik, usługi i rezerwacje online dla salonów. @@TRIAL@@ bez opłat, potem @@PRICE@@ za lokalizację." />
+  <meta property="og:url" content="https://sessly.pl/dla-firm" />
+  <meta property="og:image" content="https://sessly.pl/brand/sessly-mark.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Sessly dla firm" />
+  <meta name="twitter:description" content="Grafik, usługi i rezerwacje online dla salonów beauty i wellness." />
+  <meta name="twitter:image" content="https://sessly.pl/brand/sessly-mark.png" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #16141f;
+      --muted: #5c5670;
+      --line: #e6e1f0;
+      --paper: #f7f4ff;
+      --accent: #6d28d9;
+      --accent-deep: #4c1d95;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Manrope, "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 100% -10%, rgba(167, 139, 250, 0.35), transparent 60%),
+        linear-gradient(#fff, var(--paper) 40%, #fff);
+      line-height: 1.5;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .skip {
+      position: absolute; left: 12px; top: -48px; background: #fff; color: var(--ink);
+      padding: 10px 14px; border-radius: 10px; font-weight: 800; text-decoration: none; z-index: 5;
+    }
+    .skip:focus { top: 12px; }
+    .wrap { width: min(1080px, calc(100% - 32px)); margin-inline: auto; }
+    header.bar {
+      position: sticky; top: 0; z-index: 4;
+      background: rgba(255,255,255,.94);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+    }
+    .bar-inner, .actions { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+    .bar-inner { min-height: 60px; padding: 8px 0; }
+    .actions { margin-left: auto; justify-content: flex-end; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-weight: 800; letter-spacing: -0.03em; min-height: 44px; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .link, .btn {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+      padding: 0 12px; border-radius: 999px; text-decoration: none; font-weight: 800;
+    }
+    .link { color: var(--ink); }
+    .btn { background: var(--accent); color: #fff; padding-inline: 16px; }
+    .btn.light { background: #fff; color: var(--accent-deep); }
+    h1, h2 { font-family: Fraunces, Georgia, serif; letter-spacing: -0.03em; margin: 0; }
+    h1 { font-size: clamp(2rem, 8vw, 3.4rem); line-height: 1.02; }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); }
+    .hero { padding: 28px 0 8px; }
+    .hero-grid, .tiles, .steps { display: grid; gap: 14px; }
+    .lede { margin: 12px 0 0; color: var(--muted); font-weight: 650; font-size: 1.05rem; max-width: 46rem; }
+    .price-card, .tile, .step, .company {
+      background: rgba(255,255,255,.86);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px 16px;
+    }
+    .price-card { background: #1a1030; color: #f6f1ff; border: 0; }
+    .eyebrow { margin: 0; font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #c4b5fd; }
+    .amount { margin: 8px 0 0; font-family: Fraunces, Georgia, serif; font-size: clamp(2.4rem, 8vw, 3.4rem); letter-spacing: -0.04em; line-height: 1; }
+    .amount small { font-family: Manrope, sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: 0; color: #ddd2f3; }
+    .trial { margin: 10px 0 0; font-weight: 800; }
+    .note { margin: 8px 0 0; color: #ddd2f3; font-weight: 600; }
+    .price-card .actions { margin: 16px 0 0; }
+    .section { padding: 28px 0; }
+    .section p, .tile p, .step p { color: var(--muted); font-weight: 650; margin: 8px 0 0; }
+    .tile h3, .step h3 { margin: 0; font-size: 1.05rem; }
+    .step span { display: inline-flex; min-width: 28px; height: 28px; border-radius: 999px; align-items: center; justify-content: center; background: #efe9ff; color: var(--accent); font-weight: 800; margin-bottom: 8px; }
+    .company { background: #1a1030; color: #f6f1ff; }
+    .company strong { font-size: 1.1rem; }
+    .company p { color: #ddd2f3; margin: 6px 0 0; }
+    .company a { color: #fff; }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 22px 0 36px;
+      color: var(--muted);
+      font-weight: 650;
+    }
+    .foot { display: grid; gap: 14px; }
+    .foot a { font-weight: 800; text-decoration: none; }
+    .legal { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    @media (max-width: 389px) {
+      .wrap { width: min(1080px, calc(100% - 24px)); }
+      .hide-narrow { display: none; }
+    }
+    @media (min-width: 768px) {
+      .wrap { width: min(1080px, calc(100% - 48px)); }
+      .bar-inner { min-height: 68px; flex-wrap: nowrap; }
+      .tiles, .steps { grid-template-columns: 1fr 1fr; }
+      .foot { grid-template-columns: 1.4fr 1fr; align-items: start; }
+      .hero { padding-top: 40px; }
+    }
+    @media (min-width: 1024px) {
+      .hero-grid { grid-template-columns: 1.15fr .85fr; align-items: start; gap: 28px; }
+      .tiles { grid-template-columns: 1fr 1fr 1fr; }
+      .steps { grid-template-columns: 1fr 1fr 1fr; }
+      .price-card, .tile, .step, .company { padding: 22px 22px; }
+    }
+    @media (min-width: 1280px) {
+      .wrap { width: min(1120px, calc(100% - 64px)); }
+    }
+    @media (min-width: 1440px) {
+      .wrap { width: min(1120px, calc(100% - 80px)); }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .btn:hover { background: var(--accent-deep); }
+      .btn.light:hover { background: #f3eefe; }
+      .link:hover, .foot a:hover { color: var(--accent); }
+      .tile:hover, .step:hover { border-color: #c4b5fd; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#oferta">Przejdź do oferty</a>
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <a class="brand" href="/">
+        <img src="/brand/sessly-mark.png" alt="" width="32" height="32" />
+        <span>Sessly</span>
+      </a>
+      <nav class="actions" aria-label="Główne">
+        <a class="link" href="/">Szukaj wizyty</a>
+        <a class="link hide-narrow" href="/login">Zaloguj się</a>
+        <a class="btn" href="/register?role=business">Załóż konto salonu</a>
+      </nav>
+    </div>
+  </header>
+  <main id="oferta">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <h1>Sessly dla salonów</h1>
+          <p class="lede">
+            Klienci umawiają się online, a salon prowadzi grafik, usługi i personel w jednym miejscu —
+            w przeglądarce i w aplikacji. Sessly jest oprogramowaniem do rezerwacji. Zabiegi wykonują niezależne salony.
+          </p>
+        </div>
+        <article class="price-card">
+          <p class="eyebrow">Subskrypcja lokalizacji</p>
+          <p class="amount">@@PRICE@@ <small>/ miesiąc</small></p>
+          <p class="trial">@@TRIAL@@ bez opłat na start, za każdą lokalizację.</p>
+          @@NOTE_BLOCK@@
+          <div class="actions">
+            <a class="btn light" href="/register?role=business">Załóż konto salonu</a>
+            <a class="link" href="/login" style="color:#fff">Mam konto</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <h2>Co obejmuje panel</h2>
+        <div class="tiles" style="margin-top:14px">
+          <article class="tile">
+            <h3>Dla klientów</h3>
+            <p>Wizytówka salonu, cennik i rezerwacja terminu bez telefonowania.</p>
+          </article>
+          <article class="tile">
+            <h3>Dla salonu</h3>
+            <p>Lokalizacje, usługi, personel, godziny otwarcia i kalendarz wizyt.</p>
+          </article>
+          <article class="tile">
+            <h3>Online i mobile</h3>
+            <p>Ten sam panel na sessly.pl oraz w aplikacjach, gdy są dostępne w sklepach.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <h2>Jak zacząć</h2>
+        <div class="steps" style="margin-top:14px">
+          <article class="step">
+            <span>1</span>
+            <h3>Konto firmy</h3>
+            <p>Rejestracja na dane firmy. NIP uzupełnia nazwę i adres z rejestru.</p>
+          </article>
+          <article class="step">
+            <span>2</span>
+            <h3>Wizytówka</h3>
+            <p>Dodaj lokalizację, usługi i osoby, które przyjmują klientów.</p>
+          </article>
+          <article class="step">
+            <span>3</span>
+            <h3>Rezerwacje</h3>
+            <p>Po weryfikacji firmy klienci widzą salon w wyszukiwarce Sessly.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="firma" style="padding-top:0">
+      <div class="wrap">
+        <h2>O spółce</h2>
+        <p class="lede">
+          Sessly jest produktem spółki SESSLY spółka z ograniczoną odpowiedzialnością z siedzibą w Słupsku.
+          Nie świadczymy usług fryzjerskich ani kosmetycznych.
+        </p>
+        <div class="company" style="margin-top:14px">
+          <strong>SESSLY sp. z o.o.</strong>
+          <p>ul. Wileńska 39 Box 99, 76-200 Słupsk, Polska</p>
+          <p>NIP: 8393264130 · REGON: 544267740 · KRS: 0001228185</p>
+          <p>E-mail: <a href="mailto:support@sessly.pl">support@sessly.pl</a></p>
+          <p>Strona: <a href="https://sessly.pl/">https://sessly.pl</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <div>
+        <strong style="color:var(--ink)">SESSLY sp. z o.o.</strong>
+        <p>ul. Wileńska 39 Box 99, 76-200 Słupsk<br />NIP 8393264130 · REGON 544267740 · KRS 0001228185</p>
+      </div>
+      <nav class="legal" aria-label="Informacje prawne">
+        <a href="/">Szukaj wizyty</a>
+        <a href="/privacy">Polityka prywatności</a>
+        <a href="/terms">Regulamin</a>
+        <a href="/usun-konto">Usunięcie konta</a>
+        <a href="mailto:support@sessly.pl">support@sessly.pl</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

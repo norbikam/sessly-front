@@ -3,7 +3,7 @@ import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, 
   KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, TextInputProps
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { goBackToApp } from '../../utils/navigation';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,7 +47,11 @@ export default function RegisterScreen() {
   const { t } = useLocale();
   const insets = useSafeAreaInsets();
   
-  const [role, setRole] = useState<Role>('customer');
+  const params = useLocalSearchParams<{ role?: string | string[] }>();
+  const requestedRole = Array.isArray(params.role) ? params.role[0] : params.role;
+  const [role, setRole] = useState<Role>(
+    requestedRole === 'business' || requestedRole === 'business_owner' ? 'business_owner' : 'customer',
+  );
   const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
 
