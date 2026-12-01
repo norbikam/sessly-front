@@ -278,7 +278,7 @@ export default function ManageServicesScreen() {
   };
 
   const renderService = (groupId: string, groupServices: Service[]) =>
-    ({ item, drag, isActive }: RenderItemParams<Service>) => {
+    function ServiceItem({ item, drag, isActive }: RenderItemParams<Service>) {
       const index = groupServices.findIndex((row) => String(row.id) === String(item.id));
       return (
         <ServiceRow

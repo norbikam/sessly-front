@@ -74,11 +74,22 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
       if (/^\*\*Ostatnia aktualizacja:/.test(trimmed) || /^Ostatnia aktualizacja:/.test(trimmed)) {
         return `<p class="meta">${escapeHtml(trimmed.replace(/\*\*/g, ''))}</p>`;
       }
+      if (/^###\s+/.test(trimmed)) {
+        const text = trimmed.replace(/^###\s+/, '');
+        const id = /§\s*37\b/.test(text) ? 'paragraf-37' : '';
+        return `<h3${id ? ` id="${id}"` : ''}>${escapeHtml(text)}</h3>`;
+      }
       if (/^##\s+/.test(trimmed)) {
-        return `<h2>${escapeHtml(trimmed.replace(/^##\s+/, ''))}</h2>`;
+        const text = trimmed.replace(/^##\s+/, '');
+        const id = /^4a\b/.test(text) ? '4a' : '';
+        return `<h2${id ? ` id="${id}"` : ''}>${escapeHtml(text)}</h2>`;
       }
       if (/^\|/.test(trimmed)) {
-        return `<pre>${escapeHtml(trimmed)}</pre>`;
+        const rows = trimmed.split('\n').filter((line) => line.trim() && !/^\|\s*-/.test(line.trim()));
+        return rows.map((line) => {
+          const cells = line.split('|').map((cell) => cell.trim()).filter(Boolean);
+          return `<p>${formatInline(cells.join(' — '))}</p>`;
+        }).join('\n');
       }
       return `<p>${formatInline(trimmed).replace(/\n/g, '<br />')}</p>`;
     })
@@ -113,7 +124,8 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
     a { color:#6d28d9; }
     .back { display:inline-block; margin-bottom:1.5rem; font-weight:700; text-decoration:none; min-height:44px; }
     h1 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; font-size:clamp(1.8rem,4vw,2.4rem); font-weight:800; margin:0 0 1rem; }
-    h2 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; margin:2rem 0 0.75rem; font-size:1.35rem; font-weight:800; }
+    h2, h3 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; margin:2rem 0 0.75rem; font-size:1.35rem; font-weight:800; }
+    h3 { font-size:1.12rem; }
     p, pre { line-height:1.65; color:#3f3a4c; font-weight:500; }
     .meta { color:#6d28d9; font-weight:700; }
     pre { white-space:pre-wrap; background:#fff; padding:1rem; border-radius:12px; border:1px solid rgba(76,29,149,.12); }
@@ -164,8 +176,10 @@ mustExist(path.join(landingDir, 'home.css'), 'marketplace css');
 mustExist(path.join(landingDir, 'home.js'), 'marketplace script');
 mustExist(path.join(landingDir, 'menu.js'), 'menu script');
 mustExist(path.join(landingDir, 'fonts.css'), 'self-hosted fonts');
-mustExist(path.join(legalDir, 'PRIVACY.pl.md'), 'privacy markdown');
-mustExist(path.join(legalDir, 'TERMS.pl.md'), 'terms markdown');
+mustExist(path.join(legalDir, 'polityka-prywatnosci.md'), 'privacy markdown');
+mustExist(path.join(legalDir, 'regulamin.md'), 'terms markdown');
+mustExist(path.join(legalDir, 'cennik.md'), 'pricing markdown');
+mustExist(path.join(legalDir, 'umowa-powierzenia.md'), 'dpa markdown');
 mustExist(path.join(landingDir, 'usun-konto.html'), 'account deletion page');
 
 // Keep a copy of the Expo root shell for debugging, then replace with landing.
@@ -204,9 +218,9 @@ writeLegal(
   'privacy',
   'Polityka prywatności Sessly',
   'Polityka prywatności SESSLY sp. z o.o.',
-  'PRIVACY.pl.md',
+  'polityka-prywatnosci.md',
 );
-writeLegal('terms', 'Regulamin Aplikacji Sessly dla Klientów', 'Regulamin Aplikacji Sessly dla Klientów', 'TERMS.pl.md');
+writeLegal('terms', 'Regulamin serwisu i aplikacji Sessly', 'Regulamin serwisu i aplikacji Sessly', 'regulamin.md');
 
 function publishStaticPage(slug, sourceName) {
   const html = fs.readFileSync(path.join(landingDir, sourceName), 'utf8');
@@ -239,8 +253,8 @@ function publishGeneratedPage(slug, title, description, body) {
   fs.writeFileSync(path.join(nested, 'index.html'), html);
 }
 
-publishGeneratedPage('cennik', 'Cennik Sessly', 'Cennik Sessly dla salonów.', readTsTemplate('PRICING_DOCUMENT'));
-publishGeneratedPage('umowa-powierzenia', 'Umowa powierzenia', 'Umowa powierzenia przetwarzania danych Sessly.', readTsTemplate('DPA_DOCUMENT'));
+publishGeneratedPage('cennik', 'Cennik Sessly dla Salonów', 'Cennik Sessly dla salonów.', fs.readFileSync(path.join(root, 'docs/legal/cennik.md'), 'utf8'));
+publishGeneratedPage('umowa-powierzenia', 'Umowa powierzenia', 'Umowa powierzenia przetwarzania danych Sessly.', fs.readFileSync(path.join(root, 'docs/legal/umowa-powierzenia.md'), 'utf8'));
 publishGeneratedPage('ranking', 'Jak działa kolejność wyników', 'Kolejność salonów w Sessly.', readTsTemplate('RANKING_BODY'));
 
 const fontsDir = path.join(landingDir, 'fonts');

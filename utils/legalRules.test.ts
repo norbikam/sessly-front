@@ -36,7 +36,8 @@ test('ranking omits free slots and reliability', () => {
   assert.match(RANKING_BODY, /Odległość/);
   assert.match(RANKING_BODY, /Oceny i liczba opinii/);
   assert.match(RANKING_BODY, /Kompletność profilu/);
-  assert.match(RANKING_BODY, /nie mogą zapłacić/);
+  assert.match(RANKING_BODY, /nie oferuje płatnego wyróżniania/);
+  assert.equal(/weryfikacja salonu/i.test(RANKING_BODY), false);
 });
 
 test('booking disclosure names the salon, not Sessly as the provider', () => {

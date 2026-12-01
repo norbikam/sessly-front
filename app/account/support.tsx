@@ -28,7 +28,9 @@ export default function SupportScreen() {
   const { user } = useAuth();
   const [name, setName] = useState(user?.first_name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [consent, setConsent] = useState(false);
   const [sending, setSending] = useState(false);
   const mail = () => {
     void Linking.openURL(
@@ -46,22 +48,33 @@ export default function SupportScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.lead}>
+          Masz problem z rezerwacją, kontem lub salonem? Napisz do nas — odpowiadamy w
+          dni robocze.
+        </Text>
         <Text style={styles.label}>Imię</Text>
         <TextInput value={name} onChangeText={setName} style={styles.input} />
         <Text style={styles.label}>E-mail</Text>
         <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} />
+        <Text style={styles.label}>Temat</Text>
+        <TextInput value={subject} onChangeText={setSubject} style={styles.input} />
         <Text style={styles.label}>Wiadomość</Text>
         <TextInput value={message} onChangeText={setMessage} multiline style={[styles.input, { minHeight: 120 }]} />
+        <TouchableOpacity style={styles.consentRow} onPress={() => setConsent((value) => !value)}>
+          <Ionicons name={consent ? 'checkbox' : 'square-outline'} size={22} color="#6D28D9" />
+          <Text style={styles.lead}>Zgadzam się na kontakt w sprawie tej wiadomości.</Text>
+        </TouchableOpacity>
         <TouchableOpacity
           style={styles.mailBtn}
           disabled={sending}
           onPress={() => {
-            if (message.trim().length < CONTACT_MESSAGE_MIN || !email.includes('@') || !name.trim()) {
-              notify('Kontakt', 'Podaj imię, e-mail i wiadomość (min. 10 znaków).');
+            if (message.trim().length < CONTACT_MESSAGE_MIN || !email.includes('@') || !name.trim() || !subject.trim() || !consent) {
+              notify('Kontakt', 'Podaj imię, e-mail, temat, wiadomość (min. 10 znaków) i zaznacz zgodę na kontakt.');
               return;
             }
             setSending(true);
-            void submitContact({ name: name.trim(), email: email.trim(), message: message.trim() })
+            const body = `Temat: ${subject.trim()}\n\n${message.trim()}`;
+            void submitContact({ name: name.trim(), email: email.trim(), message: body })
               .then(() => {
                 setMessage('');
                 notify('Wysłane', 'Dziękujemy. Odpowiemy na podany adres.');
@@ -72,11 +85,6 @@ export default function SupportScreen() {
         >
           <Text style={styles.mailBtnText}>{sending ? 'Wysyłanie…' : 'Wyślij wiadomość'}</Text>
         </TouchableOpacity>
-        <Text style={styles.lead}>
-          Masz problem z rezerwacją, kontem lub salenem? Napisz do nas — odpowiadamy w
-          dni robocze.
-        </Text>
-
         <TouchableOpacity style={styles.card} onPress={mail}>
           <View style={styles.iconBox}>
             <Ionicons name="mail-outline" size={22} color={Colors.light.accent} />
@@ -159,6 +167,7 @@ const styles = StyleSheet.create({
   input: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', minHeight: 48, padding: 12, marginBottom: 8, color: '#0F172A' },
   mailBtn: { minHeight: 48, borderRadius: 12, backgroundColor: Colors.light.accent, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   mailBtnText: { color: '#fff', fontWeight: '800' },
+  consentRow: { flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 8 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

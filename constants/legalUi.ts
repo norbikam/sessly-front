@@ -67,7 +67,7 @@ export const PROMO_EMAIL_LABEL =
   'Chcę otrzymywać e-maile o promocjach i nowościach salonów, które obserwuję, oraz o ofertach Sessly. (opcjonalnie)';
 
 export const PROMO_HINT =
-  'Zgodę możesz wycofać w każdej chwili w Konto → Powiadomienia. Informacje handlowe wysyłamy tylko, gdy włączysz tę opcję. Nie dotyczy placówek medycznych.';
+  'Zgodę możesz wycofać w każdej chwili w Konto → Powiadomienia. [Polityka prywatności](https://sessly.pl/privacy) Informacje handlowe wysyłamy tylko, gdy włączysz tę opcję. Nie dotyczy placówek medycznych.';
 
 export const PROMO_PROMPT_TITLE = 'Chcesz wiedzieć o promocjach obserwowanych salonów?';
 export const PROMO_PROMPT_BODY =
@@ -76,11 +76,14 @@ export const PROMO_PROMPT_BODY =
 export const ENTREPRENEUR_TEMPLATE =
   'Oświadczam, że zakładam Konto Salonu jako przedsiębiorca (prowadzę działalność gospodarczą lub zawodową) albo jako osoba uprawniona do reprezentowania przedsiębiorcy {nazwa_firmy}, NIP {nip}, i jestem umocowany(-a) do zawarcia w jego imieniu umowy z SESSLY sp. z o.o., w tym Umowy powierzenia przetwarzania danych osobowych.';
 
+export const CLIENT_TERMS_LABEL =
+  'Akceptuję [Regulamin](https://sessly.pl/terms) i zapoznałem(-am) się z [Polityką prywatności](https://sessly.pl/privacy).';
+
 export const TERMS_ACCEPT_LABEL =
-  'Akceptuję Regulamin wraz z Cennikiem i zapoznałem(-am) się z Polityką prywatności.';
+  'Akceptuję [Regulamin](https://sessly.pl/terms) wraz z [Cennikiem](https://sessly.pl/cennik) i zapoznałem(-am) się z [Polityką prywatności](https://sessly.pl/privacy).';
 
 export const DPA_ACCEPT_LABEL =
-  'Zawieram z SESSLY sp. z o.o. Umowę powierzenia przetwarzania danych osobowych (Załącznik nr 1 do Regulaminu) w zakresie danych, które mój Salon wprowadza do Panelu Salonu (m.in. klienci umówieni telefonicznie, notatki, dane pracowników).';
+  'Zawieram z SESSLY sp. z o.o. [Umowę powierzenia przetwarzania danych osobowych](https://sessly.pl/umowa-powierzenia) (Załącznik nr 1 do Regulaminu) w zakresie danych, które mój Salon wprowadza do Panelu Salonu (m.in. klienci umówieni telefonicznie, notatki, dane pracowników).';
 
 export const JDG_TITLE = 'Prowadzisz jednoosobową działalność gospodarczą? (opcjonalnie)';
 export const JDG_BODY =

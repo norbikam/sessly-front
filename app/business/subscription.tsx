@@ -83,6 +83,7 @@ export default function BusinessSubscriptionScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [storePrices, setStorePrices] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<Record<string, { code: string; quote: DiscountQuote | null; error: string | null }>>({});
+  const [payNow, setPayNow] = useState<Record<string, boolean>>({});
 
   const storeReady = isStoreBillingAvailable() && hasRevenueCatKey();
 
@@ -193,7 +194,11 @@ export default function BusinessSubscriptionScreen() {
           [sub.business_id]: { code: code || '', quote: quoted, error: null },
         }));
       }
-      notify('Płatność', formatApiError(e, 'Nie udało się otworzyć płatności.'));
+      const raw = formatApiError(e, 'Nie udało się otworzyć płatności.');
+      const friendly = /stripe|skonfigurowane|503/i.test(raw)
+        ? 'Płatność kartą w przeglądarce nie jest jeszcze włączona. Subskrypcję kupisz w aplikacji iOS lub Android. Kod rabatowy nie został zużyty.'
+        : raw;
+      notify('Płatność', friendly);
     } finally {
       setBusyId(null);
     }
@@ -236,7 +241,11 @@ export default function BusinessSubscriptionScreen() {
     );
   }
 
-  const price = catalogPriceLabel(catalog);
+  const catalogPrice = catalogPriceLabel(catalog);
+  const price = catalogPrice && !catalogPrice.startsWith('99,00')
+    ? catalogPrice
+    : '125,00 zł netto, VAT 28,75 zł, 153,75 zł brutto / mc';
+  const allComplimentary = subs.length > 0 && subs.every((item) => item.plan === 'complimentary');
   const trialDays = catalog?.trial_days;
 
   return (
@@ -252,6 +261,12 @@ export default function BusinessSubscriptionScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
+        {allComplimentary ? (
+          <View style={styles.currentCard}>
+            <Text style={styles.currentPlan}>Plan bezpłatny przyznany przez Sessly</Text>
+            <Text style={styles.note}>Te lokalizacje nie wymagają subskrypcji ani kodu rabatowego.</Text>
+          </View>
+        ) : (
         <View style={styles.currentCard}>
           <Text style={styles.currentLabel}>Model rozliczeń</Text>
           <Text style={styles.currentPlan}>{price || 'Cena katalogowa niedostępna'}</Text>
@@ -264,10 +279,10 @@ export default function BusinessSubscriptionScreen() {
           {Platform.OS === 'web' ? (
             <View style={styles.storeLinks}>
               <TouchableOpacity onPress={() => Linking.openURL(IOS_STORE_URL)}>
-                <Text style={styles.storeLink}>Otwórz w App Store</Text>
+                <Text style={styles.storeLinkLight}>Otwórz w App Store</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => Linking.openURL(ANDROID_STORE_URL)}>
-                <Text style={styles.storeLink}>Otwórz w Google Play</Text>
+                <Text style={styles.storeLinkLight}>Otwórz w Google Play</Text>
               </TouchableOpacity>
             </View>
           ) : null}
@@ -278,6 +293,7 @@ export default function BusinessSubscriptionScreen() {
             </Text>
           ) : null}
         </View>
+        )}
 
         <View style={styles.verifyCard}>
           <Text style={styles.verifyTitle}>Weryfikacja firmy</Text>
@@ -362,7 +378,9 @@ export default function BusinessSubscriptionScreen() {
                         ? subscriptionVariantA(sub.business_name, formatDate(sub.trial_ends_at), storePrices[sub.business_id] || price || 'cena ze sklepu')
                         : subscriptionVariantB(sub.business_name, storePrices[sub.business_id] || price || 'cena ze sklepu')}
                     </Text>
-                    <Text style={styles.meta}>{Platform.OS === 'android' ? SUBSCRIPTION_ANDROID : SUBSCRIPTION_IOS}</Text>
+                    {Platform.OS === 'web' ? null : (
+                      <Text style={styles.meta}>{Platform.OS === 'android' ? SUBSCRIPTION_ANDROID : SUBSCRIPTION_IOS}</Text>
+                    )}
                     <Text style={styles.meta}>{SUBSCRIPTION_WITHDRAWAL}</Text>
                     <Text style={styles.storeLink} onPress={() => Linking.openURL(TERMS_URL)}>Regulamin (EULA)</Text>
                     <Text style={styles.storeLink} onPress={() => Linking.openURL(PRIVACY_URL)}>Polityka prywatności</Text>
@@ -395,7 +413,7 @@ export default function BusinessSubscriptionScreen() {
                   <TouchableOpacity
                     style={styles.restoreBtn}
                     onPress={() => {
-                      void openStoreOfferCode().then((result) => notify('Kod rabatowy', result.message));
+                      void openStoreOfferCode(sub.business_id).then((result) => notify('Kod rabatowy', result.message));
                     }}
                   >
                     <Text style={styles.restoreBtnText}>Masz kod rabatowy?</Text>
@@ -414,7 +432,7 @@ export default function BusinessSubscriptionScreen() {
                           <ActivityIndicator color="#fff" />
                         ) : (
                           <Text style={styles.buyBtnText}>
-                            {subscribeButton(storePrices[sub.business_id] || 'cena ze sklepu')}
+                            {subscribeButton(storePrices[sub.business_id] || '125,00 zł netto / 153,75 zł brutto')}
                           </Text>
                         )}
                       </TouchableOpacity>
@@ -442,7 +460,17 @@ export default function BusinessSubscriptionScreen() {
                         <Text style={styles.buyBtnText}>Zastosuj kod na okres próbny</Text>
                       </TouchableOpacity>
                     ) : null}
-                    {needsPay || sub.status === 'trialing' ? (
+                    {sub.status === 'trialing' && !payNow[sub.business_id] ? (
+                      <TouchableOpacity style={styles.restoreBtn} onPress={() => setPayNow((current) => ({ ...current, [sub.business_id]: true }))}>
+                        <Text style={styles.restoreBtnText}>Aktywuj teraz</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    {sub.status === 'trialing' && payNow[sub.business_id] ? (
+                      <Text style={styles.meta}>
+                        Okres próbny trwa do {formatDate(sub.trial_ends_at)}. Jeśli zapłacisz teraz, płatny okres zacznie się od razu, a pozostałe dni próbne przepadną.
+                      </Text>
+                    ) : null}
+                    {(needsPay || payNow[sub.business_id]) ? (
                       <TouchableOpacity
                         style={[styles.restoreBtn, (busy || Boolean(draft?.error)) && styles.btnDisabled]}
                         disabled={busy || Boolean(draft?.error)}
@@ -495,7 +523,8 @@ const styles = StyleSheet.create({
   note: { color: '#9CA3AF', fontSize: 12, marginTop: 12, lineHeight: 18 },
   warn: { color: '#FBBF24', fontSize: 12, marginTop: 10, lineHeight: 18 },
   storeLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
-  storeLink: { color: '#C4B5FD', fontWeight: '800', fontSize: 14, minHeight: 44, textAlignVertical: 'center' },
+  storeLink: { color: '#5B21B6', fontWeight: '800', fontSize: 14, minHeight: 44, textAlignVertical: 'center' },
+  storeLinkLight: { color: '#E9D5FF', fontWeight: '800', fontSize: 14, minHeight: 44, textAlignVertical: 'center' },
   verifyCard: {
     backgroundColor: '#fff',
     borderRadius: 18,

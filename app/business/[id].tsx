@@ -13,6 +13,7 @@ import Colors from '../../constants/Colors';
 import { addBusinessReview, getBusinessDetail, getBusinessReviews, updateBusinessReview } from '../../api/business';
 import { createAppointment } from '../../api/appointments';
 import { healthConsentFields } from '../../api/compliance';
+import { formatApiError } from '../../api/errors';
 import { isMedicalCategory } from '../../constants/legalVersions';
 import { MEDICAL_REVIEW_HINT, reviewAuthor } from '../../constants/legalUi';
 import { ContentReportModal } from '../../components/legal/ContentReportModal'; 
@@ -196,7 +197,7 @@ export default function BusinessDetailScreen() {
     } catch (error: any) {
       notify(
         'Nie udało się zapisać opinii',
-        error?.response?.data?.error?.message || error?.response?.data?.detail || error?.message
+        formatApiError(error, 'Nie udało się zapisać opinii.')
       );
     } finally {
       setSubmittingReview(false);
@@ -328,7 +329,7 @@ export default function BusinessDetailScreen() {
       });
     } catch (error: any) {
       const code = error?.response?.data?.error?.code || error?.code;
-      const message = error?.message || 'Nie udało się zarezerwować wizyty. Spróbuj ponownie.';
+      const message = formatApiError(error, 'Nie udało się zarezerwować wizyty. Spróbuj ponownie.');
       if (code === 'EMAIL_NOT_VERIFIED') {
         await showAlert({
           title: 'Potwierdź e-mail',
@@ -367,7 +368,10 @@ export default function BusinessDetailScreen() {
     }
   };
 
-  const services = ((business as any)?.services || []) as Service[];
+  const services = useMemo(
+    () => ((business as { services?: Service[] } | null)?.services || []) as Service[],
+    [business],
+  );
   const serviceGroups = useMemo(() => {
     const categories = Array.from(
       new Map(
@@ -714,15 +718,6 @@ export default function BusinessDetailScreen() {
                             </View>
                             </View>
 
-                            <TouchableOpacity
-                              onPress={() => setReportTarget({
-                                type: 'business',
-                                id: String(business.id),
-                                label: `Usługa: ${localizedName(service, language)} · ${business.name}`,
-                              })}
-                            >
-                              <Text style={{ color: '#64748B', fontWeight: '700', marginTop: 6 }}>Zgłoś</Text>
-                            </TouchableOpacity>
                             {showCustomerUi ? (
                               <View style={[styles.bookBtn, isDesktop && styles.bookBtnDesktop, inCart && styles.bookBtnActive]}>
                                 <Text style={[styles.bookBtnText, inCart && { color: '#fff' }]}>

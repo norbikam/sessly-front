@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { goBackToApp } from '../utils/navigation';
 import { Seo } from '../components/Seo';
-import { LOCAL_STORAGE_NOTICE, RANKING_BODY, TERMS_URL } from '../constants/legalVersions';
+import { RANKING_BODY, TERMS_URL } from '../constants/legalVersions';
 
 export default function RankingScreen() {
   const router = useRouter();
@@ -28,7 +28,6 @@ export default function RankingScreen() {
         <Text style={styles.link} onPress={() => Linking.openURL(`${TERMS_URL}#paragraf-37`)}>
           § 37 Regulaminu
         </Text>
-        <Text style={styles.notice}>{LOCAL_STORAGE_NOTICE}</Text>
       </ScrollView>
     </View>
   );

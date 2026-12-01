@@ -56,7 +56,7 @@ interface BookingModalProps {
   onClose: () => void;
   service: Service;
   serviceIds?: string[];
-  serviceOptionIds?: Array<string | null>;
+  serviceOptionIds?: (string | null)[];
   cartItems?: CartSummaryItem[];
   business: Business;
   onConfirm: (
@@ -93,6 +93,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
   const [healthConsent, setHealthConsent] = useState(false);
   const [notes, setNotes] = useState('');
   const [consentHint, setConsentHint] = useState<string | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [loading, setLoading] = useState(false);
   const requestRef = useRef(0);
   const [selectedStaffId, setSelectedStaffId] = useState<string | undefined>();
@@ -157,6 +158,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
     if (submitting || !selectedDate || !selectedTime) return;
     if (medical && !healthConsent) {
       setConsentHint(healthValidation(business.phone_number));
+      requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
       return;
     }
     if (notes.length > NOTES_MAX_LENGTH) return;
@@ -251,7 +253,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
             )}
           </View>
 
-          <ScrollView style={styles.content} showsVerticalScrollIndicator={true}>
+          <ScrollView ref={scrollRef} style={styles.content} showsVerticalScrollIndicator={true}>
             {business.staff_members?.length ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>{t('booking.pickStaff')}</Text>
@@ -439,6 +441,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
 
           {/* Footer */}
           <View style={styles.footer}>
+            {consentHint ? <Text style={styles.consentHint}>{consentHint}</Text> : null}
             <TouchableOpacity
               style={styles.cancelButton}
               onPress={handleClose}

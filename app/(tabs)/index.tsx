@@ -31,11 +31,9 @@ import { NotificationBell } from '../../components/ui/NotificationBell';
 import { LoginRequiredModal } from '../../components/ui/LoginRequiredModal';
 import { Seo } from '../../components/Seo';
 import { formatApiError } from '../../api/errors';
-import { notify } from '../../utils/notify';
+import { confirm, notify } from '../../utils/notify';
 import { firmWord, serviceWord } from '../../utils/plural';
-import { confirm } from '../../utils/notify';
 import { PROMO_PROMPT_BODY, PROMO_PROMPT_TITLE } from '../../constants/legalUi';
-import { LOCAL_STORAGE_NOTICE } from '../../constants/legalVersions';
 import { customerPromoConsents } from '../../api/compliance';
 import { updateCurrentUser } from '../../api/auth';
 const SORT_KEY = '@sessly_sort_preference';
@@ -261,7 +259,6 @@ function HomeListHeader({
           <TouchableOpacity onPress={onOpenRanking}>
             <Text style={styles.sortButtonText}>Jak działa kolejność wyników?</Text>
           </TouchableOpacity>
-          <Text style={styles.storageNote}>{LOCAL_STORAGE_NOTICE}</Text>
           <TouchableOpacity style={styles.sortButton} onPress={onOpenSort}>
             <Ionicons name="swap-vertical" size={16} color={Colors.light.accent} />
             <Text style={styles.sortButtonText}>{t('home.sort')}</Text>
@@ -439,21 +436,29 @@ export default function HomeScreen() {
     if (!isLoggedIn || !user?.id) return undefined;
     let cancelled = false;
     void (async () => {
-      const seen = await AsyncStorage.getItem('@sessly_promo_prompt_v1');
+      if (user?.role === 'business_owner' || user?.role === 'staff') return;
+      const seenKey = `@sessly_promo_prompt_${user.id}`;
+      const seen = await AsyncStorage.getItem(seenKey);
       if (cancelled || seen) return;
-      await AsyncStorage.setItem('@sessly_promo_prompt_v1', '1');
-      const yes = await confirm({
+      await AsyncStorage.setItem(seenKey, '1');
+      const push = await confirm({
         title: PROMO_PROMPT_TITLE,
-        message: PROMO_PROMPT_BODY,
-        confirmText: 'Włącz powiadomienia o promocjach',
-        cancelText: 'Nie, dziękuję',
+        message: `${PROMO_PROMPT_BODY}\n\nWłączyć powiadomienia push?`,
+        confirmText: 'Włącz push',
+        cancelText: 'Bez push',
       });
-      if (yes) {
-        await updateCurrentUser(customerPromoConsents({ push: true, email: true }));
+      const email = await confirm({
+        title: 'E-mail o promocjach',
+        message: 'Włączyć osobno e-maile o promocjach i nowościach?',
+        confirmText: 'Włącz e-mail',
+        cancelText: 'Bez e-maila',
+      });
+      if (push || email) {
+        await updateCurrentUser(customerPromoConsents({ push, email }));
       }
     })();
     return () => { cancelled = true; };
-  }, [isLoggedIn, user?.id]);
+  }, [isLoggedIn, user?.id, user?.role]);
 
   useEffect(() => {
     const loadCategories = async () => {
@@ -479,7 +484,7 @@ export default function HomeScreen() {
       setSearching(false);
       setLoading(false);
     }
-  }, [debouncedSearch, selectedCategory, language]);
+  }, [debouncedSearch, selectedCategory]);
 
   useEffect(() => {
     void Promise.resolve().then(loadBusinesses);

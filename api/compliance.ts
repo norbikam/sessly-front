@@ -5,7 +5,6 @@ import {
   DPA_VERSION,
   ENTREPRENEUR_DECLARATION_VERSION,
   HEALTH_CONSENT_VERSION,
-  MEDICAL_CREDENTIALS_VERSION,
   PROFESSIONAL_CHARACTER_VERSION,
   PROMO_EMAIL_VERSION,
   PROMO_PUSH_VERSION,
@@ -104,10 +103,7 @@ export async function submitMedicalCredentials(businessId: string, body: {
   medical_declaration: true;
   staff?: Array<{ id: string; profession: string; pwz_number: string }>;
 }) {
-  const response = await apiClient.post(`/businesses/my-business/${businessId}/medical-credentials/`, {
-    ...body,
-    medical_declaration_version: MEDICAL_CREDENTIALS_VERSION,
-  });
+  const response = await apiClient.post(`/businesses/my-business/${businessId}/medical-credentials/`, body);
   return response.data;
 }
 

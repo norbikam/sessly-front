@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { LEAFLET_CSS, LEAFLET_JS } from './map/leafletSource';
@@ -143,7 +143,7 @@ export function OsmMapView({
     publish(payload);
   }, [ready, payload]);
 
-  const handleRaw = (raw: string) => {
+  const handleRaw = useCallback((raw: string) => {
     try {
       const data = JSON.parse(raw);
       if (data?.type === 'ready') {
@@ -154,7 +154,7 @@ export function OsmMapView({
     } catch {
       // ignore
     }
-  };
+  }, [onMarkerPress]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return undefined;
@@ -164,7 +164,7 @@ export function OsmMapView({
     };
     window.addEventListener('message', onWindowMessage);
     return () => window.removeEventListener('message', onWindowMessage);
-  }, [onMarkerPress]);
+  }, [handleRaw]);
 
   if (Platform.OS === 'web') {
     return (

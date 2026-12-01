@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { Dimensions } from 'react-native';
 import { Breakpoints } from '../constants/designTokens';
 
@@ -6,21 +6,19 @@ export type ScreenSize = 'mobile' | 'tablet' | 'desktop' | 'wide';
 
 const SERVER_WIDTH = 390;
 
-function subscribe(onStoreChange: () => void) {
-  const subscription = Dimensions.addEventListener('change', onStoreChange);
-  return () => subscription.remove();
-}
-
 /**
- * Server and the first client render share one width so static HTML matches
- * hydration (React error #418). The real viewport is applied after mount.
+ * Server HTML and the first client render both use 390px. The real width
+ * is applied after mount, so hydration does not throw React #418.
  */
 export function useViewportWidth() {
-  return useSyncExternalStore(
-    subscribe,
-    () => Dimensions.get('window').width || SERVER_WIDTH,
-    () => SERVER_WIDTH,
-  );
+  const [width, setWidth] = useState(SERVER_WIDTH);
+  useEffect(() => {
+    const read = () => setWidth(Dimensions.get('window').width || SERVER_WIDTH);
+    read();
+    const subscription = Dimensions.addEventListener('change', read);
+    return () => subscription.remove();
+  }, []);
+  return width;
 }
 
 export const useResponsive = () => {

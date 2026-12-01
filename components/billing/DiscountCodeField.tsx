@@ -29,12 +29,6 @@ export function DiscountCodeField({ businessId, authenticated, onChange }: Props
       onChangeRef.current('', null, null);
       return undefined;
     }
-    if (!authenticated) {
-      setQuote(null);
-      setError(null);
-      onChangeRef.current(trimmed, null, null);
-      return undefined;
-    }
     let cancelled = false;
     const timer = setTimeout(() => {
       setChecking(true);
@@ -47,6 +41,13 @@ export function DiscountCodeField({ businessId, authenticated, onChange }: Props
         })
         .catch((err) => {
           if (cancelled) return;
+          const status = (err as { response?: { status?: number } })?.response?.status;
+          if (status === 401) {
+            setQuote(null);
+            setError(null);
+            onChangeRef.current(trimmed, null, null);
+            return;
+          }
           const message = formatApiError(err, 'Nie udało się sprawdzić kodu rabatowego.');
           setQuote(null);
           setError(message);
@@ -60,7 +61,7 @@ export function DiscountCodeField({ businessId, authenticated, onChange }: Props
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [authenticated, businessId, code]);
+  }, [businessId, code]);
 
   const view = quote ? discountPresentation(quote) : null;
 
@@ -69,7 +70,7 @@ export function DiscountCodeField({ businessId, authenticated, onChange }: Props
       <Text style={styles.label}>Masz kod rabatowy?</Text>
       <TextInput
         value={code}
-        onChangeText={setCode}
+        onChangeText={(value) => setCode(value.toUpperCase())}
         autoCapitalize="characters"
         autoCorrect={false}
         placeholder="WELCOME"

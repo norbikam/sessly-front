@@ -7,6 +7,7 @@ import {
 import { getRefreshToken, getToken, removeToken } from "../utils/storage";
 import apiClient from "./client";
 import { formatApiError } from "./errors";
+import { buildRegisterPayload, type RegisterPayloadInput } from "../utils/registerPayload";
 
 interface RegisterBusinessPayload {
   name: string;
@@ -20,17 +21,8 @@ interface RegisterBusinessPayload {
   nip?: string;
 }
 
-type RegisterWithRoleRequest = Omit<RegisterRequest, "role" | "business"> & {
-  role?: "customer" | "business_owner";
+type RegisterWithRoleRequest = RegisterPayloadInput & {
   business?: RegisterBusinessPayload;
-  organization_name?: string;
-  nip?: string;
-  phone?: string;
-  phone_number?: string;
-  legal_address_line1?: string;
-  legal_city?: string;
-  legal_postal_code?: string;
-  legal_country?: string;
 };
 
 // ============ PODSTAWOWA AUTORYZACJA ============
@@ -57,62 +49,7 @@ export const login = async (
 export const register = async (
   data: RegisterWithRoleRequest,
 ): Promise<LoginResponse> => {
-  // Wyślij TYLKO wypełnione pola
-  const payload: RegisterWithRoleRequest = {
-    username: data.username.trim(),
-    email: data.email.trim(),
-    password: data.password,
-    password2: data.password2,
-  };
-
-  // Dodaj opcjonalne pola TYLKO jeśli są wypełnione
-  if (data.first_name && data.first_name.trim()) {
-    payload.first_name = data.first_name.trim();
-  }
-
-  if (data.last_name && data.last_name.trim()) {
-    payload.last_name = data.last_name.trim();
-  }
-
-  if (data.phone && data.phone.trim()) {
-    payload.phone = data.phone.trim();
-  }
-
-  if (data.role) {
-    payload.role = data.role;
-  }
-
-  if (data.organization_name && data.organization_name.trim()) {
-    payload.organization_name = data.organization_name.trim();
-  }
-
-  if (data.nip && data.nip.trim()) {
-    payload.nip = data.nip.trim();
-  }
-
-  if (data.phone_number && data.phone_number.trim()) {
-    payload.phone_number = data.phone_number.trim();
-  }
-
-  if (data.legal_address_line1 && data.legal_address_line1.trim()) {
-    payload.legal_address_line1 = data.legal_address_line1.trim();
-  }
-
-  if (data.legal_city && data.legal_city.trim()) {
-    payload.legal_city = data.legal_city.trim();
-  }
-
-  if (data.legal_postal_code && data.legal_postal_code.trim()) {
-    payload.legal_postal_code = data.legal_postal_code.trim();
-  }
-
-  if (data.legal_country && data.legal_country.trim()) {
-    payload.legal_country = data.legal_country.trim();
-  }
-
-  if (data.business) {
-    payload.business = data.business;
-  }
+  const payload = buildRegisterPayload(data);
 
   try {
     const response = await apiClient.post<LoginResponse>(

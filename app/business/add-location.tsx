@@ -92,7 +92,7 @@ export default function AddLocationScreen() {
       if (created?.id && isMedicalCategory(category)) {
         router.replace({
           pathname: '/business/medical-credentials',
-          params: { id: String(created.id), category, name: created.name },
+          params: { id: String(created.id), category, name: created.name, slug: created.slug || '' },
         } as never);
         return;
       }

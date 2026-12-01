@@ -18,6 +18,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLocale } from '../../contexts/LocaleContext';
 import { updateCurrentUser } from '../../api/auth';
 import { customerPromoConsents } from '../../api/compliance';
+import { formatApiError } from '../../api/errors';
+import { notify } from '../../utils/notify';
 import { PROMO_HINT } from '../../constants/legalUi';
 import { AppLanguage } from '../../i18n/translations';
 import { AppCurrency } from '../../utils/currency';
@@ -50,6 +52,8 @@ export default function PreferencesScreen() {
       } as any);
       if (updated) updateUser(updated);
       goBackToApp(router, '/(tabs)/account');
+    } catch (error) {
+      notify('Nie zapisano', formatApiError(error, 'Nie udało się zapisać ustawień.'));
     } finally {
       setSaving(false);
     }

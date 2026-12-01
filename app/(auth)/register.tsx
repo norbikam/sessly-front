@@ -16,8 +16,11 @@ import { customerPromoConsents, salonRegistrationConsents } from '../../api/comp
 import { DiscountCodeField } from '../../components/billing/DiscountCodeField';
 import { openStoreOfferCode } from '../../utils/purchases';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ENTREPRENEUR_TEMPLATE, DPA_ACCEPT_LABEL, JDG_BODY, JDG_CHECK, JDG_TITLE, PROMO_EMAIL_LABEL, PROMO_HINT, PROMO_PUSH_LABEL, TERMS_ACCEPT_LABEL } from '../../constants/legalUi';
-import { fill } from '../../constants/legalUi';
+import { ENTREPRENEUR_TEMPLATE, CLIENT_TERMS_LABEL, DPA_ACCEPT_LABEL, JDG_BODY, JDG_CHECK, JDG_TITLE, PROMO_EMAIL_LABEL, PROMO_HINT, PROMO_PUSH_LABEL, TERMS_ACCEPT_LABEL, fill } from '../../constants/legalUi';
+import { TERMS_VERSION } from '../../constants/legalVersions';
+import { ConsentLabel } from '../../components/legal/ConsentLabel';
+import { validateDiscountCode } from '../../api/payments';
+import { formatApiError } from '../../api/errors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getPasswordRuleStatus, getPasswordValidationError } from '../../utils/password';
 import { Seo } from '../../components/Seo';
@@ -53,7 +56,7 @@ function CheckRow({ checked, onPress, text }: { checked: boolean; onPress: () =>
       <View style={[styles.checkbox, checked && styles.checkboxOn]}>
         {checked ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
       </View>
-      <Text style={styles.termsText}>{text}</Text>
+      <ConsentLabel text={text} />
     </TouchableOpacity>
   );
 }
@@ -177,6 +180,21 @@ export default function RegisterScreen() {
       }
     }
 
+    if (role === 'business_owner' && Platform.OS === 'web' && discountCode.trim()) {
+      try {
+        await validateDiscountCode(discountCode.trim().toUpperCase());
+      } catch (error) {
+        const status = (error as { response?: { status?: number } })?.response?.status;
+        if (status !== 401) {
+          const message = formatApiError(error, 'Nie udało się sprawdzić kodu rabatowego.');
+          setDiscountError(message);
+          setFormError(message);
+          notify('Kod rabatowy', message);
+          return;
+        }
+      }
+    }
+
     if (role === 'business_owner' && Platform.OS === 'web' && discountError) {
       setFormError(discountError);
       notify('Kod rabatowy', discountError);
@@ -217,10 +235,13 @@ export default function RegisterScreen() {
       payload.legal_country = 'Polska';
       Object.assign(payload, salonRegistrationConsents({ professional: professionalDeclared }));
       if (Platform.OS === 'web' && discountCode.trim()) {
-        payload.discount_code = discountCode.trim();
+        payload.discount_code = discountCode.trim().toUpperCase();
       }
     } else {
-      Object.assign(payload, customerPromoConsents({ push: promoPush, email: promoEmail }));
+      Object.assign(payload, customerPromoConsents({ push: promoPush, email: promoEmail }), {
+        accept_terms: true,
+        terms_version: TERMS_VERSION,
+      });
     }
 
     try {
@@ -463,7 +484,7 @@ export default function RegisterScreen() {
           </>
         ) : (
           <>
-            <CheckRow checked={acceptedTerms} onPress={() => setAcceptedTerms((v) => !v)} text={TERMS_ACCEPT_LABEL} />
+            <CheckRow checked={acceptedTerms} onPress={() => setAcceptedTerms((v) => !v)} text={CLIENT_TERMS_LABEL} />
             <CheckRow checked={promoPush} onPress={() => setPromoPush((v) => !v)} text={PROMO_PUSH_LABEL} />
             <CheckRow checked={promoEmail} onPress={() => setPromoEmail((v) => !v)} text={PROMO_EMAIL_LABEL} />
             <Text style={styles.businessHint}>{PROMO_HINT}</Text>

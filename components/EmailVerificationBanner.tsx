@@ -52,7 +52,7 @@ export function EmailVerificationBanner() {
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
     };
-  }, [isLoggedIn, user?.id, user?.email_verified, user?.email_verified_at, refreshUser]);
+  }, [isLoggedIn, user?.id, user?.email, user?.email_verified, user?.email_verified_at, refreshUser]);
 
   if (!needsVerification) return null;
 

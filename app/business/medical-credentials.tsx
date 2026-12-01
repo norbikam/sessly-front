@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,6 +12,7 @@ import {
 } from '../../constants/legalVersions';
 import { MEDICAL_ADS_NOTE, MEDICAL_FORM_INTRO, MEDICAL_FORM_TITLE, medicalDeclaration } from '../../constants/legalUi';
 import { submitMedicalCredentials } from '../../api/compliance';
+import { getBusinessStaff } from '../../api/staff';
 import { formatApiError } from '../../api/errors';
 import { notify } from '../../utils/notify';
 import { useAuth } from '../../contexts/AuthContext';
@@ -19,7 +20,7 @@ import { useAuth } from '../../contexts/AuthContext';
 export default function MedicalCredentialsScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const params = useLocalSearchParams<{ id?: string; category?: string; name?: string }>();
+  const params = useLocalSearchParams<{ id?: string; category?: string; name?: string; slug?: string }>();
   const businessId = String(params.id || '');
   const category = params.category === 'aesthetic' ? 'aesthetic' : 'doctor';
   const company = params.name || user?.organization?.name || 'firma';
@@ -27,10 +28,21 @@ export default function MedicalCredentialsScreen() {
   const [otherType, setOtherType] = useState('');
   const [book, setBook] = useState('');
   const [authority, setAuthority] = useState<string>(REGISTRY_AUTHORITIES[0]);
-  const [profession, setProfession] = useState<string>(MEDICAL_PROFESSIONS[0]);
-  const [pwz, setPwz] = useState('');
-  const [staffId, setStaffId] = useState('');
+  const [people, setPeople] = useState<{ id: string; name: string; profession: string; pwz: string }[]>([]);
   const [accepted, setAccepted] = useState(false);
+  const slug = String(params.slug || '');
+
+  useEffect(() => {
+    if (!slug) return;
+    void getBusinessStaff(slug).then((rows) => {
+      setPeople(rows.map((person) => ({
+        id: person.id,
+        name: [person.first_name, person.last_name].filter(Boolean).join(' ') || person.username,
+        profession: MEDICAL_PROFESSIONS[0],
+        pwz: '',
+      })));
+    }).catch(() => undefined);
+  }, [slug]);
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -51,9 +63,11 @@ export default function MedicalCredentialsScreen() {
         rpwdl_book_number: book.trim(),
         rpwdl_registry_authority: authority,
         medical_declaration: true,
-        staff: staffId.trim() && pwz.trim()
-          ? [{ id: staffId.trim(), profession, pwz_number: pwz.trim() }]
-          : undefined,
+        staff: people.filter((person) => person.pwz.trim()).map((person) => ({
+          id: person.id,
+          profession: person.profession,
+          pwz_number: person.pwz.trim(),
+        })),
       });
       notify('Wysłane', 'Lokalizacja ma status „Oczekuje na weryfikację uprawnień” i nie jest widoczna w wyszukiwarce, dopóki jej nie potwierdzimy.');
       goBackToApp(router, '/(tabs)');
@@ -94,15 +108,29 @@ export default function MedicalCredentialsScreen() {
             <Text style={styles.rowText}>{item}</Text>
           </TouchableOpacity>
         ))}
-        <Text style={styles.label}>Pracownik (opcjonalnie): identyfikator, zawód, numer PWZ</Text>
-        <TextInput value={staffId} onChangeText={setStaffId} placeholder="UUID pracownika" style={styles.input} autoCapitalize="none" />
-        {MEDICAL_PROFESSIONS.map((item) => (
-          <TouchableOpacity key={item} style={styles.row} onPress={() => setProfession(item)}>
-            <Ionicons name={profession === item ? 'radio-button-on' : 'radio-button-off'} size={18} color="#7C3AED" />
-            <Text style={styles.rowText}>{item}</Text>
-          </TouchableOpacity>
+        <Text style={styles.label}>Pracownicy tej lokalizacji — zawód i numer PWZ</Text>
+        {people.length === 0 ? <Text style={styles.note}>Brak pracowników do przypisania. Możesz złożyć oświadczenie i dodać numery PWZ później.</Text> : null}
+        {people.map((person) => (
+          <View key={person.id} style={styles.staffCard}>
+            <Text style={styles.rowText}>{person.name}</Text>
+            {MEDICAL_PROFESSIONS.map((item) => (
+              <TouchableOpacity
+                key={item}
+                style={styles.row}
+                onPress={() => setPeople((current) => current.map((row) => row.id === person.id ? { ...row, profession: item } : row))}
+              >
+                <Ionicons name={person.profession === item ? 'radio-button-on' : 'radio-button-off'} size={18} color="#7C3AED" />
+                <Text style={styles.rowText}>{item}</Text>
+              </TouchableOpacity>
+            ))}
+            <TextInput
+              value={person.pwz}
+              onChangeText={(value) => setPeople((current) => current.map((row) => row.id === person.id ? { ...row, pwz: value } : row))}
+              placeholder="Numer prawa wykonywania zawodu"
+              style={styles.input}
+            />
+          </View>
         ))}
-        <TextInput value={pwz} onChangeText={setPwz} placeholder="Numer prawa wykonywania zawodu" style={styles.input} />
         <TouchableOpacity style={styles.row} onPress={() => setAccepted((value) => !value)}>
           <Ionicons name={accepted ? 'checkbox' : 'square-outline'} size={22} color="#7C3AED" />
           <Text style={styles.rowText}>{medicalDeclaration(company)}</Text>
@@ -128,6 +156,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, color: '#1E293B', lineHeight: 20 },
   input: { borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, minHeight: 48, paddingHorizontal: 12, backgroundColor: '#fff', color: '#0F172A' },
   note: { color: '#64748B', fontSize: 13, lineHeight: 18 },
+  staffCard: { gap: 6, marginBottom: 8 },
   button: { minHeight: 48, borderRadius: 12, backgroundColor: Colors.light.accent, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   buttonText: { color: '#fff', fontWeight: '800' },
 });
