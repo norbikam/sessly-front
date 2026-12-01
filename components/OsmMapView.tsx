@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { LEAFLET_CSS, LEAFLET_JS } from './map/leafletSource';
 
 export type OsmMarker = {
   id: string;
@@ -19,72 +20,90 @@ type Props = {
   style?: object;
 };
 
-function buildHtml(
-  center: { latitude: number; longitude: number },
-  zoom: number,
-  markers: OsmMarker[],
-  userLocation?: { latitude: number; longitude: number } | null
-) {
-  const payload = JSON.stringify({ center, zoom, markers, userLocation: userLocation || null });
+type MapFrame = {
+  center: { latitude: number; longitude: number };
+  zoom: number;
+  markers: OsmMarker[];
+  userLocation?: { latitude: number; longitude: number } | null;
+};
+
+function mapHtml() {
   return `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>${LEAFLET_CSS}</style>
   <style>
     html, body, #map { height: 100%; margin: 0; padding: 0; background: #eef2ff; }
     .sessly-pin {
-      background: #8B5CF6; color: #fff; border-radius: 999px; width: 28px; height: 28px;
-      display: flex; align-items: center; justify-content: center; font-weight: 800;
-      border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); font-size: 12px;
-      cursor: pointer;
+      width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
-    .sessly-pin.selected { background: #059669; transform: scale(1.12); }
+    .sessly-pin i {
+      width: 16px; height: 16px; border-radius: 999px; background: #8B5CF6; border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,.28); display: block;
+    }
+    .sessly-pin.selected i { background: #059669; transform: scale(1.15); }
+    .leaflet-tooltip { font-weight: 700; }
   </style>
 </head>
 <body>
   <div id="map"></div>
+  <script>${LEAFLET_JS}</script>
   <script>
-    const data = ${payload};
-    const map = L.map('map', { zoomControl: true }).setView(
-      [data.center.latitude, data.center.longitude],
-      data.zoom || 12
-    );
+    const map = L.map('map', { zoomControl: true }).setView([52.2297, 21.0122], 6);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);
-
+    const layer = L.layerGroup().addTo(map);
+    let userLayer = null;
     function post(id) {
       const msg = JSON.stringify({ type: 'marker', id: id });
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
         window.ReactNativeWebView.postMessage(msg);
       }
-      // Expo web iframe — notify parent window
       if (window.parent && window.parent !== window) {
         window.parent.postMessage(msg, '*');
       }
     }
-
-    data.markers.forEach(function (m) {
-      const icon = L.divIcon({
-        className: '',
-        html: '<div class="sessly-pin' + (m.selected ? ' selected' : '') + '">●</div>',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14]
+    function render(data) {
+      if (!data) return;
+      map.setView([data.center.latitude, data.center.longitude], data.zoom || map.getZoom());
+      layer.clearLayers();
+      (data.markers || []).forEach(function (m) {
+        const icon = L.divIcon({
+          className: '',
+          html: '<div class="sessly-pin' + (m.selected ? ' selected' : '') + '"><i></i></div>',
+          iconSize: [44, 44],
+          iconAnchor: [22, 22],
+        });
+        const marker = L.marker([m.latitude, m.longitude], { icon: icon }).addTo(layer);
+        if (m.title) marker.bindTooltip(m.title, { direction: 'top', offset: [0, -16] });
+        marker.on('click', function () { post(m.id); });
       });
-      const marker = L.marker([m.latitude, m.longitude], { icon: icon }).addTo(map);
-      if (m.title) marker.bindTooltip(m.title, { direction: 'top', offset: [0, -12] });
-      marker.on('click', function () { post(m.id); });
-    });
-
-    if (data.userLocation) {
-      L.circleMarker(
-        [data.userLocation.latitude, data.userLocation.longitude],
-        { radius: 8, color: '#2563EB', fillColor: '#3B82F6', fillOpacity: 0.9, weight: 2 }
-      ).addTo(map);
+      if (userLayer) { map.removeLayer(userLayer); userLayer = null; }
+      if (data.userLocation) {
+        userLayer = L.circleMarker(
+          [data.userLocation.latitude, data.userLocation.longitude],
+          { radius: 8, color: '#2563EB', fillColor: '#3B82F6', fillOpacity: 0.9, weight: 2 }
+        ).addTo(map);
+      }
+    }
+    function onMessage(event) {
+      var data = event.data;
+      if (typeof data === 'string') {
+        try { data = JSON.parse(data); } catch (e) { return; }
+      }
+      if (data && data.type === 'sessly-map') render(data);
+    }
+    window.addEventListener('message', onMessage);
+    document.addEventListener('message', onMessage);
+    if (window.ReactNativeWebView) {
+      window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'ready' }));
+    }
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(JSON.stringify({ type: 'ready' }), '*');
     }
   </script>
 </body>
@@ -99,51 +118,62 @@ export function OsmMapView({
   onMarkerPress,
   style,
 }: Props) {
-  const webRef = useRef<WebView>(null);
-  const html = useMemo(
-    () => buildHtml(center, zoom, markers, userLocation),
-    // Recreate when pin set / selection / center changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      center.latitude,
-      center.longitude,
-      zoom,
-      userLocation?.latitude,
-      userLocation?.longitude,
-      markers.map((m) => `${m.id}:${m.selected ? 1 : 0}:${m.latitude},${m.longitude}`).join('|'),
-    ]
-  );
+  const webRef = useRef<{ postMessage: (message: string) => void } | null>(null);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const [ready, setReady] = useState(false);
+  const html = useMemo(() => mapHtml(), []);
+  const payload = useMemo<MapFrame>(() => ({
+    center,
+    zoom,
+    markers,
+    userLocation: userLocation || null,
+  }), [center, zoom, markers, userLocation]);
 
-  const handleMarkerMessage = (raw: string) => {
+  const publish = (frame: MapFrame) => {
+    const message = JSON.stringify({ type: 'sessly-map', ...frame });
+    if (Platform.OS === 'web') {
+      frameRef.current?.contentWindow?.postMessage(message, '*');
+      return;
+    }
+    webRef.current?.postMessage(message);
+  };
+
+  useEffect(() => {
+    if (!ready) return;
+    publish(payload);
+  }, [ready, payload]);
+
+  const handleRaw = (raw: string) => {
     try {
       const data = JSON.parse(raw);
+      if (data?.type === 'ready') {
+        setReady(true);
+        return;
+      }
       if (data?.type === 'marker' && data.id) onMarkerPress?.(String(data.id));
     } catch {
       // ignore
     }
   };
 
-  const onMessage = (event: WebViewMessageEvent) => {
-    handleMarkerMessage(event.nativeEvent.data);
-  };
-
   useEffect(() => {
     if (Platform.OS !== 'web') return undefined;
     const onWindowMessage = (event: MessageEvent) => {
       if (typeof event.data !== 'string') return;
-      handleMarkerMessage(event.data);
+      handleRaw(event.data);
     };
     window.addEventListener('message', onWindowMessage);
     return () => window.removeEventListener('message', onWindowMessage);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onMarkerPress]);
 
   if (Platform.OS === 'web') {
     return (
       <View style={[styles.wrap, style]}>
         <iframe
-          title="Mapa OSM"
+          title="Mapa"
+          ref={(node) => { frameRef.current = node; }}
           srcDoc={html}
+          onLoad={() => setReady(true)}
           style={{ border: 'none', width: '100%', height: '100%' }}
         />
       </View>
@@ -153,15 +183,15 @@ export function OsmMapView({
   return (
     <View style={[styles.wrap, style]}>
       <WebView
-        ref={webRef}
-        originWhitelist={['*']}
-        source={{ html }}
-        onMessage={onMessage}
+        ref={webRef as never}
+        originWhitelist={['https://*', 'about:blank']}
+        source={{ html, baseUrl: 'https://sessly.pl' }}
+        onMessage={(event: WebViewMessageEvent) => handleRaw(event.nativeEvent.data)}
+        onLoadEnd={() => setReady(true)}
         style={styles.web}
         javaScriptEnabled
         domStorageEnabled
         setSupportMultipleWindows={false}
-        mixedContentMode="always"
       />
     </View>
   );

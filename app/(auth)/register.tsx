@@ -188,8 +188,13 @@ export default function RegisterScreen() {
           notify('Sprawdź pocztę', 'Wysłaliśmy 6-cyfrowy kod potwierdzający.');
           router.replace({ pathname: '/(auth)/verify-email', params: { email: email.trim() } });
         } else {
-          notify('Sukces', 'Konto zostało utworzone. Możesz się zalogować.');
-          router.replace('/(auth)/login');
+          notify(
+            'Konto gotowe',
+            role === 'business_owner'
+              ? 'Jesteś zalogowany. Dodaj pierwsze miejsce.'
+              : 'Jesteś zalogowany.',
+          );
+          router.replace(role === 'business_owner' ? '/business/add-location' as never : '/(tabs)');
         }
       } else {
         setFormError(res.error || 'Nie udało się założyć konta.');

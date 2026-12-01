@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  ActivityIndicator, Platform, Alert, ScrollView,
+  ActivityIndicator, Platform, ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -33,7 +33,7 @@ import { ManualAppointmentModal } from '../../components/business/ManualAppointm
 import RescheduleModal from '../../components/appointments/RescheduleModal';
 import { getBusinessStaff, getMyServices } from '../../api/business';
 import { appointmentClientName, staffDisplayName } from '../../utils/staffName';
-import { formatApiError, notify } from '../../utils/notify';
+import { confirm, formatApiError, notify, showAlert } from '../../utils/notify';
 
 type MobileTab = 'calendar' | 'daylist' | 'pending' | 'completed' | 'cancelled';
 
@@ -91,7 +91,7 @@ export default function ScheduleScreen() {
       setLastUpdated(new Date().toISOString());
     } catch (e) {
       console.error('Error loading schedule:', e);
-      Alert.alert('Błąd', 'Nie udało się załadować wizyt.');
+      notify('Błąd', 'Nie udało się załadować wizyt.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -265,16 +265,15 @@ export default function ScheduleScreen() {
       }
     };
 
-    if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined' && window.confirm('Czy na pewno chcesz anulować tę wizytę?')) {
-        void run();
-      }
-      return;
-    }
-    Alert.alert('Anuluj wizytę', 'Czy na pewno chcesz anulować tę wizytę?', [
-      { text: 'Nie', style: 'cancel' },
-      { text: 'Tak, anuluj', style: 'destructive', onPress: () => void run() },
-    ]);
+    void confirm({
+      title: 'Anuluj wizytę',
+      message: 'Czy na pewno chcesz anulować tę wizytę?',
+      confirmText: 'Tak, anuluj',
+      cancelText: 'Nie',
+      destructive: true,
+    }).then((accepted) => {
+      if (accepted) void run();
+    });
   };
 
   const handleProposeConfirm = async (date: string, time: string) => {
@@ -311,16 +310,16 @@ export default function ScheduleScreen() {
       staff ? `Pracownik: ${staff}` : 'Pracownik: nieprzypisany',
     ].filter(Boolean).join('\n');
     if ((appointment.status === 'pending' || appointment.status === 'proposed') && canManage) {
-      if (Platform.OS === 'web') {
-        window.alert(details);
-        return;
-      }
-      Alert.alert('Oczekująca wizyta', details, [
-        { text: 'Zamknij', style: 'cancel' },
-        { text: 'Odrzuć', style: 'destructive', onPress: () => handleCancel(appointment.id) },
-        { text: 'Inny termin', onPress: () => setProposeTarget(appointment) },
-        { text: 'Potwierdź', onPress: () => handleConfirm(appointment.id) },
-      ]);
+      void showAlert({
+        title: 'Oczekująca wizyta',
+        message: details,
+        actions: [
+          { label: 'Zamknij', style: 'cancel' },
+          { label: 'Odrzuć', style: 'destructive', onPress: () => handleCancel(appointment.id) },
+          { label: 'Inny termin', style: 'primary', onPress: () => setProposeTarget(appointment) },
+          { label: 'Potwierdź', style: 'primary', onPress: () => handleConfirm(appointment.id) },
+        ],
+      });
       return;
     }
     notify(canManage ? 'Szczegóły wizyty' : 'Twoja wizyta', details);
@@ -450,7 +449,7 @@ export default function ScheduleScreen() {
       <View style={[styles.container, styles.center, { backgroundColor }]}>
         <ActivityIndicator size="large" color={Colors.primary} />
         <Text style={[styles.loadingText, { color: Colors.light.textSecondary }]}>
-          Loading schedule...
+          Ładowanie grafiku...
         </Text>
       </View>
     );
@@ -481,10 +480,17 @@ export default function ScheduleScreen() {
               </View>
               <View style={styles.desktopHeaderActions}>
                 {canManage ? (
+                <>
                 <TouchableOpacity style={styles.manualButton} onPress={() => openManual()} disabled={!services.length}>
                   <Ionicons name="add" size={20} color="#fff" />
                   <Text style={styles.manualButtonText}>Dodaj wizytę</Text>
                 </TouchableOpacity>
+                {!services.length ? (
+                  <Text style={{ color: '#64748B', fontSize: 12, maxWidth: 180 }}>
+                    Dodaj usługę w cenniku, żeby umawiać wizyty.
+                  </Text>
+                ) : null}
+                </>
                 ) : null}
                 <TouchableOpacity style={styles.refreshButton} onPress={onRefresh}>
                   <Ionicons name="reload" size={20} color={Colors.primary} />

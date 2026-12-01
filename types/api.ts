@@ -234,6 +234,8 @@ export interface Appointment {
   business_name?: string;
   can_change?: boolean;
   change_blocked_reason?: string;
+  service_option_id?: string | null;
+  service_option_ids?: Array<string | null> | null;
   change_min_hours?: number;
   deposit_status?: 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded' | null;
   deposit_amount?: string | number | null;

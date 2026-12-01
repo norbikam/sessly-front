@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   ScrollView,
-  Alert,
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,6 +16,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../../constants/Colors';
 import { cancelAppointment, getUserAppointments, getAppointmentDetail } from '../../api/appointments';
 import type { Appointment } from '../../types/api';
+import { Seo } from '../../components/Seo';
+import { appointmentChangeDecision } from '../../utils/appointmentRules';
+import { confirm, notify } from '../../utils/notify';
+import { formatApiError } from '../../api/errors';
 
 export default function AppointmentDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -111,36 +114,23 @@ export default function AppointmentDetailScreen() {
     void fetchAppointmentDetail();
   }, [id]);
 
-  const handleCancelAppointment = () => {
-    console.log('🔵 [Cancel] Button clicked!');
-    
-    if (!appointment) {
-      console.log('❌ [Cancel] No appointment!');
+  const handleCancelAppointment = async () => {
+    if (!appointment || cancelling) return;
+    const decision = appointmentChangeDecision(appointment);
+    if (!decision.allowed) {
+      notify('Nie można anulować', decision.reason || 'Ta wizyta jest już zablokowana.');
       return;
     }
-
-    console.log('🔵 [Cancel] Showing confirmation for:', appointment.id);
-
-    // ✅ Obsługa web i mobile
-    if (Platform.OS === 'web') {
-      const confirmed = window.confirm('Czy na pewno chcesz anulować tę wizytę?');
-      if (confirmed) {
-        confirmCancelAppointment();
-      }
-    } else {
-      Alert.alert(
-        'Anulowanie wizyty',
-        'Czy na pewno chcesz anulować tę wizytę?',
-        [
-          { text: 'Nie', style: 'cancel' },
-          { 
-            text: 'Tak, anuluj', 
-            style: 'destructive',
-            onPress: confirmCancelAppointment 
-          }
-        ]
-      );
-    }
+    const accepted = await confirm({
+      title: 'Anulowanie wizyty',
+      message: decision.reason
+        ? `Czy na pewno chcesz anulować tę wizytę?\n\n${decision.reason}`
+        : 'Czy na pewno chcesz anulować tę wizytę?',
+      confirmText: 'Tak, anuluj',
+      cancelText: 'Nie',
+      destructive: true,
+    });
+    if (accepted) confirmCancelAppointment();
   };
 
   const confirmCancelAppointment = async () => {
@@ -169,37 +159,9 @@ export default function AppointmentDetailScreen() {
       }
 
       // ✅ Obsługa web i mobile
-      if (Platform.OS === 'web') {
-        window.alert('Wizyta została anulowana');
-      } else {
-        Alert.alert(
-          'Sukces',
-          'Wizyta została anulowana',
-          [{ text: 'OK' }]
-        );
-      }
-    } catch (e: any) {
-      console.error('❌ [Cancel] Error:', e);
-      console.error('❌ [Cancel] Error response:', e?.response?.data);
-      
-      let errorMessage = 'Nie udało się anulować wizyty';
-      
-      // ✅ Obsługa błędów z backendu (sprawdzaj różne formaty)
-      if (e?.response?.data) {
-        const errorData = e.response.data;
-        errorMessage = errorData.message || errorData.detail || errorData.error || errorMessage;
-      } else if (e?.message) {
-        errorMessage = e.message;
-      }
-
-      console.log('❌ [Cancel] Error message:', errorMessage);
-
-      // ✅ Obsługa web i mobile
-      if (Platform.OS === 'web') {
-        window.alert(`Błąd: ${errorMessage}`);
-      } else {
-        Alert.alert('Błąd', errorMessage);
-      }
+      notify('Sukces', 'Wizyta została anulowana');
+    } catch (e: unknown) {
+      notify('Błąd', formatApiError(e, 'Nie udało się anulować wizyty'));
     } finally {
       setCancelling(false);
       console.log('🔵 [Cancel] Finished');
@@ -301,10 +263,12 @@ export default function AppointmentDetailScreen() {
     }
   };
 
-  const canCancel = status !== 'cancelled' && status !== 'completed';
+  const changeDecision = appointmentChangeDecision(appointment);
+  const canCancel = changeDecision.allowed;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <Seo title="Wizyta" description="Szczegóły wizyty w Sessly." noindex />
       <ScrollView style={styles.container}>
         {/* Header */}
         <LinearGradient colors={[Colors.gradientStart, Colors.gradientEnd]} style={styles.header}>
@@ -402,6 +366,11 @@ export default function AppointmentDetailScreen() {
         )}
 
         {/* Cancel Button */}
+        {!canCancel && changeDecision.reason ? (
+          <View style={styles.section}>
+            <Text style={styles.infoLabel}>{changeDecision.reason}</Text>
+          </View>
+        ) : null}
         {canCancel && (
           <View style={styles.section}>
             <TouchableOpacity

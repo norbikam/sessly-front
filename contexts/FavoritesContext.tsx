@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import { useAuth } from './AuthContext';
 import { getFavorites, toggleFavoriteApi } from '../api/favorites';
 import { Business } from '../types/api';
+import { formatApiError } from '../api/errors';
 
 interface FavoritesContextType {
   favoritesData: Business[];
@@ -10,6 +11,7 @@ interface FavoritesContextType {
   toggleFavorite: (business: Business) => Promise<void>;
   refreshFavorites: () => Promise<void>;
   loading: boolean;
+  error: string | null;
 }
 
 const FavoritesContext = createContext<FavoritesContextType | undefined>(undefined);
@@ -19,11 +21,13 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [favoritesData, setFavoritesData] = useState<Business[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const loadFavorites = useCallback(async () => {
     if (!isLoggedIn) {
       setFavoritesData([]);
       setFavoriteIds(new Set());
+      setError(null);
       return;
     }
 
@@ -32,8 +36,9 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       const favorites = await getFavorites();
       setFavoritesData(favorites);
       setFavoriteIds(new Set(favorites.map(b => String(b.id))));
+      setError(null);
     } catch (err) {
-      console.error('Failed to load favorites:', err);
+      setError(formatApiError(err, 'Nie udało się wczytać ulubionych.'));
     } finally {
       setLoading(false);
     }
@@ -81,6 +86,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         toggleFavorite,
         refreshFavorites: loadFavorites,
         loading,
+        error,
       }}
     >
       {children}

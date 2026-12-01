@@ -20,8 +20,9 @@ import Colors from '../../constants/Colors';
 import AppSwitch from '../../components/ui/AppSwitch';
 import { useLocale } from '../../contexts/LocaleContext';
 import { useLocation } from '../../contexts/LocationContext';
-import { convertCurrency, resolveDualPrices } from '../../utils/currency';
+import { resolveDualPrices } from '../../utils/currency';
 import { formatApiError, notify } from '../../utils/notify';
+import { warsawDateIso } from '../../utils/warsawTime';
 import { goBackToApp } from '../../utils/navigation';
 
 const IMAGE_PICKER_SIZE = Math.min(
@@ -221,18 +222,6 @@ export default function ServiceFormScreen() {
       },
     } as Record<string, unknown>;
   }, []);
-
-  const fillMissingFromPln = () => {
-    const pln = parseOptionalAmount(pricePln);
-    if (pln == null || Number.isNaN(pln) || priceEur.trim()) return;
-    setPriceEur(String(convertCurrency(pln, 'PLN', 'EUR')));
-  };
-
-  const fillMissingFromEur = () => {
-    const eur = parseOptionalAmount(priceEur);
-    if (eur == null || Number.isNaN(eur) || pricePln.trim()) return;
-    setPricePln(String(convertCurrency(eur, 'EUR', 'PLN')));
-  };
 
   const updateOption = (key: string, patch: Partial<OptionDraft>) => {
     setOptions((current) =>
@@ -559,7 +548,6 @@ export default function ServiceFormScreen() {
                       keyboardType="numeric"
                       value={pricePln}
                       onChangeText={setPricePln}
-                      onBlur={fillMissingFromPln}
                     />
                   </View>
                   <View style={[styles.inputWrapper, { flex: 1 }]}>
@@ -570,7 +558,6 @@ export default function ServiceFormScreen() {
                       keyboardType="numeric"
                       value={priceEur}
                       onChangeText={setPriceEur}
-                      onBlur={fillMissingFromEur}
                     />
                   </View>
                 </View>
@@ -614,11 +601,6 @@ export default function ServiceFormScreen() {
                             keyboardType="numeric"
                             value={option.pricePln}
                             onChangeText={(value) => updateOption(option.key, { pricePln: value })}
-                            onBlur={() => {
-                              const pln = parseOptionalAmount(option.pricePln);
-                              if (pln == null || Number.isNaN(pln) || option.priceEur.trim()) return;
-                              updateOption(option.key, { priceEur: String(convertCurrency(pln, 'PLN', 'EUR')) });
-                            }}
                           />
                         </View>
                         <View style={{ flex: 1 }}>
@@ -629,11 +611,6 @@ export default function ServiceFormScreen() {
                             keyboardType="numeric"
                             value={option.priceEur}
                             onChangeText={(value) => updateOption(option.key, { priceEur: value })}
-                            onBlur={() => {
-                              const eur = parseOptionalAmount(option.priceEur);
-                              if (eur == null || Number.isNaN(eur) || option.pricePln.trim()) return;
-                              updateOption(option.key, { pricePln: String(convertCurrency(eur, 'EUR', 'PLN')) });
-                            }}
                           />
                         </View>
                       </View>
@@ -764,7 +741,7 @@ export default function ServiceFormScreen() {
                 </TouchableOpacity>
               </View>
               <Calendar
-                minDate={new Date().toISOString().slice(0, 10)}
+                minDate={warsawDateIso()}
                 markedDates={promoUntil ? { [promoUntil]: { selected: true, selectedColor: Colors.light.accent } } : {}}
                 onDayPress={(day) => {
                   setPromoUntil(day.dateString);

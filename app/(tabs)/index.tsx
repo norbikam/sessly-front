@@ -11,14 +11,11 @@ import {
   Pressable,
   Animated,
   Modal,
-  Alert,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useAuth } from '../../contexts/AuthContext';
 import { useFavorites } from '../../contexts/FavoritesContext';
-import BusinessDashboard from '../business';
-import StaffHome from '../business/staff-home';
 import { searchBusinesses, getBusinessCategories } from '../../api/business';
 import { getUserAppointments } from '../../api/appointments';
 import { Business } from '../../types/api';
@@ -31,14 +28,20 @@ import SearchBar from '../../components/search/SearchBar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { categoryLabel } from '../../utils/categories';
 import { NotificationBell } from '../../components/ui/NotificationBell';
+import { LoginRequiredModal } from '../../components/ui/LoginRequiredModal';
+import { Seo } from '../../components/Seo';
+import { formatApiError } from '../../api/errors';
+import { notify } from '../../utils/notify';
+import { firmWord, serviceWord } from '../../utils/plural';
 const SORT_KEY = '@sessly_sort_preference';
 
-type SortOption = 'name-asc' | 'name-desc' | 'newest';
+type SortOption = 'name-asc' | 'name-desc' | 'newest' | 'rating';
 
 const SORT_OPTIONS = [
   { value: 'name-asc' as const, labelKey: 'home.sortNameAsc', icon: 'arrow-up-outline' },
   { value: 'name-desc' as const, labelKey: 'home.sortNameDesc', icon: 'arrow-down-outline' },
   { value: 'newest' as const, labelKey: 'home.sortNewest', icon: 'sparkles-outline' },
+  { value: 'rating' as const, labelKey: 'home.sortRating', icon: 'star-outline' },
 ];
 
 function useDebounce<T>(value: T, delay: number): T {
@@ -52,6 +55,26 @@ function useDebounce<T>(value: T, delay: number): T {
   }, [value, delay]);
 
   return debouncedValue;
+}
+
+function LazyRoleHome({ role }: { role: 'business_owner' | 'staff' }) {
+  const [Screen, setScreen] = useState<React.ComponentType | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const loader = role === 'staff' ? import('../business/staff-home') : import('../business');
+    void loader.then((mod) => {
+      if (alive) setScreen(() => mod.default);
+    });
+    return () => { alive = false; };
+  }, [role]);
+  if (!Screen) {
+    return (
+      <View style={styles.container}>
+        <ActivityIndicator style={{ marginTop: 80 }} color={Colors.light.accent} />
+      </View>
+    );
+  }
+  return <Screen />;
 }
 
 const appointmentLabel = (
@@ -211,6 +234,13 @@ function HomeListHeader({
             );
           }}
         />
+        <LinearGradient
+          pointerEvents="none"
+          colors={['rgba(248,250,252,0)', '#F8FAFC']}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={styles.categoryFade}
+        />
       </View>
 
       {!loading ? (
@@ -218,7 +248,7 @@ function HomeListHeader({
           <Text style={styles.resultsCount}>
             {t('home.resultsCount', undefined, {
               count: resultsCount,
-              label: resultsCount === 1 ? t('home.businessOne') : t('home.businessMany'),
+              label: firmWord(resultsCount, language),
             })}
           </Text>
           <TouchableOpacity style={styles.sortButton} onPress={onOpenSort}>
@@ -357,6 +387,8 @@ export default function HomeScreen() {
   const [upcomingAppointments, setUpcomingAppointments] = useState<number>(0);
   
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loginPromptVisible, setLoginPromptVisible] = useState(false);
   const [searching, setSearching] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   
@@ -409,8 +441,9 @@ export default function HomeScreen() {
     try {
       const data = await searchBusinesses(debouncedSearch, selectedCategory === 'all' ? '' : selectedCategory);
       setBusinesses(data);
+      setLoadError(null);
     } catch (error) {
-      console.error('Failed to load businesses:', error);
+      setLoadError(formatApiError(error, 'Nie udało się wczytać salonów. To błąd wyszukiwania, nie pusty wynik.'));
     } finally {
       setSearching(false);
       setLoading(false);
@@ -451,16 +484,13 @@ export default function HomeScreen() {
 
   const handleFavoritePress = async (business: Business) => {
     if (!isLoggedIn) {
-      Alert.alert(t('home.loginRequired'), t('home.loginToFavorite'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('account.login'), onPress: () => router.push('/(auth)/login') }
-      ]);
+      setLoginPromptVisible(true);
       return;
     }
     try {
       await toggleFavorite(business);
     } catch {
-      Alert.alert(t('common.errorTitle'), t('home.favoriteError'));
+      notify(t('common.errorTitle'), t('home.favoriteError'));
     }
   };
 
@@ -470,7 +500,12 @@ export default function HomeScreen() {
     switch (sortBy) {
       case 'name-asc': sorted.sort((a, b) => a.name.localeCompare(b.name)); break;
       case 'name-desc': sorted.sort((a, b) => b.name.localeCompare(a.name)); break;
-      case 'newest': sorted.sort((a, b) => String(b.id).localeCompare(String(a.id))); break;
+      case 'newest':
+        sorted.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+        break;
+      case 'rating':
+        sorted.sort((a, b) => (Number(b.rating_avg) || -1) - (Number(a.rating_avg) || -1) || a.name.localeCompare(b.name, 'pl'));
+        break;
     }
     return sorted;
   }, [businesses, sortBy]);
@@ -523,7 +558,7 @@ export default function HomeScreen() {
       >
         <View style={[styles.imageContainer, columns > 1 && styles.imageContainerGrid]}>
           {imageUrl ? (
-            <Image source={{ uri: imageUrl }} style={styles.businessImage} contentFit="cover" transition={200} />
+            <Image source={{ uri: imageUrl }} style={styles.businessImage} contentFit="cover" contentPosition="center" transition={200} />
           ) : (
             <View style={styles.businessImagePlaceholder}>
               <Ionicons name="storefront-outline" size={42} color="#A78BFA" />
@@ -553,12 +588,14 @@ export default function HomeScreen() {
               <Text style={styles.servicesCountText}>
                 {t('home.servicesCount', undefined, {
                   count: item.services_count || 0,
-                  label: (item.services_count || 0) === 1 ? t('home.serviceOne') : t('home.serviceMany'),
+                  label: serviceWord(item.services_count || 0, language),
                 })}
               </Text>
             </View>
             <View style={styles.bookBtn}>
-              <Text style={styles.bookBtnText}>{user?.role === 'customer' ? t('home.book') : t('home.details')}</Text>
+              <Text style={styles.bookBtnText}>
+                {!user || user.role === 'customer' ? t('home.book') : t('home.details')}
+              </Text>
             </View>
           </View>
         </View>
@@ -567,14 +604,19 @@ export default function HomeScreen() {
   };
 
   if (user?.role === 'business_owner') {
-    return <BusinessDashboard />;
+    return <LazyRoleHome role="business_owner" />;
   }
   if (user?.role === 'staff') {
-    return <StaffHome />;
+    return <LazyRoleHome role="staff" />;
   }
 
   return (
     <View style={[styles.container, columns > 1 && styles.containerDesktop, columns > 1 && { maxWidth: contentMax }]}>
+      <Seo
+        title="Salony"
+        description="Przeglądaj salony i umawiaj wizyty w Sessly."
+        path="/"
+      />
       {loading && !refreshing ? (
         <View>
           {listHeader}
@@ -597,18 +639,27 @@ export default function HomeScreen() {
           columnWrapperStyle={columns > 1 ? styles.columnWrapper : undefined}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.light.accent} />}
           ListEmptyComponent={
-            !searching ? (
+            searching ? (
+              <ActivityIndicator size="large" color={Colors.light.accent} style={{ marginTop: 40 }} />
+            ) : loadError ? (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="cloud-offline-outline" size={42} color="#DC2626" />
+                <Text style={styles.emptyTitle}>{t('common.errorTitle', 'Błąd')}</Text>
+                <Text style={styles.emptyText}>{loadError}</Text>
+                <TouchableOpacity style={styles.bookBtn} onPress={() => { void loadBusinesses(); }}>
+                  <Text style={styles.bookBtnText}>{t('common.retry')}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
               <View style={styles.emptyContainer}>
                 <Image
                   source={require('../../assets/images/icon.png')}
                   style={styles.emptyLogo}
                   contentFit="contain"
                 />
-                <Text style={styles.emptyTitle}>Brak wyników</Text>
-                <Text style={styles.emptyText}>Nie znaleźliśmy salonów pasujących do Twoich kryteriów.</Text>
+                <Text style={styles.emptyTitle}>{t('home.emptyTitle', 'Brak wyników')}</Text>
+                <Text style={styles.emptyText}>{t('home.emptyText', 'Nie znaleźliśmy salonów pasujących do Twoich kryteriów.')}</Text>
               </View>
-            ) : (
-              <ActivityIndicator size="large" color={Colors.light.accent} style={{ marginTop: 40 }} />
             )
           }
           showsVerticalScrollIndicator={false}
@@ -621,6 +672,18 @@ export default function HomeScreen() {
         onSelect={handleSortSelect} 
         currentSort={sortBy}
         t={t}
+      />
+      <LoginRequiredModal
+        visible={loginPromptVisible}
+        title={t('home.loginRequired')}
+        message={t('home.loginToFavorite')}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('account.login')}
+        onCancel={() => setLoginPromptVisible(false)}
+        onConfirm={() => {
+          setLoginPromptVisible(false);
+          router.push('/(auth)/login');
+        }}
       />
     </View>
   );
@@ -666,9 +729,10 @@ const styles = StyleSheet.create({
   upcomingPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.2)', alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12, marginTop: 12, gap: 6 },
   upcomingText: { color: '#fff', fontSize: 13, fontWeight: '600' },
 
-  categoriesWrapper: { backgroundColor: '#F8FAFC', paddingVertical: 14 },
-  categoriesScroll: { paddingHorizontal: 20, gap: 10 },
-  categoryChip: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 24, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E2E8F0' },
+  categoriesWrapper: { backgroundColor: '#F8FAFC', paddingVertical: 14, position: 'relative' },
+  categoryFade: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 36 },
+  categoriesScroll: { paddingLeft: 20, paddingRight: 36, gap: 10 },
+  categoryChip: { minHeight: 44, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 24, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E2E8F0', justifyContent: 'center' },
   categoryChipActive: { backgroundColor: '#8B5CF6', borderColor: '#8B5CF6' },
   categoryText: { fontSize: 14, fontWeight: '600', color: '#64748B' },
   categoryTextActive: { color: '#fff' },
@@ -686,12 +750,12 @@ const styles = StyleSheet.create({
   
   card: { backgroundColor: '#fff', marginHorizontal: 20, marginBottom: 20, borderRadius: 16, overflow: 'hidden', shadowColor: '#4C1D95', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 4 },
   cardGrid: { flex: 1, marginHorizontal: 8, marginBottom: 16, maxWidth: undefined },
-  imageContainer: { width: '100%', height: 160, backgroundColor: '#F1F5F9', position: 'relative' },
+  imageContainer: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#F1F5F9', position: 'relative' },
   imageContainerGrid: { height: 150 },
   businessImage: { width: '100%', height: '100%' },
   businessImagePlaceholder: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F3FF' },
   
-  favoriteButton: { padding: 6, backgroundColor: '#fff', borderRadius: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
+  favoriteButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', borderRadius: 22, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
   favoriteContainer: { position: 'absolute', top: 12, right: 12 },
   
   cardContent: { padding: 16 },

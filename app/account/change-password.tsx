@@ -7,14 +7,17 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Alert,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
 import Colors from '../../constants/Colors';
-import { api } from '../../api/client';
+import { changePassword } from '../../api/auth';
+import { notify } from '../../utils/notify';
+import { formatApiError } from '../../api/errors';
+import { getPasswordValidationError } from '../../utils/password';
+import { Seo } from '../../components/Seo';
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
@@ -33,9 +36,8 @@ export default function ChangePasswordScreen() {
       return 'Wszystkie pola są wymagane';
     }
 
-    if (newPassword.length < 8) {
-      return 'Nowe hasło musi mieć minimum 8 znaków';
-    }
+    const passwordError = getPasswordValidationError(newPassword);
+    if (passwordError) return passwordError;
 
     if (newPassword !== confirmPassword) {
       return 'Nowe hasła nie są identyczne';
@@ -51,11 +53,7 @@ export default function ChangePasswordScreen() {
   const handleChangePassword = async () => {
     const error = validatePasswords();
     if (error) {
-      if (Platform.OS === 'web') {
-        window.alert(error);
-      } else {
-        Alert.alert('Błąd', error);
-      }
+      notify('Błąd', error);
       return;
     }
 
@@ -64,40 +62,13 @@ export default function ChangePasswordScreen() {
       console.log('📤 [ChangePassword] Changing password...');
 
       // Call backend API
-      await api.put('/users/change-password/', {
-        old_password: oldPassword,
-        new_password: newPassword,
-        new_password2: confirmPassword,
-      });
+      await changePassword(oldPassword, newPassword, confirmPassword);
 
       console.log('✅ [ChangePassword] Password changed successfully');
 
-      const successMsg = 'Hasło zostało zmienione';
-      if (Platform.OS === 'web') {
-        window.alert(successMsg);
-        goBackToApp(router, '/(tabs)/account');
-      } else {
-        Alert.alert('Sukces', successMsg, [
-          {
-            text: 'OK',
-            onPress: () => goBackToApp(router, '/(tabs)/account'),
-          },
-        ]);
-      }
-    } catch (error: any) {
-      console.error('❌ [ChangePassword] Error:', error);
-
-      const errorMsg = 
-        error?.response?.data?.detail || 
-        error?.response?.data?.old_password?.[0] ||
-        error?.response?.data?.new_password?.[0] ||
-        'Nie udało się zmienić hasła';
-        
-      if (Platform.OS === 'web') {
-        window.alert(`Błąd: ${errorMsg}`);
-      } else {
-        Alert.alert('Błąd', errorMsg);
-      }
+      notify('Sukces', 'Hasło zostało zmienione', () => goBackToApp(router, '/(tabs)/account'));
+    } catch (error: unknown) {
+      notify('Błąd', formatApiError(error, 'Nie udało się zmienić hasła'));
     } finally {
       setLoading(false);
     }
@@ -105,6 +76,7 @@ export default function ChangePasswordScreen() {
 
   return (
     <View style={styles.container}>
+      <Seo title="Zmiana hasła" noindex />
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => goBackToApp(router, '/(tabs)/account')} style={styles.backButton}>

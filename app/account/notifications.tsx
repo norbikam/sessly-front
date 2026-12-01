@@ -43,7 +43,7 @@ function openNotification(item: Notification) {
 export default function NotificationsScreen() {
   const { t } = useLocale();
   const { isLoggedIn } = useAuth();
-  const { items, loading, refresh, setItems } = useNotifications();
+  const { items, loading, error, refresh, setItems } = useNotifications();
   const [refreshing, setRefreshing] = React.useState(false);
 
   useFocusEffect(
@@ -112,6 +112,12 @@ export default function NotificationsScreen() {
           <View style={styles.headerSpacer} />
         )}
       </View>
+      {error ? <Text style={styles.errorBanner}>{error}</Text> : null}
+      {Platform.OS === 'web' ? (
+        <Text style={styles.webNote}>
+          Powiadomienia przeglądarki są wyłączone. Przypomnienia o wizytach przychodzą w aplikacji iOS i Android.
+        </Text>
+      ) : null}
 
       {loading && items.length === 0 ? (
         <ActivityIndicator style={styles.loader} color={Colors.light.accent} />
@@ -149,6 +155,8 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F8FAFC' },
+  errorBanner: { marginHorizontal: 20, marginTop: 12, color: '#B91C1C', fontWeight: '700' },
+  webNote: { marginHorizontal: 20, marginTop: 8, color: '#64748B', fontSize: 13, lineHeight: 18 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#F8FAFC', gap: 10 },
   header: {
     flexDirection: 'row',

@@ -1,18 +1,17 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { PASSWORD_RULES } from '../../utils/password';
 
 interface PasswordRequirementsProps {
   password: string;
 }
 
 export const PasswordRequirements: React.FC<PasswordRequirementsProps> = ({ password }) => {
-  const requirements = [
-    { text: 'Minimum 8 znaków', test: (p: string) => p.length >= 8 },
-    { text: 'Przynajmniej jedna wielka litera', test: (p: string) => /[A-Z]/.test(p) },
-    { text: 'Przynajmniej jedna cyfra', test: (p: string) => /[0-9]/.test(p) },
-    { text: 'Przynajmniej jeden znak specjalny', test: (p: string) => /[!@#$%^&*]/.test(p) },
-  ];
+  const requirements = PASSWORD_RULES.map((rule) => ({
+    text: rule.label,
+    test: rule.test,
+  }));
 
   return (
     <View style={styles.container}>

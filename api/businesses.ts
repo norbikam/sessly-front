@@ -1,5 +1,6 @@
 import apiClient from './client';
 import { Business, BusinessCategory, CreateBusinessRequest, UpdateBusinessRequest } from '../types/api';
+import { collectPages, pageFromPayload } from '../utils/pagination';
 
 /**
  * Pobierz listę kategorii biznesów
@@ -16,10 +17,10 @@ export const getBusinesses = async (params?: {
   category?: string;
   search?: string;
   city?: string;
-}): Promise<Business[]> => {
-  const response = await apiClient.get<Business[]>('/businesses/', { params });
-  return response.data;
-};
+}): Promise<Business[]> => collectPages(async (url, isFirst) => {
+  const response = await apiClient.get(isFirst ? '/businesses/' : (url as string), isFirst ? { params } : undefined);
+  return pageFromPayload<Business>(response.data);
+});
 
 /**
  * Pobierz szczegóły biznesu
