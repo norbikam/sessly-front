@@ -1,11 +1,11 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import apiClient from './client';
+import { healthConsentsFromPayload, mustCancelVisits, type HealthConsentRow } from '../utils/healthConsent';
 import {
   DPA_VERSION,
   ENTREPRENEUR_DECLARATION_VERSION,
   HEALTH_CONSENT_VERSION,
-  MEDICAL_CREDENTIALS_VERSION,
   PROFESSIONAL_CHARACTER_VERSION,
   PROMO_EMAIL_VERSION,
   PROMO_PUSH_VERSION,
@@ -27,28 +27,19 @@ export function consentMeta() {
   };
 }
 
-export type HealthConsentRow = {
-  id?: string;
-  business_name?: string;
-  appointment_start?: string | null;
-  granted_at?: string | null;
-  withdrawn_at?: string | null;
-  active?: boolean;
-};
+export type { HealthConsentRow };
 
 export async function listHealthConsents(): Promise<HealthConsentRow[]> {
   const response = await apiClient.get('/users/me/health-consent/');
-  const data = response.data?.data || response.data?.results || response.data;
-  return Array.isArray(data) ? data : [];
+  return healthConsentsFromPayload(response.data);
 }
 
-export async function withdrawHealthConsent(cancelUpcoming: boolean): Promise<{
-  must_cancel_at_business?: Array<{ id?: string; start?: string; business_name?: string; phone?: string }>;
-}> {
+export async function withdrawHealthConsent(cancelUpcoming: boolean) {
   const response = await apiClient.post('/users/me/health-consent/withdraw/', {
     cancel_upcoming: cancelUpcoming,
   });
-  return response.data?.data || response.data || {};
+  const body = response.data?.data || response.data || {};
+  return { ...body, must_cancel_at_business: mustCancelVisits(response.data?.data || response.data) };
 }
 
 export function salonRegistrationConsents(input: {
@@ -98,16 +89,12 @@ export function healthConsentFields() {
 export async function submitMedicalCredentials(businessId: string, body: {
   category: 'doctor' | 'aesthetic';
   medical_entity_type: string;
-  medical_entity_type_other?: string;
   rpwdl_book_number: string;
   rpwdl_registry_authority: string;
   medical_declaration: true;
   staff?: Array<{ id: string; profession: string; pwz_number: string }>;
 }) {
-  const response = await apiClient.post(`/businesses/my-business/${businessId}/medical-credentials/`, {
-    ...body,
-    medical_declaration_version: MEDICAL_CREDENTIALS_VERSION,
-  });
+  const response = await apiClient.post(`/businesses/my-business/${businessId}/medical-credentials/`, body);
   return response.data;
 }
 

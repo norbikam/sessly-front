@@ -43,6 +43,7 @@ export default function StaffHoursScreen() {
     }))
   );
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const load = useCallback(async () => {
     if (!activeLocation?.slug || !id) {
       setLoading(false);

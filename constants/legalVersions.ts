@@ -81,46 +81,24 @@ export const MEDICAL_PROFESSIONS = [
 
 /** Factors the ranking API actually scores. Free slots and reliability are omitted. */
 export const RANKING_FACTORS = [
-  'Dopasowanie do wyszukiwania — kategoria, nazwa usługi lub salonu, miasto lub obszar mapy i wybrane filtry.',
-  'Odległość — jeśli udostępnisz lokalizację lub wskażesz miejsce na mapie.',
+  'Dopasowanie do zapytania i filtrów — kategoria, nazwa usługi lub salonu, miasto lub obszar mapy, wybrane filtry.',
+  'Odległość od lokalizacji albo wskazanego miejsca — jeżeli udostępnisz lokalizację albo wybierzesz obszar.',
   'Oceny i liczba opinii.',
-  'Kompletność profilu (opis, zdjęcia, godziny otwarcia, cennik) i weryfikacja salonu.',
+  'Kompletność profilu (opis, zdjęcia, godziny otwarcia, cennik usług).',
 ] as const;
 
-export const RANKING_BODY = `Jak działa kolejność wyników
+export const RANKING_BODY = `Kolejność salonów w wynikach wyszukiwania, w kategoriach i na mapie zależy od następujących głównych parametrów, w tej kolejności:
 
-Kolejność salonów w wynikach wyszukiwania, w kategoriach i na mapie ustalamy automatycznie. Najważniejsze są, w tej kolejności:
-
-1. Dopasowanie do wyszukiwania — kategoria, nazwa usługi lub salonu, miasto lub obszar mapy i wybrane filtry.
-2. Odległość — jeśli udostępnisz lokalizację lub wskażesz miejsce na mapie.
+1. Dopasowanie do zapytania i filtrów — kategoria, nazwa usługi lub salonu, miasto lub obszar mapy, wybrane filtry.
+2. Odległość od lokalizacji albo wskazanego miejsca — jeżeli udostępnisz lokalizację albo wybierzesz obszar.
 3. Oceny i liczba opinii.
-4. Kompletność profilu (opis, zdjęcia, godziny otwarcia, cennik) i weryfikacja salonu.
+4. Kompletność profilu (opis, zdjęcia, godziny otwarcia, cennik usług).
 
-W wynikach pokazujemy salony z aktywnym okresem próbnym lub subskrypcją Sessly. Salony nie mogą zapłacić za wyższą pozycję — wysokość opłat nie wpływa na kolejność. Jeśli kiedyś wprowadzimy wyróżnienia, będą wyraźnie oznaczone.
+Warunkiem widoczności jest aktywny okres próbny, aktywna subskrypcja albo plan przyznany przez Sessly. Wysokość opłat ani plan nie wpływają na pozycję. Sessly nie oferuje płatnego wyróżniania. Jeżeli je wprowadzi, wyróżnione wyniki będą wyraźnie oznaczone.
 
-Możesz zmienić sortowanie (np. według odległości lub oceny) i zawęzić wyniki filtrami — wybrane sortowanie ma pierwszeństwo.
+Możesz zmienić sortowanie lub zawęzić wyniki filtrami. Wybrane sortowanie ma wówczas pierwszeństwo.
 
-Salony oferują usługi jako przedsiębiorcy — umowę o usługę zawierasz z salonem, a nie z Sessly. Szczegóły: § 37 Regulaminu (https://sessly.pl/terms#paragraf-37).`;
+Salony oferują usługi jako przedsiębiorcy — umowę o usługę zawierasz z salonem, a nie z Sessly. Szczegóły: [§ 37 Regulaminu](/terms#paragraf-37).`;
 
 export const LOCAL_STORAGE_NOTICE =
   'Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap.';
-
-/**
- * Placeholders until the owner pastes the final Cennik and DPA.
- * Replace PRICING_DOCUMENT and DPA_DOCUMENT in this file only.
- */
-export const PRICING_DOCUMENT = `Cennik Sessly
-
-Wersja dokumentu: do podmiany w constants/legalVersions.ts (PRICING_DOCUMENT).
-
-Tu wstawimy pełny cennik. Do czasu publikacji treści obowiązuje informacja z ekranu subskrypcji: 125 zł netto za lokalizację miesięcznie (153,75 zł brutto) po 90 dniach okresu próbnego, o ile sklep nie poda innej ceny w priceString.
-
-To jest jedyne miejsce treści cennika na stronie i w aplikacji.`;
-
-export const DPA_DOCUMENT = `Umowa powierzenia przetwarzania danych osobowych
-
-Wersja dokumentu: dpa_v1. Treść do podmiany w constants/legalVersions.ts (DPA_DOCUMENT).
-
-Tu wstawimy Załącznik nr 1 do Regulaminu. Do czasu publikacji pełnej umowy rejestracja salonu i tak zapisuje akceptację wersji dpa_v1.
-
-To jest jedyne miejsce treści umowy powierzenia na stronie i w aplikacji.`;

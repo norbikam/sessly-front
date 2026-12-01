@@ -9,11 +9,8 @@ module.exports = defineConfig([
   },
   {
     rules: {
-      // Existing screens load data in effects. Keep the rule visible without
-      // failing CI on the current React Compiler check.
-      'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/preserve-manual-memoization': 'warn',
-      'react/display-name': 'warn',
+      'react-hooks/set-state-in-effect': 'error',
+      'react-hooks/preserve-manual-memoization': 'error',
     },
   },
 ]);

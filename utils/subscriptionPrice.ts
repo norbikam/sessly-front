@@ -21,10 +21,10 @@ export function subscriptionPriceLabel(netAmount: number, currency = 'PLN'): str
     return subscriptionPriceLabel(DEFAULT_LOCATION_PRICE_NET_PLN, currency);
   }
   if (currency !== 'PLN') {
-    return `${net} ${currency} netto / mc`;
+    return `${net} ${currency} netto / miesiąc`;
   }
   const gross = grossFromNet(net);
-  return `${formatPln(net)} netto / mc (${formatPln(gross)} brutto)`;
+  return `${formatPln(net)} netto / miesiąc (${formatPln(gross)} brutto)`;
 }
 
 export type SubscriptionSnapshot = {

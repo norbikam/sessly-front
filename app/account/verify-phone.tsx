@@ -25,7 +25,7 @@ export default function VerifyPhoneScreen() {
     if (!PHONE_VERIFY_ENABLED) {
       router.replace('/(tabs)/account');
     }
-  }, [router]);
+  }, []);
 
   const sendCode = async () => {
     if (!phone.trim()) {

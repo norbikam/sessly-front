@@ -153,8 +153,15 @@ export function ContentReportModal({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '92%' },
+  overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'center', alignItems: 'center', padding: 16 },
+  sheet: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    maxHeight: '92%',
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+  },
   content: { padding: 20, gap: 8 },
   title: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
   body: { fontSize: 15, lineHeight: 22, color: '#334155' },

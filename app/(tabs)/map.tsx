@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Linking,
   Platform,
@@ -84,6 +83,13 @@ export default function MapScreen() {
   const [locationDenied, setLocationDenied] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [radiusKm, setRadiusKm] = useState(25);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    // FlatList and the spinner measure the window during render. Keep the
+    // first paint static so the server HTML matches the client.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
   const listRef = useRef<FlatList<NearbyRow>>(null);
 
   const loadBusinesses = useCallback(async (coords?: Coordinates | null, radius?: number) => {
@@ -256,10 +262,10 @@ export default function MapScreen() {
           </Text>
         </View>
         <TouchableOpacity style={styles.locationButton} onPress={locate} disabled={locating}>
-          {locating ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
+          {mounted && !locating ? (
             <Ionicons name="locate" size={22} color="#fff" />
+          ) : (
+            <View style={styles.locatePlaceholder} />
           )}
         </TouchableOpacity>
       </View>
@@ -293,9 +299,7 @@ export default function MapScreen() {
 
       <View style={[styles.body, isDesktop && styles.bodyDesktop]}>
         <View style={[styles.mapWrap, isDesktop && styles.mapWrapDesktop]}>
-          {loading ? (
-            <ActivityIndicator style={styles.mapLoader} color={Colors.accent} />
-          ) : (
+          {mounted && !loading ? (
             <OsmMapView
               style={styles.map}
               center={mapCenter}
@@ -304,9 +308,15 @@ export default function MapScreen() {
               userLocation={position}
               onMarkerPress={selectFromMap}
             />
+          ) : (
+            <View style={styles.map} />
           )}
         </View>
-        <View style={[styles.listPane, isDesktop && styles.listPaneDesktop]}>{list}</View>
+        <View style={[styles.listPane, isDesktop && styles.listPaneDesktop]}>
+          {mounted ? list : (
+            <Text style={[styles.empty, { color: muted }]}>Brak firm w tym obszarze.</Text>
+          )}
+        </View>
       </View>
     </View>
     </>
@@ -333,6 +343,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 25, fontWeight: '900', marginBottom: 4 },
   subtitle: { fontSize: 13, lineHeight: 18, maxWidth: 320 },
   subtitleDesktop: { maxWidth: 520 },
+  locatePlaceholder: { width: 22, height: 22 },
   locationButton: {
     width: 48,
     height: 48,

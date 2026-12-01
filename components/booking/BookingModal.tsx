@@ -56,7 +56,7 @@ interface BookingModalProps {
   onClose: () => void;
   service: Service;
   serviceIds?: string[];
-  serviceOptionIds?: Array<string | null>;
+  serviceOptionIds?: (string | null)[];
   cartItems?: CartSummaryItem[];
   business: Business;
   onConfirm: (
@@ -93,6 +93,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
   const [healthConsent, setHealthConsent] = useState(false);
   const [notes, setNotes] = useState('');
   const [consentHint, setConsentHint] = useState<string | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [loading, setLoading] = useState(false);
   const requestRef = useRef(0);
   const [selectedStaffId, setSelectedStaffId] = useState<string | undefined>();
@@ -144,6 +145,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
 
   useEffect(() => {
     if (selectedDate && business.slug) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       void fetchAvailability(selectedDate, selectedStaffId);
     }
   }, [business.slug, fetchAvailability, selectedDate, selectedStaffId]);
@@ -157,6 +159,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
     if (submitting || !selectedDate || !selectedTime) return;
     if (medical && !healthConsent) {
       setConsentHint(healthValidation(business.phone_number));
+      requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
       return;
     }
     if (notes.length > NOTES_MAX_LENGTH) return;
@@ -251,7 +254,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
             )}
           </View>
 
-          <ScrollView style={styles.content} showsVerticalScrollIndicator={true}>
+          <ScrollView ref={scrollRef} style={styles.content} showsVerticalScrollIndicator={true}>
             {business.staff_members?.length ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>{t('booking.pickStaff')}</Text>
@@ -431,13 +434,12 @@ const BookingModal: React.FC<BookingModalProps> = ({
                   style={styles.notesInput}
                 />
                 <Text style={styles.notesCount}>{notesCounter(notes.length)} — nie wpisuj informacji o zdrowiu.</Text>
-                {consentHint ? <Text style={styles.consentHint}>{consentHint}</Text> : null}
               </View>
             ) : null}
             <View style={{height: 40}} />
           </ScrollView>
 
-          {/* Footer */}
+          {consentHint ? <Text style={styles.consentHint}>{consentHint}</Text> : null}
           <View style={styles.footer}>
             <TouchableOpacity
               style={styles.cancelButton}
@@ -707,9 +709,17 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   notesCount: { fontSize: 12, color: '#64748B', fontWeight: '700' },
-  consentHint: { color: '#B91C1C', fontSize: 13, lineHeight: 18, fontWeight: '700' },
+  consentHint: {
+    color: '#B91C1C',
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+  },
   footer: {
     flexDirection: 'row',
+    alignItems: 'center',
     padding: 16,
     gap: 12,
     borderTopWidth: 1,

@@ -2,6 +2,7 @@
   "buildCommand": "npx expo export --platform web && node scripts/prepare-web-dist.mjs",
   "outputDirectory": "dist",
   "framework": null,
+  "cleanUrls": true,
   "redirects": [
     {
       "source": "/delete-account",
@@ -11,8 +12,16 @@
   ],
   "rewrites": [
     {
+      "source": "/business/:slug",
+      "destination": "/business/profile"
+    },
+    {
+      "source": "/category/:slug",
+      "destination": "/category/profile"
+    },
+    {
       "source": "/((?!_expo/static|brand/|marketplace/|fonts/|fonts\\.css|robots\\.txt|sitemap\\.xml|favicon\\.ico).*)",
-      "destination": "/app-shell.html"
+      "destination": "/app-shell"
     }
   ]
 }

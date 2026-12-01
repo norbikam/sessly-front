@@ -18,7 +18,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLocale } from '../../contexts/LocaleContext';
 import { updateCurrentUser } from '../../api/auth';
 import { customerPromoConsents } from '../../api/compliance';
-import { PROMO_HINT } from '../../constants/legalUi';
+import { formatApiError } from '../../api/errors';
+import { notify } from '../../utils/notify';
+import { PROMO_HINT, PROMO_WITHDRAW_HINT } from '../../constants/legalUi';
+import { ConsentLabel } from '../../components/legal/ConsentLabel';
 import { AppLanguage } from '../../i18n/translations';
 import { AppCurrency } from '../../utils/currency';
 
@@ -50,6 +53,8 @@ export default function PreferencesScreen() {
       } as any);
       if (updated) updateUser(updated);
       goBackToApp(router, '/(tabs)/account');
+    } catch (error) {
+      notify('Nie zapisano', formatApiError(error, 'Nie udało się zapisać ustawień.'));
     } finally {
       setSaving(false);
     }
@@ -127,6 +132,7 @@ export default function PreferencesScreen() {
           </View>
         </View>
         <Text style={styles.subtitle}>{PROMO_HINT}</Text>
+        <ConsentLabel text={PROMO_WITHDRAW_HINT} />
 
         <TouchableOpacity
           style={[styles.saveBtn, saving && styles.saveDisabled]}

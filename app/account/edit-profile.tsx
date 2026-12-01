@@ -28,7 +28,7 @@ export default function EditProfileScreen() {
   const [firstName, setFirstName] = useState(user?.first_name || '');
   const [lastName, setLastName] = useState(user?.last_name || '');
   const [phone, setPhone] = useState(user?.phone_number || user?.phone || '');
-  const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || '');
+  const [avatarUrl] = useState(user?.avatar_url || '');
   const [avatarAsset, setAvatarAsset] = useState<UploadAsset | null>(null);
   const [avatarBroken, setAvatarBroken] = useState(false);
   const [loading, setLoading] = useState(false);

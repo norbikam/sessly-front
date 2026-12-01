@@ -3,6 +3,7 @@ import { Platform, Pressable, Text, View, StyleSheet } from 'react-native';
 import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { EmailVerificationBanner } from '../components/EmailVerificationBanner';
+import { RouteTitle } from '../components/RouteTitle';
 import { FeedbackHost } from '../components/ui/FeedbackHost';
 import { AuthProvider } from '../contexts/AuthContext';
 import { FavoritesProvider } from '../contexts/FavoritesContext';
@@ -100,6 +101,7 @@ export default function RootLayout() {
           <FavoritesProvider>
             <NotificationsProvider>
               <View style={styles.root}>
+                <RouteTitle />
                 <SessionAndPushBridge />
                 <EmailVerificationBanner />
                 <View style={styles.stack}>

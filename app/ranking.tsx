@@ -1,10 +1,10 @@
 import React from 'react';
-import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { goBackToApp } from '../utils/navigation';
 import { Seo } from '../components/Seo';
-import { LOCAL_STORAGE_NOTICE, RANKING_BODY, TERMS_URL } from '../constants/legalVersions';
+import { RANKING_BODY, TERMS_URL } from '../constants/legalVersions';
 
 export default function RankingScreen() {
   const router = useRouter();
@@ -25,10 +25,18 @@ export default function RankingScreen() {
         {RANKING_BODY.split('\n\n').filter(Boolean).map((paragraph) => (
           <Text key={paragraph.slice(0, 32)} style={styles.body}>{paragraph}</Text>
         ))}
-        <Text style={styles.link} onPress={() => Linking.openURL(`${TERMS_URL}#paragraf-37`)}>
+        <Text
+          style={styles.link}
+          onPress={() => {
+            if (Platform.OS === 'web' && typeof window !== 'undefined') {
+              window.location.assign('/terms#paragraf-37');
+              return;
+            }
+            void Linking.openURL(`${TERMS_URL}#paragraf-37`);
+          }}
+        >
           § 37 Regulaminu
         </Text>
-        <Text style={styles.notice}>{LOCAL_STORAGE_NOTICE}</Text>
       </ScrollView>
     </View>
   );

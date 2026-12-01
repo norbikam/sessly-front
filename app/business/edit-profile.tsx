@@ -57,6 +57,8 @@ export default function EditBusinessProfileScreen() {
   const [postalCode, setPostalCode] = useState('');
   const [depositPercent, setDepositPercent] = useState('0');
 
+  // Profil salonu: setState po odpowiedzi API, nie w renderze.
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const loadProfile = useCallback(async () => {
     try {
       setLoading(true);

@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 
 import { WEB_BASE_URL } from '../constants/config';
 import apiClient from './client';
+import { discountApplyBody, discountCheckoutBody, discountValidateBody, isDiscountQuote, type DiscountQuote } from '../utils/discountQuote';
 
 export interface Payment {
   id: string;
@@ -43,12 +44,17 @@ export interface LocationSubscription {
   admin_note?: string;
   cancelled_at?: string | null;
   access_allowed: boolean;
+  requires_payment?: boolean;
+  discount?: DiscountQuote | null;
   created_at: string;
   updated_at: string;
 }
 
 export interface SubscriptionCatalog {
   monthly_price_amount: string;
+  monthly_price_vat?: string;
+  monthly_price_gross?: string;
+  vat_rate_percent?: string;
   currency: string;
   trial_days: number;
   customer_deposits_enabled: boolean;
@@ -100,3 +106,50 @@ export const getSubscriptionCatalog = async (): Promise<SubscriptionCatalog> => 
   const response = await apiClient.get<any>('/payments/location-subscriptions/catalog/');
   return (response.data?.data || response.data) as SubscriptionCatalog;
 };
+
+function subscriptionReturnUrls() {
+  if (Platform.OS === 'web') {
+    const base = WEB_BASE_URL.replace(/\/+$/, '');
+    return {
+      success_url: `${base}/business/subscription?checkout=success`,
+      cancel_url: `${base}/business/subscription?checkout=cancel`,
+    };
+  }
+  return {
+    success_url: Linking.createURL('business/subscription', {
+      queryParams: { checkout: 'success' },
+    }),
+    cancel_url: Linking.createURL('business/subscription', {
+      queryParams: { checkout: 'cancel' },
+    }),
+  };
+}
+
+export async function validateDiscountCode(code: string, businessId?: string): Promise<DiscountQuote> {
+  const response = await apiClient.post('/payments/discount-codes/validate/', discountValidateBody(code, businessId));
+  const data = response.data?.data || response.data;
+  if (!isDiscountQuote(data)) {
+    throw new Error('Serwer nie zwrócił ceny po rabacie.');
+  }
+  return data;
+}
+
+export async function applyDiscountCode(code: string, businessId: string): Promise<DiscountQuote> {
+  const response = await apiClient.post('/payments/discount-codes/apply/', discountApplyBody(code, businessId));
+  const data = response.data?.data || response.data;
+  if (!isDiscountQuote(data)) {
+    throw new Error('Serwer nie potwierdził kodu rabatowego.');
+  }
+  return data;
+}
+
+export async function startLocationCheckout(businessId: string, code?: string): Promise<{
+  checkout_url?: string;
+  quote?: DiscountQuote | null;
+}> {
+  const response = await apiClient.post(
+    `/payments/location-subscriptions/${businessId}/checkout/`,
+    discountCheckoutBody(code, subscriptionReturnUrls()),
+  );
+  return (response.data?.data || response.data) as { checkout_url?: string; quote?: DiscountQuote | null };
+}

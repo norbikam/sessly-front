@@ -35,6 +35,7 @@ export default function BusinessOnboardingScreen() {
   const [imagesCount, setImagesCount] = useState(0);
   const [staffCount, setStaffCount] = useState(0);
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const load = useCallback(async () => {
     if (!activeLocation?.id && !activeLocation?.slug) {
       setLoading(false);
@@ -86,6 +87,7 @@ export default function BusinessOnboardingScreen() {
   }, [activeLocation?.id, activeLocation?.slug]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 
