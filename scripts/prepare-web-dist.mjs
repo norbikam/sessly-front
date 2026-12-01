@@ -2,7 +2,7 @@
 /**
  * After `expo export --platform web`, replace the root shell with a real
  * company landing (needed for Apple Developer enrollment) and publish
- * crawler-friendly /privacy + /terms pages.
+ * crawler-friendly /privacy, /terms and /usun-konto pages.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -57,7 +57,13 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;');
 }
 
-function mdToHtmlDocument({ title, description, slug, markdown }) {
+function formatInline(value) {
+  return escapeHtml(value)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
+function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = '' }) {
   const body = markdown
     .replace(/^#\s+(.+)$/m, '')
     .trim()
@@ -74,8 +80,7 @@ function mdToHtmlDocument({ title, description, slug, markdown }) {
       if (/^\|/.test(trimmed)) {
         return `<pre>${escapeHtml(trimmed)}</pre>`;
       }
-      const withBold = escapeHtml(trimmed).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-      return `<p>${withBold.replace(/\n/g, '<br />')}</p>`;
+      return `<p>${formatInline(trimmed).replace(/\n/g, '<br />')}</p>`;
     })
     .join('\n');
 
@@ -125,18 +130,20 @@ function mdToHtmlDocument({ title, description, slug, markdown }) {
     <footer>
       SESSLY sp. z o.o. · ul. Wileńska 39 Box 99, 76-200 Słupsk · NIP 8393264130 ·
       <a href="mailto:support@sessly.pl">support@sessly.pl</a>
+      ${extraFooter}
     </footer>
   </div>
 </body>
 </html>`;
 }
 
-function writeLegal(slug, title, description, mdFile) {
+function writeLegal(slug, title, description, mdFile, extraFooter = '') {
   const html = mdToHtmlDocument({
     title,
     description,
     slug,
     markdown: fs.readFileSync(path.join(legalDir, mdFile), 'utf8'),
+    extraFooter,
   });
   // Expo static export may use nested folders; cover both shapes.
   fs.writeFileSync(path.join(dist, `${slug}.html`), html);
@@ -149,6 +156,7 @@ mustExist(dist, 'expo dist');
 mustExist(path.join(landingDir, 'index.html'), 'landing index.html');
 mustExist(path.join(legalDir, 'PRIVACY.pl.md'), 'privacy markdown');
 mustExist(path.join(legalDir, 'TERMS.pl.md'), 'terms markdown');
+mustExist(path.join(landingDir, 'usun-konto.html'), 'account deletion page');
 
 // Keep a copy of the Expo root shell for debugging, then replace with landing.
 const expoIndex = path.join(dist, 'index.html');
@@ -182,8 +190,25 @@ if (!exportedIco && fs.existsSync(faviconSrc)) {
   fs.copyFileSync(faviconSrc, faviconOut);
 }
 
-writeLegal('privacy', 'Polityka prywatności Sessly', 'Polityka prywatności SESSLY sp. z o.o.', 'PRIVACY.pl.md');
+writeLegal(
+  'privacy',
+  'Polityka prywatności Sessly',
+  'Polityka prywatności SESSLY sp. z o.o.',
+  'PRIVACY.pl.md',
+  '<br /><a href="/usun-konto">Usunięcie konta</a>',
+);
 writeLegal('terms', 'Regulamin Aplikacji Sessly dla Klientów', 'Regulamin Aplikacji Sessly dla Klientów', 'TERMS.pl.md');
+
+function publishStaticPage(slug, sourceName) {
+  const html = fs.readFileSync(path.join(landingDir, sourceName), 'utf8');
+  fs.writeFileSync(path.join(dist, `${slug}.html`), html);
+  const nested = path.join(dist, slug);
+  fs.mkdirSync(nested, { recursive: true });
+  fs.writeFileSync(path.join(nested, 'index.html'), html);
+}
+
+publishStaticPage('usun-konto', 'usun-konto.html');
+publishStaticPage('delete-account', 'usun-konto.html');
 
 function verificationTag() {
   if (!GSC_TOKEN) return '';
@@ -290,7 +315,17 @@ function robotsTxt() {
 const landingHtml = injectVerification(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'));
 fs.writeFileSync(path.join(dist, 'index.html'), landingHtml);
 
-for (const relative of ['privacy.html', 'privacy/index.html', 'terms.html', 'terms/index.html', 'app-shell.html']) {
+for (const relative of [
+  'privacy.html',
+  'privacy/index.html',
+  'terms.html',
+  'terms/index.html',
+  'usun-konto.html',
+  'usun-konto/index.html',
+  'delete-account.html',
+  'delete-account/index.html',
+  'app-shell.html',
+]) {
   const filePath = path.join(dist, relative);
   if (!fs.existsSync(filePath)) continue;
   const html = fs.readFileSync(filePath, 'utf8');
@@ -302,6 +337,7 @@ const catalogPaths = await publicCatalogPaths();
 const sitemapPaths = [
   { path: '/', changefreq: 'weekly', priority: '1.0' },
   { path: '/privacy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/usun-konto', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms', changefreq: 'yearly', priority: '0.3' },
   { path: '/login', changefreq: 'monthly', priority: '0.5' },
   { path: '/register', changefreq: 'monthly', priority: '0.4' },

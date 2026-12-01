@@ -2,6 +2,13 @@
   "buildCommand": "npx expo export --platform web && node scripts/prepare-web-dist.mjs",
   "outputDirectory": "dist",
   "framework": null,
+  "redirects": [
+    {
+      "source": "/delete-account",
+      "destination": "/usun-konto",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!_expo/static|brand/|robots\\.txt|sitemap\\.xml|favicon\\.ico).*)",

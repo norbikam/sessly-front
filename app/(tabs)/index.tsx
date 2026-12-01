@@ -346,8 +346,9 @@ export default function HomeScreen() {
   const router = useRouter();
   const { user, isLoggedIn } = useAuth();
   const { language, t } = useLocale();
-  const { width, isTabletUp } = useResponsive();
-  const columns = width >= 1100 ? 3 : isTabletUp ? 2 : 1;
+  const { width } = useResponsive();
+  const columns = width >= 1280 ? 3 : width >= 768 ? 2 : 1;
+  const contentMax = width >= 1440 ? 1280 : width >= 1280 ? 1200 : 1120;
   // ✅ POBIERAMY favoriteIds, aby FlatList wiedział, kiedy ma się odświeżyć
   const { favoriteIds, isFavorite, toggleFavorite } = useFavorites();
   
@@ -573,7 +574,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <View style={[styles.container, columns > 1 && styles.containerDesktop]}>
+    <View style={[styles.container, columns > 1 && styles.containerDesktop, columns > 1 && { maxWidth: contentMax }]}>
       {loading && !refreshing ? (
         <View>
           {listHeader}
@@ -695,7 +696,7 @@ const styles = StyleSheet.create({
   
   cardContent: { padding: 16 },
   cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
-  businessName: { fontSize: 18, fontWeight: '800', color: '#1E293B', flex: 1 },
+  businessName: { fontSize: 18, fontWeight: '800', color: '#1E293B', flex: 1, minWidth: 0 },
   categoryLabel: { fontSize: 13, color: '#8B5CF6', fontWeight: '600', marginBottom: 8 },
   addressRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 14 },
   addressText: { fontSize: 14, color: '#64748B', flex: 1 },

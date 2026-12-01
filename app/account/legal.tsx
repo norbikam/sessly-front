@@ -16,6 +16,7 @@ export default function LegalScreen() {
     <LegalDocumentScreen
       title={isPrivacy ? PRIVACY_TITLE : TERMS_TITLE}
       body={isPrivacy ? PRIVACY_BODY : TERMS_BODY}
+      showAccountDeletionLink={isPrivacy}
     />
   );
 }

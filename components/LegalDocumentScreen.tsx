@@ -16,9 +16,15 @@ type Props = {
   title: string;
   body: string;
   showBack?: boolean;
+  showAccountDeletionLink?: boolean;
 };
 
-export function LegalDocumentScreen({ title, body, showBack = true }: Props) {
+export function LegalDocumentScreen({
+  title,
+  body,
+  showBack = true,
+  showAccountDeletionLink = false,
+}: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -40,6 +46,15 @@ export function LegalDocumentScreen({ title, body, showBack = true }: Props) {
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.body}>{body}</Text>
+        {showAccountDeletionLink ? (
+          <TouchableOpacity
+            onPress={() => router.push('/usun-konto')}
+            accessibilityRole="link"
+            style={styles.deletionLink}
+          >
+            <Text style={styles.deletionLinkText}>Jak usunąć konto — instrukcja</Text>
+          </TouchableOpacity>
+        ) : null}
         <Text style={styles.footnote}>
           Dokument roboczy. W razie pytań: support@sessly.pl
         </Text>
@@ -78,4 +93,6 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     lineHeight: 18,
   },
+  deletionLink: { marginTop: 20, alignSelf: 'flex-start' },
+  deletionLinkText: { color: '#8B5CF6', fontWeight: '700', fontSize: 15 },
 });
