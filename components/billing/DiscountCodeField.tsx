@@ -5,11 +5,12 @@ import { formatApiError } from '../../api/errors';
 import { discountPresentation, type DiscountQuote } from '../../utils/discountQuote';
 
 type Props = {
-  businessId?: string;
+  businessId: string;
+  placeName: string;
   onChange: (code: string, quote: DiscountQuote | null, error: string | null) => void;
 };
 
-export function DiscountCodeField({ businessId, onChange }: Props) {
+export function DiscountCodeField({ businessId, placeName, onChange }: Props) {
   const [code, setCode] = useState('');
   const [checking, setChecking] = useState(false);
   const [quote, setQuote] = useState<DiscountQuote | null>(null);
@@ -43,7 +44,7 @@ export function DiscountCodeField({ businessId, onChange }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>Masz kod rabatowy?</Text>
+      <Text style={styles.label}>Kod rabatowy dla {placeName}</Text>
       <View style={styles.row}>
         <TextInput
           value={code}

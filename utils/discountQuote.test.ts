@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   catalogPriceLabel,
+  locationCardPrice,
   discountApplyBody,
   discountCheckoutBody,
   discountPresentation,
@@ -46,6 +47,39 @@ test('forever discount does not invent a price after the promotion', () => {
   const view = discountPresentation({ ...quote, forever: true, months: null, after_discount: null });
   assert.equal(view.duration, 'Cena promocyjna zostaje.');
   assert.equal(view.after, null);
+});
+
+test('a code on one location leaves the other location at the regular price', () => {
+  const regular = '125,00 zł netto, VAT 28,75 zł, 153,75 zł brutto / mc';
+  const quote = {
+    ...{
+      code: 'WELCOME',
+      type: 'percent' as const,
+      value: '20.00',
+      months: 3,
+      forever: false,
+      regular: { net: '125.00', vat: '28.75', gross: '153.75', currency: 'PLN' },
+      discounted: { net: '100.00', vat: '23.00', gross: '123.00', currency: 'PLN' },
+      after_discount: { net: '125.00', vat: '28.75', gross: '153.75', currency: 'PLN' },
+    },
+  };
+  const anna = locationCardPrice({ plan: 'standard', name: 'Studio Anna', regularLabel: regular, quote });
+  const jan = locationCardPrice({ plan: 'standard', name: 'Barber Jan', regularLabel: regular, quote: null });
+  const cleo = locationCardPrice({ plan: 'complimentary', name: 'CleoMed', regularLabel: regular, quote: null });
+  assert.match(anna.price, /100,00 zł netto/);
+  assert.match(anna.scope || '', /tylko lokalizacji „Studio Anna”/);
+  assert.equal(jan.price, regular);
+  assert.equal(jan.scope, null);
+  assert.match(cleo.price, /bezpłatny/);
+  assert.equal(showsDiscountEntry('complimentary'), false);
+  assert.equal(showsDiscountEntry('standard'), true);
+  assert.equal(discountValidateBody('welcome', 'loc-anna').business_id, 'loc-anna');
+  assert.notEqual(discountValidateBody('welcome', 'loc-anna').business_id, 'loc-jan');
+  assert.equal(discountApplyBody('welcome', 'loc-anna').business_id, 'loc-anna');
+  assert.equal(discountCheckoutBody('welcome', {
+    success_url: 'https://sessly.pl/ok',
+    cancel_url: 'https://sessly.pl/cancel',
+  }).code, 'WELCOME');
 });
 
 test('subscription validate and checkout send an uppercased code', () => {

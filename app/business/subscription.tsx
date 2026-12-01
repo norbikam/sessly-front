@@ -36,6 +36,7 @@ import { Seo } from '../../components/Seo';
 import { classifySubscription } from '../../utils/subscriptionPrice';
 import {
   catalogPriceLabel,
+  locationCardPrice,
   discountPresentation,
   isDiscountQuote,
   showsDiscountEntry,
@@ -159,7 +160,7 @@ export default function BusinessSubscriptionScreen() {
     try {
       setBusyId(sub.business_id);
       await applyDiscountCode(draft.code, sub.business_id);
-      notify('Kod zastosowany', 'Rabat jest zapisany na okres próbny tej lokalizacji.');
+      notify('Kod zastosowany', `Rabat zapisany tylko dla ${sub.business_name}. Inne lokalizacje bez zmian.`);
       await load();
     } catch (e) {
       notify('Kod rabatowy', formatApiError(e, 'Nie udało się zastosować kodu.'));
@@ -337,8 +338,14 @@ export default function BusinessSubscriptionScreen() {
             const needsPay = access.needsPay;
             const busy = busyId === sub.business_id;
             const offerCode = showsDiscountEntry(sub.plan);
-            const saved = sub.discount && isDiscountQuote(sub.discount) ? discountPresentation(sub.discount) : null;
+            const saved = sub.discount && isDiscountQuote(sub.discount) ? sub.discount : null;
             const draft = drafts[sub.business_id];
+            const cardPrice = locationCardPrice({
+              plan: sub.plan,
+              name: sub.business_name,
+              regularLabel: price,
+              quote: saved || draft?.quote || null,
+            });
             return (
               <View
                 key={sub.id}
@@ -365,12 +372,55 @@ export default function BusinessSubscriptionScreen() {
                 {sub.business_city ? (
                   <Text style={styles.city}>{sub.business_city}</Text>
                 ) : null}
-                <Text style={styles.planPrice}>
-                  {sub.plan === 'complimentary'
-                    ? 'Complimentary (bez opłat)'
-                    : price || 'Cena z katalogu'}
-                </Text>
+                <Text style={styles.planPrice}>{cardPrice.price}</Text>
+                {cardPrice.scope ? <Text style={styles.scope}>{cardPrice.scope}</Text> : null}
                 <Text style={styles.meta}>{access.detail}</Text>
+                {saved ? (
+                  <Text style={styles.meta}>
+                    Zapisany kod {saved.code} tylko dla {sub.business_name}. {discountPresentation(saved).duration}
+                  </Text>
+                ) : null}
+                {offerCode && Platform.OS === 'web' && !saved ? (
+                  <DiscountCodeField
+                    businessId={sub.business_id}
+                    placeName={sub.business_name}
+                    onChange={(code, quote, error) => {
+                      setDrafts((current) => ({ ...current, [sub.business_id]: { code, quote, error } }));
+                    }}
+                  />
+                ) : null}
+                {offerCode && Platform.OS === 'web' ? (
+                  <View style={styles.actions}>
+                    {sub.status === 'trialing' && draft?.quote && !saved ? (
+                      <TouchableOpacity
+                        style={[styles.buyBtn, busy && styles.btnDisabled]}
+                        disabled={busy}
+                        onPress={() => void onApply(sub)}
+                      >
+                        <Text style={styles.buyBtnText}>Zapisz rabat na okres próbny</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    {sub.status === 'trialing' && !payNow[sub.business_id] ? (
+                      <TouchableOpacity style={styles.restoreBtn} onPress={() => setPayNow((current) => ({ ...current, [sub.business_id]: true }))}>
+                        <Text style={styles.restoreBtnText}>Aktywuj teraz</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    {sub.status === 'trialing' && payNow[sub.business_id] ? (
+                      <Text style={styles.meta}>
+                        Okres próbny {sub.business_name} trwa do {formatDate(sub.trial_ends_at)}. Jeśli zapłacisz teraz, płatny okres zacznie się od razu, a pozostałe dni próbne przepadną.
+                      </Text>
+                    ) : null}
+                    {(needsPay || payNow[sub.business_id]) ? (
+                      <TouchableOpacity
+                        style={[styles.restoreBtn, (busy || Boolean(draft?.error)) && styles.btnDisabled]}
+                        disabled={busy || Boolean(draft?.error)}
+                        onPress={() => void onCheckout(sub)}
+                      >
+                        <Text style={styles.restoreBtnText}>Zapłać za {sub.business_name}</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                ) : null}
                 {offerCode ? (
                   <>
                     <Text style={styles.meta}>
@@ -392,22 +442,6 @@ export default function BusinessSubscriptionScreen() {
                 <Text style={styles.meta}>
                   Okres do: {formatDate(sub.current_period_end)}
                 </Text>
-                {saved ? (
-                  <View style={styles.quoteBox}>
-                    <Text style={styles.quoteTitle}>Zastosowany kod {sub.discount?.code}</Text>
-                    <Text style={styles.meta}>{saved.now}</Text>
-                    <Text style={styles.meta}>{saved.duration}</Text>
-                    {saved.after ? <Text style={styles.meta}>{saved.after}</Text> : null}
-                  </View>
-                ) : null}
-                {offerCode && Platform.OS === 'web' && !saved ? (
-                  <DiscountCodeField
-                    businessId={sub.business_id}
-                    onChange={(code, quote, error) => {
-                      setDrafts((current) => ({ ...current, [sub.business_id]: { code, quote, error } }));
-                    }}
-                  />
-                ) : null}
                 {offerCode && Platform.OS !== 'web' ? (
                   <TouchableOpacity
                     style={styles.restoreBtn}
@@ -446,38 +480,6 @@ export default function BusinessSubscriptionScreen() {
                     <TouchableOpacity style={styles.restoreBtn} onPress={() => void load()} disabled={busy}>
                       <Text style={styles.restoreBtnText}>Odśwież status</Text>
                     </TouchableOpacity>
-                  </View>
-                ) : null}
-                {offerCode && Platform.OS === 'web' ? (
-                  <View style={styles.actions}>
-                    {sub.status === 'trialing' && draft?.quote && !saved ? (
-                      <TouchableOpacity
-                        style={[styles.buyBtn, busy && styles.btnDisabled]}
-                        disabled={busy}
-                        onPress={() => void onApply(sub)}
-                      >
-                        <Text style={styles.buyBtnText}>Zapisz rabat na okres próbny</Text>
-                      </TouchableOpacity>
-                    ) : null}
-                    {sub.status === 'trialing' && !payNow[sub.business_id] ? (
-                      <TouchableOpacity style={styles.restoreBtn} onPress={() => setPayNow((current) => ({ ...current, [sub.business_id]: true }))}>
-                        <Text style={styles.restoreBtnText}>Aktywuj teraz</Text>
-                      </TouchableOpacity>
-                    ) : null}
-                    {sub.status === 'trialing' && payNow[sub.business_id] ? (
-                      <Text style={styles.meta}>
-                        Okres próbny trwa do {formatDate(sub.trial_ends_at)}. Jeśli zapłacisz teraz, płatny okres zacznie się od razu, a pozostałe dni próbne przepadną.
-                      </Text>
-                    ) : null}
-                    {(needsPay || payNow[sub.business_id]) ? (
-                      <TouchableOpacity
-                        style={[styles.restoreBtn, (busy || Boolean(draft?.error)) && styles.btnDisabled]}
-                        disabled={busy || Boolean(draft?.error)}
-                        onPress={() => void onCheckout(sub)}
-                      >
-                        <Text style={styles.restoreBtnText}>Zapłać w przeglądarce</Text>
-                      </TouchableOpacity>
-                    ) : null}
                   </View>
                 ) : null}
               </View>
@@ -568,7 +570,8 @@ const styles = StyleSheet.create({
   },
   planTitle: { flex: 1, fontSize: 18, fontWeight: '800', color: '#111' },
   city: { color: '#6B7280', marginTop: 4 },
-  planPrice: { fontSize: 15, fontWeight: '600', color: '#4B5563', marginVertical: 8 },
+  planPrice: { fontSize: 15, fontWeight: '700', color: '#1E293B', marginVertical: 8, lineHeight: 22 },
+  scope: { color: '#5B21B6', fontSize: 13, lineHeight: 18, fontWeight: '700' },
   quoteBox: { marginTop: 10, padding: 12, borderRadius: 12, backgroundColor: '#F5F3FF', gap: 4 },
   quoteTitle: { fontWeight: '800', color: '#5B21B6' },
   meta: { color: '#6B7280', fontSize: 13, marginTop: 2 },

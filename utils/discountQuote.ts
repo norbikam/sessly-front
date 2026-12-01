@@ -33,6 +33,27 @@ export function showsDiscountEntry(plan?: string | null): boolean {
   return plan !== 'complimentary';
 }
 
+/** Price shown on one location card. A quote never changes another location. */
+export function locationCardPrice(input: {
+  plan?: string | null;
+  name: string;
+  regularLabel: string;
+  quote?: DiscountQuote | null;
+}): { price: string; scope: string | null } {
+  if (input.plan === 'complimentary') {
+    return { price: 'Plan bezpłatny przyznany przez Sessly', scope: null };
+  }
+  if (!input.quote) {
+    return { price: input.regularLabel, scope: null };
+  }
+  const view = discountPresentation(input.quote);
+  const after = view.after ? ` ${view.after}` : '';
+  return {
+    price: view.now,
+    scope: `Rabat ${input.quote.code} dotyczy tylko lokalizacji „${input.name}”. ${view.duration}${after}`,
+  };
+}
+
 export function formatMoneyAmount(amount: string | number | null | undefined, currency = 'PLN'): string {
   const numeric = typeof amount === 'number' ? amount : Number(String(amount ?? '').replace(',', '.'));
   if (!Number.isFinite(numeric)) return '—';
