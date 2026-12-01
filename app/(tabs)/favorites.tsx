@@ -388,6 +388,7 @@ const styles = StyleSheet.create({
   emptyLogo: {
     width: 64,
     height: 64,
+    borderRadius: 16,
   },
   emptyIconCircle: {
     width: 120,
