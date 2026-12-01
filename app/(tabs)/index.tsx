@@ -695,7 +695,7 @@ const styles = StyleSheet.create({
   
   cardContent: { padding: 16 },
   cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
-  businessName: { fontSize: 18, fontWeight: '800', color: '#1E293B', flex: 1 },
+  businessName: { fontSize: 18, fontWeight: '800', color: '#1E293B', flex: 1, minWidth: 0 },
   categoryLabel: { fontSize: 13, color: '#8B5CF6', fontWeight: '600', marginBottom: 8 },
   addressRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 14 },
   addressText: { fontSize: 14, color: '#64748B', flex: 1 },

@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 18, fontWeight: '800', color: '#1E293B', marginBottom: 16, marginLeft: 4 },
   
   businessGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  bCard: { width: '48%', minWidth: 140, flexGrow: 1, backgroundColor: '#fff', borderRadius: 20, padding: 20, alignItems: 'center', shadowColor: '#4C1D95', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2 },
+  bCard: { flexGrow: 1, flexBasis: 140, minWidth: 140, backgroundColor: '#fff', borderRadius: 20, padding: 20, alignItems: 'center', shadowColor: '#4C1D95', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2 },
   bIcon: { width: 48, height: 48, borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
   bText: { fontSize: 14, fontWeight: '700', color: '#334155' },
   locationBox: { backgroundColor: '#fff', borderRadius: 20, padding: 16, marginBottom: 16 },

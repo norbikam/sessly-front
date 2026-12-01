@@ -12,6 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getBusinesses } from '../../api/business';
 import { OsmMapView } from '../../components/OsmMapView';
@@ -70,6 +71,7 @@ function openFreeDirections(business: Business) {
 export default function MapScreen() {
   const router = useRouter();
   const { isDesktopUp: isDesktop } = useResponsive();
+  const insets = useSafeAreaInsets();
   const backgroundColor = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
   const cardColor = useThemeColor({}, 'card');
@@ -226,8 +228,8 @@ export default function MapScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor }]}>
-      <View style={[styles.header, isDesktop && styles.headerDesktop]}>
-        <View style={{ flex: 1 }}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) + 8 }, isDesktop && styles.headerDesktop]}>
+        <View style={styles.headerCopy}>
           <Text style={[styles.title, { color: textColor }]}>Mapa</Text>
           <Text style={[styles.subtitle, { color: muted }, isDesktop && styles.subtitleDesktop]}>
             {position
@@ -300,9 +302,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 16,
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'web' ? 24 : 54,
     paddingBottom: 12,
   },
+  headerCopy: { flex: 1, minWidth: 0 },
   headerDesktop: {
     maxWidth: 1280,
     width: '100%',
@@ -388,7 +390,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#EDE9FE',
   },
-  content: { flex: 1 },
+  content: { flex: 1, minWidth: 0 },
   businessName: { fontSize: 16, fontWeight: '800', marginBottom: 4 },
   address: { fontSize: 13 },
   distance: { color: Colors.accent, fontSize: 12, fontWeight: '800' },

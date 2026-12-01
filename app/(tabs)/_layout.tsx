@@ -23,18 +23,22 @@ export default function TabsLayout() {
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '700',
-          marginTop: 2,
+          marginTop: 1,
+          lineHeight: 14,
         },
         tabBarItemStyle: {
-          paddingTop: 4,
+          paddingTop: 0,
         },
         tabBarStyle: {
           backgroundColor: palette.card,
           borderTopWidth: 1,
           borderTopColor: palette.border,
-          paddingTop: 5,
+          // The navigator's own item padding plus a 25px icon leaves the label
+          // an 8px box (overflow hidden) when the bar is only 58px. Keep the
+          // label line fully inside the bar on web and on phones with a home indicator.
+          paddingTop: 6,
           paddingBottom: Math.max(insets.bottom, 8),
-          height: 58 + Math.max(insets.bottom, 8),
+          height: 72 + Math.max(insets.bottom, 8),
         },
       }}
     >

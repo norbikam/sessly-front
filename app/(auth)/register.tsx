@@ -426,15 +426,15 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 24, flexGrow: 1 },
   shell: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   header: { marginBottom: 24 },
-  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center', marginBottom: 16, shadowColor: '#000', shadowOffset: {width:0, height:2}, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
+  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center', marginBottom: 16, shadowColor: '#000', shadowOffset: {width:0, height:2}, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
   logo: { width: 56, height: 56, borderRadius: 14, marginBottom: 16 },
   title: { fontSize: 28, fontWeight: '900', color: Colors.light.text },
   subtitle: { fontSize: 15, color: Colors.light.textSecondary, marginTop: 4 },
   
   tabContainer: { flexDirection: 'row', backgroundColor: '#E2E8F0', borderRadius: 16, padding: 4, marginBottom: 24 },
-  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: 12, gap: 8 },
+  tab: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: 12, gap: 6, paddingHorizontal: 4 },
   tabActive: { backgroundColor: Colors.light.accent, shadowColor: Colors.light.accent, shadowOffset: {width:0, height:2}, shadowOpacity: 0.2, shadowRadius: 4, elevation: 2 },
-  tabText: { fontSize: 14, fontWeight: '700', color: Colors.light.textSecondary },
+  tabText: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: Colors.light.textSecondary },
   tabTextActive: { color: '#fff' },
 
   formCard: { backgroundColor: '#fff', padding: 20, borderRadius: 24, marginBottom: 20, shadowColor: '#4C1D95', shadowOffset: {width:0, height:4}, shadowOpacity: 0.04, shadowRadius: 10, elevation: 2 },
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: 13, fontWeight: '800', color: '#334155', marginBottom: 7, marginLeft: 2 },
   inputGroup: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 14, borderWidth: 1, borderColor: '#CBD5E1', paddingHorizontal: 16, minHeight: 54 },
   inputIcon: { marginRight: 12 },
-  input: { flex: 1, fontSize: 16, color: '#0F172A', minHeight: 52, fontWeight: '500' },
+  input: { flex: 1, minWidth: 0, fontSize: 16, color: '#0F172A', minHeight: 52, fontWeight: '500' },
   passwordHint: {
     marginTop: -6,
     marginBottom: 12,

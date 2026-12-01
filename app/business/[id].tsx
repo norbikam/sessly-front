@@ -16,6 +16,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useFavorites } from '../../contexts/FavoritesContext';
 import { useLocale } from '../../contexts/LocaleContext';
 import { useResponsive } from '../../hooks/useResponsive';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BookingModal from '../../components/booking/BookingModal';
 import OpeningHoursCard from '../../components/business/OpeningHoursCard';
 import { Business, Review, Service, ServiceOption } from '../../types/api';
@@ -60,6 +61,7 @@ export default function BusinessDetailScreen() {
   const isPreview = params.preview === '1' || params.preview === 'true';
   const router = useRouter();
   const { isDesktopUp: isDesktop } = useResponsive();
+  const insets = useSafeAreaInsets();
   const { isLoggedIn, user } = useAuth();
   const { currency, language, t } = useLocale();
   const { isFavorite, toggleFavorite } = useFavorites();
@@ -391,24 +393,6 @@ export default function BusinessDetailScreen() {
         </View>
       ) : null}
 
-      {/* Nawigacja Górna */}
-      <View style={[styles.topNav, isPreview && styles.topNavPreview, isDesktop && styles.topNavDesktop]}>
-        <TouchableOpacity style={styles.navBtn} onPress={() => goBackToApp(router, '/(tabs)')}>
-          <Ionicons name="arrow-back" size={24} color={Colors.light.text} />
-        </TouchableOpacity>
-        <View style={styles.topNavRight}>
-          <TouchableOpacity style={styles.navBtn} onPress={handleShare}>
-            <Ionicons name="share-outline" size={24} color={Colors.light.text} />
-          </TouchableOpacity>
-          <View style={styles.navBtn}>
-            <AnimatedHeart 
-              isFavorite={favorite} 
-              onPress={() => toggleFavorite(business as any)} 
-            />
-          </View>
-        </View>
-      </View>
-
       <ScrollView 
         contentContainerStyle={[styles.scrollContent, isDesktop && styles.scrollDesktop]}
         showsVerticalScrollIndicator={false}
@@ -429,6 +413,22 @@ export default function BusinessDetailScreen() {
             colors={['transparent', 'rgba(0,0,0,0.6)']}
             style={styles.imageGradient}
           />
+          <View style={[styles.topNav, { top: Math.max(insets.top, 12) }]}>
+            <TouchableOpacity style={styles.navBtn} onPress={() => goBackToApp(router, '/(tabs)')}>
+              <Ionicons name="arrow-back" size={24} color={Colors.light.text} />
+            </TouchableOpacity>
+            <View style={styles.topNavRight}>
+              <TouchableOpacity style={styles.navBtn} onPress={handleShare}>
+                <Ionicons name="share-outline" size={24} color={Colors.light.text} />
+              </TouchableOpacity>
+              <View style={styles.navBtn}>
+                <AnimatedHeart
+                  isFavorite={favorite}
+                  onPress={() => toggleFavorite(business as any)}
+                />
+              </View>
+            </View>
+          </View>
         </View>
 
         {/* Główne informacje */}
@@ -604,6 +604,7 @@ export default function BusinessDetailScreen() {
                             activeOpacity={0.7}
                             disabled={!showCustomerUi}
                           >
+                            <View style={[styles.serviceMain, isDesktop && styles.serviceMainDesktop]}>
                             {service.image_url ? (
                               <Image
                                 source={{ uri: service.image_url }}
@@ -651,6 +652,7 @@ export default function BusinessDetailScreen() {
                               ) : service.price_is_indicative ? (
                                 <Text style={styles.indicativeNote}>{t('booking.indicativePriceNote')}</Text>
                               ) : null}
+                            </View>
                             </View>
 
                             {showCustomerUi ? (
@@ -917,10 +919,8 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   topNav: {
     flexDirection: 'row', justifyContent: 'space-between',
-    position: 'absolute', top: Platform.OS === 'ios' ? 50 : 30, left: 16, right: 16, zIndex: 10
+    position: 'absolute', left: 16, right: 16, zIndex: 10,
   },
-  topNavPreview: { top: Platform.OS === 'ios' ? 90 : 70 },
-  topNavDesktop: {},
   topNavRight: { flexDirection: 'row', gap: 10 },
   navBtn: {
     width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.95)',
@@ -954,7 +954,7 @@ const styles = StyleSheet.create({
   logoAvatarLetter: { color: '#fff', fontSize: 22, fontWeight: '900' },
   title: { flex: 1, fontSize: 28, fontWeight: '900', color: Colors.light.text },
   serviceThumb: {
-    width: 64, height: 64, borderRadius: 14, marginRight: 12, backgroundColor: '#F5F3FF',
+    width: 64, height: 64, borderRadius: 14, backgroundColor: '#F5F3FF',
   },
   serviceThumbDesktop: {
     width: '100%',
@@ -969,7 +969,8 @@ const styles = StyleSheet.create({
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 24 },
   actionRowDesktop: { gap: 10 },
   actionBtn: {
-    width: '48%',
+    flexGrow: 1,
+    flexBasis: 140,
     minHeight: 48,
     flexDirection: 'row',
     justifyContent: 'center',
@@ -1037,6 +1038,7 @@ const styles = StyleSheet.create({
   },
   serviceSearchInput: {
     flex: 1,
+    minWidth: 0,
     color: Colors.light.text,
     fontSize: 15,
     fontWeight: '600',
@@ -1066,7 +1068,7 @@ const styles = StyleSheet.create({
   },
   serviceCategoryDot: { width: 12, height: 12, borderRadius: 6 },
   serviceCategoryTitle: {
-    flex: 1, fontSize: 13, fontWeight: '800', color: '#0F172A',
+    flex: 1, minWidth: 0, fontSize: 13, fontWeight: '800', color: '#0F172A',
     letterSpacing: 0.5, textTransform: 'uppercase',
   },
   serviceCategoryCountPill: {
@@ -1076,14 +1078,20 @@ const styles = StyleSheet.create({
   serviceCategoryCount: { fontSize: 12, fontWeight: '800', color: '#475569' },
   emptyServices: { alignItems: 'center', paddingVertical: 40, gap: 10 },
   serviceItem: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    alignItems: 'stretch',
+    gap: 10,
     paddingVertical: 14, paddingHorizontal: 14,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E5E7EB',
   },
-  serviceDetails: { flex: 1, paddingRight: 16 },
-  serviceName: { fontSize: 17, fontWeight: '800', color: Colors.light.text, marginBottom: 6 },
+  serviceMain: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  serviceMainDesktop: { flexDirection: 'column' },
+  serviceDetails: { flex: 1, minWidth: 0 },
+  serviceName: {
+    fontSize: 17, fontWeight: '800', color: Colors.light.text, marginBottom: 6,
+    ...(Platform.OS === 'web' ? ({ overflowWrap: 'anywhere' } as object) : null),
+  },
   serviceDesc: { fontSize: 13, color: Colors.light.textSecondary, marginBottom: 10, lineHeight: 18 },
-  serviceMeta: { flexDirection: 'row', alignItems: 'center' },
+  serviceMeta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
   servicePrice: { fontSize: 15, fontWeight: '800', color: Colors.light.accent },
   regularPrice: { marginLeft: 7, fontSize: 12, color: '#94A3B8', textDecorationLine: 'line-through' },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#D1D5DB', marginHorizontal: 8 },
@@ -1118,8 +1126,11 @@ const styles = StyleSheet.create({
   optionCancel: { alignItems: 'center', paddingTop: 8 },
   optionCancelText: { color: '#64748B', fontWeight: '800' },
   bookBtn: {
-    backgroundColor: '#F5F3FF', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 20,
-    borderWidth: 1, borderColor: '#EDE9FE'
+    alignSelf: 'flex-end',
+    minHeight: 44,
+    justifyContent: 'center',
+    backgroundColor: '#F5F3FF', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20,
+    borderWidth: 1, borderColor: '#EDE9FE',
   },
   bookBtnText: { color: Colors.light.accent, fontWeight: '800', fontSize: 14 },
   serviceItemActive: { backgroundColor: '#F5F3FF', marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 12 },
