@@ -391,6 +391,9 @@ function ensureAppShellMeta(html) {
   if (!/name="sessly-page"/i.test(html)) {
     html = html.replace(/<\/head>/i, '\n  <meta name="sessly-page" content="app-shell" />\n</head>');
   }
+  if (!/<title>[^<]*<\/title>/i.test(html)) {
+    html = html.replace(/<\/head>/i, '  <title>Sessly</title>\n</head>');
+  }
   if (!html.includes('sessly-route-title')) {
     const titles = JSON.stringify(ROUTE_TITLES);
     html = html.replace(/<\/head>/i, `  <script id="sessly-route-title">
