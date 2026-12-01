@@ -76,7 +76,15 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "asyncRoutes": {
+            "web": false,
+            "default": false
+          }
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -128,12 +136,7 @@
         "projectId": "3e9d43a0-dfaf-4158-8817-efc4be834f62"
       },
       "revenueCatIosKey": "",
-      "revenueCatAndroidKey": "",
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      }
+      "revenueCatAndroidKey": ""
     },
     "owner": "norbikam"
   }

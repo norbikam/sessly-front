@@ -145,6 +145,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
 
   useEffect(() => {
     if (selectedDate && business.slug) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       void fetchAvailability(selectedDate, selectedStaffId);
     }
   }, [business.slug, fetchAvailability, selectedDate, selectedStaffId]);
@@ -433,15 +434,13 @@ const BookingModal: React.FC<BookingModalProps> = ({
                   style={styles.notesInput}
                 />
                 <Text style={styles.notesCount}>{notesCounter(notes.length)} — nie wpisuj informacji o zdrowiu.</Text>
-                {consentHint ? <Text style={styles.consentHint}>{consentHint}</Text> : null}
               </View>
             ) : null}
             <View style={{height: 40}} />
           </ScrollView>
 
-          {/* Footer */}
+          {consentHint ? <Text style={styles.consentHint}>{consentHint}</Text> : null}
           <View style={styles.footer}>
-            {consentHint ? <Text style={styles.consentHint}>{consentHint}</Text> : null}
             <TouchableOpacity
               style={styles.cancelButton}
               onPress={handleClose}
@@ -710,9 +709,17 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   notesCount: { fontSize: 12, color: '#64748B', fontWeight: '700' },
-  consentHint: { color: '#B91C1C', fontSize: 13, lineHeight: 18, fontWeight: '700' },
+  consentHint: {
+    color: '#B91C1C',
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+  },
   footer: {
     flexDirection: 'row',
+    alignItems: 'center',
     padding: 16,
     gap: 12,
     borderTopWidth: 1,

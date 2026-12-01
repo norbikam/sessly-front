@@ -121,6 +121,13 @@ export function OsmMapView({
   const webRef = useRef<{ postMessage: (message: string) => void } | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const [ready, setReady] = useState(false);
+  const [frameReady, setFrameReady] = useState(false);
+  useEffect(() => {
+    // The Leaflet frame is client-only. Server HTML and the first client
+    // render stay a plain view so hydration does not throw React #418.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFrameReady(true);
+  }, []);
   const html = useMemo(() => mapHtml(), []);
   const payload = useMemo<MapFrame>(() => ({
     center,
@@ -165,6 +172,10 @@ export function OsmMapView({
     window.addEventListener('message', onWindowMessage);
     return () => window.removeEventListener('message', onWindowMessage);
   }, [handleRaw]);
+
+  if (Platform.OS === 'web' && !frameReady) {
+    return <View style={[styles.wrap, style]} />;
+  }
 
   if (Platform.OS === 'web') {
     return (

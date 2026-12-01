@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  DPA_DOCUMENT,
   HEALTH_CONSENT_VERSION,
   NOTES_MAX_LENGTH,
-  PRICING_DOCUMENT,
   RANKING_BODY,
   TERMS_VERSION,
   isMedicalCategory,
 } from '../constants/legalVersions';
+import { PRICING_BODY } from '../constants/legalContent';
 import { bookingDisclosure, notesCounter, reviewAuthor } from '../constants/legalUi';
 
 test('medical categories are only doctor and aesthetic', () => {
@@ -58,7 +57,7 @@ test('review authors follow medical and deleted-account labels', () => {
   assert.equal(reviewAuthor({ medical: false, firstName: 'Anna' }), 'Anna');
 });
 
-test('document placeholders live in one module', () => {
-  assert.match(PRICING_DOCUMENT, /constants\/legalVersions\.ts/);
-  assert.match(DPA_DOCUMENT, /dpa_v1/);
+test('published pricing is the delivered cennik, not a placeholder', () => {
+  assert.match(PRICING_BODY, /125,00 zł netto/);
+  assert.equal(/Tu wstawimy/.test(PRICING_BODY), false);
 });

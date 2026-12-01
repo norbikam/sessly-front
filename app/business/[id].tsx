@@ -125,6 +125,7 @@ export default function BusinessDetailScreen() {
   const [optionPickerService, setOptionPickerService] = useState<Service | null>(null);
   const [loginPromptVisible, setLoginPromptVisible] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ type: 'business' | 'review' | 'image'; id: string; label: string } | null>(null);
+  const [previewImage, setPreviewImage] = useState<{ id: string; url: string } | null>(null);
   const [serviceQuery, setServiceQuery] = useState('');
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
   // Preview shows customer UI for owners; real booking stays for customers/guests.
@@ -503,6 +504,12 @@ export default function BusinessDetailScreen() {
               </View>
             )}
             <Text style={styles.title}>{business.name}</Text>
+            <TouchableOpacity
+              onPress={() => setReportTarget({ type: 'business', id: String(business.id), label: business.name })}
+              style={styles.reportProfile}
+            >
+              <Text style={styles.reportProfileText}>Zgłoś</Text>
+            </TouchableOpacity>
           </View>
           {address ? (
             <View style={styles.infoRow}>
@@ -573,7 +580,13 @@ export default function BusinessDetailScreen() {
               <Text style={[styles.sectionTitle, { paddingHorizontal: isDesktop ? 0 : 24 }]}>{t('business.gallery')}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryRow}>
                 {galleryImages.map((image) => (
-                  <Image key={image.id} source={{ uri: image.url }} style={styles.galleryImage} contentFit="cover" />
+                  <TouchableOpacity
+                    key={image.id}
+                    onPress={() => setPreviewImage({ id: String(image.id), url: image.url })}
+                    accessibilityLabel="Powiększ zdjęcie"
+                  >
+                    <Image source={{ uri: image.url }} style={styles.galleryImage} contentFit="cover" />
+                  </TouchableOpacity>
                 ))}
               </ScrollView>
             </View>
@@ -741,12 +754,7 @@ export default function BusinessDetailScreen() {
         </View>
 
         <View style={[styles.reviewsSection, isDesktop && styles.webCard]}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={styles.sectionTitle}>{t('business.reviewsCount', undefined, { count: reviews.length })}</Text>
-            <TouchableOpacity onPress={() => setReportTarget({ type: 'business', id: String(business.id), label: business.name })}>
-              <Text style={{ color: '#7C3AED', fontWeight: '800' }}>Zgłoś</Text>
-            </TouchableOpacity>
-          </View>
+          <Text style={styles.sectionTitle}>{t('business.reviewsCount', undefined, { count: reviews.length })}</Text>
           {isMedicalCategory(business.category) ? <Text style={styles.indicativeNote}>{MEDICAL_REVIEW_HINT}</Text> : null}
           {(business.can_review && isLoggedIn) || editingReview ? (
             <View style={styles.reviewForm}>
@@ -936,6 +944,27 @@ export default function BusinessDetailScreen() {
         onCancel={() => setLoginPromptVisible(false)}
         onConfirm={goToLogin}
       />
+
+      <Modal visible={Boolean(previewImage)} transparent animationType="fade" onRequestClose={() => setPreviewImage(null)}>
+        <View style={styles.photoOverlay}>
+          <TouchableOpacity style={styles.photoClose} onPress={() => setPreviewImage(null)}>
+            <Text style={styles.photoCloseText}>Zamknij</Text>
+          </TouchableOpacity>
+          {previewImage ? (
+            <Image source={{ uri: previewImage.url }} style={styles.photoFull} contentFit="contain" />
+          ) : null}
+          <TouchableOpacity
+            style={styles.photoReport}
+            onPress={() => {
+              if (!previewImage || !business) return;
+              setReportTarget({ type: 'image', id: previewImage.id, label: `${business.name} · zdjęcie` });
+              setPreviewImage(null);
+            }}
+          >
+            <Text style={styles.photoReportText}>Zgłoś</Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
 
       <ContentReportModal
         visible={Boolean(reportTarget)}
@@ -1219,15 +1248,31 @@ const styles = StyleSheet.create({
   optionMeta: { marginTop: 3, fontSize: 13, color: '#64748B', fontWeight: '600' },
   optionCancel: { alignItems: 'center', paddingTop: 8 },
   optionCancelText: { color: '#64748B', fontWeight: '800' },
+  reportProfile: { marginLeft: 'auto', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  reportProfileText: { color: '#6D28D9', fontWeight: '800' },
+  photoOverlay: {
+    flex: 1, backgroundColor: 'rgba(15,23,42,0.92)', justifyContent: 'center', alignItems: 'center', padding: 16,
+  },
+  photoFull: { width: '100%', height: '70%' },
+  photoClose: { position: 'absolute', top: 24, right: 16, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  photoCloseText: { color: '#fff', fontWeight: '800' },
+  photoReport: {
+    marginTop: 16, minHeight: 44, paddingHorizontal: 18, borderRadius: 20,
+    backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center',
+  },
+  photoReportText: { color: '#6D28D9', fontWeight: '800' },
   bookBtn: {
     alignSelf: 'flex-end',
+    marginTop: 8,
+    marginRight: 4,
+    marginBottom: 4,
     minHeight: 44,
     justifyContent: 'center',
     backgroundColor: '#F5F3FF', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20,
     borderWidth: 1, borderColor: '#EDE9FE',
   },
   bookBtnText: { color: Colors.light.accent, fontWeight: '800', fontSize: 14 },
-  serviceItemActive: { backgroundColor: '#F5F3FF', marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 12 },
+  serviceItemActive: { backgroundColor: '#F5F3FF', borderRadius: 12 },
   bookBtnActive: { backgroundColor: Colors.light.accent, borderColor: Colors.light.accent },
   reviewsSection: { backgroundColor: '#fff', marginTop: 12, padding: 24, ...Colors.shadows.sm },
   reviewForm: { padding: 16, borderRadius: 16, backgroundColor: '#FAF8FF', marginBottom: 20 },

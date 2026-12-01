@@ -1,6 +1,6 @@
 import { DPA_MD, PRICING_MD, PRIVACY_MD, TERMS_MD } from './legalBodies';
 
-export { PRICING_DOCUMENT, DPA_DOCUMENT, RANKING_BODY, TERMS_VERSION } from './legalVersions';
+export { RANKING_BODY, TERMS_VERSION } from './legalVersions';
 
 /** Change this one value at release. Documents keep the token [DATA_PUBLIKACJI]. */
 export const LEGAL_PUBLICATION_DATE = '[DATA_PUBLIKACJI]';

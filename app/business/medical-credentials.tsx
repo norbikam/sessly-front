@@ -59,7 +59,6 @@ export default function MedicalCredentialsScreen() {
       await submitMedicalCredentials(businessId, {
         category,
         medical_entity_type: entityType,
-        medical_entity_type_other: entityType === 'other' ? otherType.trim() : undefined,
         rpwdl_book_number: book.trim(),
         rpwdl_registry_authority: authority,
         medical_declaration: true,

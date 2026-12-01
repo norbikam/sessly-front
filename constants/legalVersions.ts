@@ -98,27 +98,7 @@ Warunkiem widoczności jest aktywny okres próbny, aktywna subskrypcja albo plan
 
 Możesz zmienić sortowanie lub zawęzić wyniki filtrami. Wybrane sortowanie ma wówczas pierwszeństwo.
 
-Salony oferują usługi jako przedsiębiorcy — umowę o usługę zawierasz z salonem, a nie z Sessly.`;
+Salony oferują usługi jako przedsiębiorcy — umowę o usługę zawierasz z salonem, a nie z Sessly. Szczegóły: [§ 37 Regulaminu](/terms#paragraf-37).`;
 
 export const LOCAL_STORAGE_NOTICE =
   'Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap.';
-
-/**
- * Placeholders until the owner pastes the final Cennik and DPA.
- * Replace PRICING_DOCUMENT and DPA_DOCUMENT in this file only.
- */
-export const PRICING_DOCUMENT = `Cennik Sessly
-
-Wersja dokumentu: do podmiany w constants/legalVersions.ts (PRICING_DOCUMENT).
-
-Tu wstawimy pełny cennik. Do czasu publikacji treści obowiązuje informacja z ekranu subskrypcji: 125 zł netto za lokalizację miesięcznie (153,75 zł brutto) po 90 dniach okresu próbnego, o ile sklep nie poda innej ceny w priceString.
-
-To jest jedyne miejsce treści cennika na stronie i w aplikacji.`;
-
-export const DPA_DOCUMENT = `Umowa powierzenia przetwarzania danych osobowych
-
-Wersja dokumentu: dpa_v1. Treść do podmiany w constants/legalVersions.ts (DPA_DOCUMENT).
-
-Tu wstawimy Załącznik nr 1 do Regulaminu. Do czasu publikacji pełnej umowy rejestracja salonu i tak zapisuje akceptację wersji dpa_v1.
-
-To jest jedyne miejsce treści umowy powierzenia na stronie i w aplikacji.`;

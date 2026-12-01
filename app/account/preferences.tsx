@@ -20,7 +20,8 @@ import { updateCurrentUser } from '../../api/auth';
 import { customerPromoConsents } from '../../api/compliance';
 import { formatApiError } from '../../api/errors';
 import { notify } from '../../utils/notify';
-import { PROMO_HINT } from '../../constants/legalUi';
+import { PROMO_HINT, PROMO_WITHDRAW_HINT } from '../../constants/legalUi';
+import { ConsentLabel } from '../../components/legal/ConsentLabel';
 import { AppLanguage } from '../../i18n/translations';
 import { AppCurrency } from '../../utils/currency';
 
@@ -131,6 +132,7 @@ export default function PreferencesScreen() {
           </View>
         </View>
         <Text style={styles.subtitle}>{PROMO_HINT}</Text>
+        <ConsentLabel text={PROMO_WITHDRAW_HINT} />
 
         <TouchableOpacity
           style={[styles.saveBtn, saving && styles.saveDisabled]}

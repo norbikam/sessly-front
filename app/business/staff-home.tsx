@@ -24,6 +24,7 @@ export default function StaffHome() {
   const [refreshing, setRefreshing] = useState(false);
   const staffId = user?.staff_position?.id;
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const load = useCallback(async () => {
     if (!activeLocation?.slug || !staffId) {
       setLoading(false);

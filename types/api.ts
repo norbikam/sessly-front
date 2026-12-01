@@ -43,6 +43,7 @@ export interface User {
   notify_promotions?: boolean;
   notify_promotions_push?: boolean;
   notify_promotions_email?: boolean;
+  promo_prompt_answered_at?: string | null;
 }
 
 export interface Business {

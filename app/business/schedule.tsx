@@ -120,6 +120,8 @@ export default function ScheduleScreen() {
 
   useEffect(() => {
     if (FILTERS.includes(filter as FilterType)) {
+      // Filtr z adresu synchronizuje widok grafiku.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActiveFilter(filter as FilterType);
     }
     setMobileTab(mobileTabFromFilter(filter));
@@ -127,6 +129,7 @@ export default function ScheduleScreen() {
   }, [filter]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (staffId) setSelectedStaffId(String(staffId));
   }, [staffId]);
   useEffect(() => {

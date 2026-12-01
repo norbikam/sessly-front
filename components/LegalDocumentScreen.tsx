@@ -25,6 +25,7 @@ type Props = {
 function anchorFor(text: string): string | undefined {
   if (/§\s*37\b/.test(text)) return 'paragraf-37';
   if (/^4a\b/.test(text)) return '4a';
+  if (/^11\b/.test(text)) return '11';
   return undefined;
 }
 

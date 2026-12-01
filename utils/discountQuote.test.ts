@@ -29,8 +29,8 @@ test('catalog price uses net, vat and gross from the API', () => {
     monthly_price_gross: '153.75',
     currency: 'PLN',
   });
-  assert.equal(label, '125,00 zł netto, VAT 28,75 zł, 153,75 zł brutto / mc');
-  assert.equal(catalogPriceLabel({ monthly_price_amount: '125.00' }), '125,00 zł netto / mc');
+  assert.equal(label, '125,00 zł netto, VAT 28,75 zł, 153,75 zł brutto / miesiąc');
+  assert.equal(catalogPriceLabel({ monthly_price_amount: '125.00' }), '125,00 zł netto / miesiąc');
   assert.equal(catalogPriceLabel(null), null);
 });
 
@@ -50,7 +50,7 @@ test('forever discount does not invent a price after the promotion', () => {
 });
 
 test('a code on one location leaves the other location at the regular price', () => {
-  const regular = '125,00 zł netto, VAT 28,75 zł, 153,75 zł brutto / mc';
+  const regular = '125,00 zł netto, VAT 28,75 zł, 153,75 zł brutto / miesiąc';
   const quote = {
     ...{
       code: 'WELCOME',

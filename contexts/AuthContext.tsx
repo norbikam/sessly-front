@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   login as apiLogin,
   register as apiRegister,
@@ -131,6 +132,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsPersistentSession(true);
         await persistUser(userData, true);
         setUser(userData);
+        if (userData.id && userData.role !== 'business_owner' && userData.role !== 'staff') {
+          await AsyncStorage.setItem(`@sessly_promo_prompt_${userData.id}`, '1');
+        }
       }
 
       return { success: true, requiresVerification: !response.access };

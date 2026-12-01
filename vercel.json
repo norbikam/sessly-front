@@ -11,6 +11,14 @@
   ],
   "rewrites": [
     {
+      "source": "/business/:slug",
+      "destination": "/business/profile.html"
+    },
+    {
+      "source": "/category/:slug",
+      "destination": "/category/profile.html"
+    },
+    {
       "source": "/((?!_expo/static|brand/|marketplace/|fonts/|fonts\\.css|robots\\.txt|sitemap\\.xml|favicon\\.ico).*)",
       "destination": "/app-shell.html"
     }

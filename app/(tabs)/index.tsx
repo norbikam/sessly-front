@@ -437,6 +437,7 @@ export default function HomeScreen() {
     let cancelled = false;
     void (async () => {
       if (user?.role === 'business_owner' || user?.role === 'staff') return;
+      if (user.promo_prompt_answered_at) return;
       const seenKey = `@sessly_promo_prompt_${user.id}`;
       const seen = await AsyncStorage.getItem(seenKey);
       if (cancelled || seen) return;
@@ -458,7 +459,7 @@ export default function HomeScreen() {
       }
     })();
     return () => { cancelled = true; };
-  }, [isLoggedIn, user?.id, user?.role]);
+  }, [isLoggedIn, user?.id, user?.role, user?.promo_prompt_answered_at]);
 
   useEffect(() => {
     const loadCategories = async () => {

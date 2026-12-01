@@ -13,8 +13,7 @@ import { useLocale } from '../../contexts/LocaleContext';
 import Colors from '../../constants/Colors';
 import { notify } from '../../utils/notify';
 import { customerPromoConsents, salonRegistrationConsents } from '../../api/compliance';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ENTREPRENEUR_TEMPLATE, CLIENT_TERMS_LABEL, DPA_ACCEPT_LABEL, JDG_BODY, JDG_CHECK, JDG_TITLE, PROMO_EMAIL_LABEL, PROMO_HINT, PROMO_PUSH_LABEL, TERMS_ACCEPT_LABEL, fill } from '../../constants/legalUi';
+import { ENTREPRENEUR_TEMPLATE, CLIENT_TERMS_LABEL, DPA_ACCEPT_LABEL, JDG_BODY, JDG_CHECK, JDG_TITLE, PROMO_EMAIL_LABEL, PROMO_WITHDRAW_HINT, PROMO_PUSH_LABEL, TERMS_ACCEPT_LABEL, fill } from '../../constants/legalUi';
 import { TERMS_VERSION } from '../../constants/legalVersions';
 import { ConsentLabel } from '../../components/legal/ConsentLabel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -228,7 +227,6 @@ export default function RegisterScreen() {
               ? 'Jesteś zalogowany. Dodaj pierwsze miejsce.'
               : 'Jesteś zalogowany.',
           );
-          await AsyncStorage.setItem('@sessly_promo_prompt_v1', '1');
           router.replace(role === 'business_owner' ? '/business/add-location' as never : '/(tabs)');
         }
       } else {
@@ -439,7 +437,7 @@ export default function RegisterScreen() {
             <CheckRow checked={acceptedTerms} onPress={() => setAcceptedTerms((v) => !v)} text={CLIENT_TERMS_LABEL} />
             <CheckRow checked={promoPush} onPress={() => setPromoPush((v) => !v)} text={PROMO_PUSH_LABEL} />
             <CheckRow checked={promoEmail} onPress={() => setPromoEmail((v) => !v)} text={PROMO_EMAIL_LABEL} />
-            <Text style={styles.businessHint}>{PROMO_HINT}</Text>
+            <ConsentLabel text={PROMO_WITHDRAW_HINT} />
           </>
         )}
 

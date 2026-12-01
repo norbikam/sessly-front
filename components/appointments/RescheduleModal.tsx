@@ -60,6 +60,7 @@ export default function RescheduleModal({
 
   useEffect(() => {
     if (!visible) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedDate(null);
     setSelectedTime(null);
     setAvailableSlots([]);
@@ -96,6 +97,7 @@ export default function RescheduleModal({
 
   useEffect(() => {
     if (selectedDate) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       void fetchAvailability(selectedDate);
     }
   }, [selectedDate, fetchAvailability]);

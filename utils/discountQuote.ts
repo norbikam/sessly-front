@@ -66,13 +66,13 @@ export function catalogPriceLabel(catalog: CatalogPrices | null | undefined): st
   const currency = catalog.currency || 'PLN';
   const net = formatMoneyAmount(catalog.monthly_price_amount, currency);
   if (catalog.monthly_price_gross == null || catalog.monthly_price_gross === '') {
-    return `${net} netto / mc`;
+    return `${net} netto / miesiąc`;
   }
   const gross = formatMoneyAmount(catalog.monthly_price_gross, currency);
   const vat = catalog.monthly_price_vat != null && catalog.monthly_price_vat !== ''
     ? `, VAT ${formatMoneyAmount(catalog.monthly_price_vat, currency)}`
     : '';
-  return `${net} netto${vat}, ${gross} brutto / mc`;
+  return `${net} netto${vat}, ${gross} brutto / miesiąc`;
 }
 
 export function discountPresentation(quote: DiscountQuote): {

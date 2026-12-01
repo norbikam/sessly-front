@@ -80,6 +80,8 @@ export default function AppointmentsScreen() {
 
   useEffect(() => {
     if (!paymentParam) return;
+    // Odświeżenie listy po powrocie z płatności.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchAppointments();
     if (paymentParam === 'success') {
       notify('Płatność', 'Dziękujemy — status zaliczki odświeżymy po potwierdzeniu Stripe.');

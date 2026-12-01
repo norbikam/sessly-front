@@ -9,10 +9,8 @@ module.exports = defineConfig([
   },
   {
     rules: {
-      // Data loading sets state from an effect. The React Compiler flags that
-      // pattern on every screen; it is not a product bug.
-      'react-hooks/set-state-in-effect': 'off',
-      'react-hooks/preserve-manual-memoization': 'off',
+      'react-hooks/set-state-in-effect': 'error',
+      'react-hooks/preserve-manual-memoization': 'error',
     },
   },
 ]);

@@ -6,6 +6,7 @@ import { goBackToApp } from '../../utils/navigation';
 import Colors from '../../constants/Colors';
 import { Seo } from '../../components/Seo';
 import { listHealthConsents, withdrawHealthConsent, type HealthConsentRow } from '../../api/compliance';
+import { visitPhone, type MustCancelVisit } from '../../utils/healthConsent';
 import { formatApiError } from '../../api/errors';
 import { notify } from '../../utils/notify';
 import { useAuth } from '../../contexts/AuthContext';
@@ -44,7 +45,8 @@ export default function PrivacyConsentsScreen() {
       }).format(new Date());
       let extra = '';
       if (blocked.length) {
-        extra = `\n\nWizyty ${blocked.map((item) => `${item.business_name || 'placówka'} ${item.start || ''}`.trim()).join(', ')} odwołaj bezpośrednio w placówce${blocked[0]?.phone ? `: ${blocked[0].phone}` : ''}.`;
+        const phone = visitPhone(blocked[0] || {});
+        extra = `\n\nWizyty ${blocked.map((item: MustCancelVisit) => `${item.business_name || 'placówka'} ${item.start || ''}`.trim()).join(', ')} odwołaj bezpośrednio w placówce${phone ? `: ${phone}` : ''}.`;
       }
       notify('Zgoda wycofana', `Zgoda została wycofana ${when}. Wysłaliśmy potwierdzenie na ${user?.email || 'Twój e-mail'}.${extra}`);
       await load();

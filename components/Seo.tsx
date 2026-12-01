@@ -26,11 +26,15 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
  * Sets document title, description, Open Graph, and canonical on web.
  * Native builds ignore it. Static landing and legal pages set their own tags in HTML.
  */
+function fullDocumentTitle(title: string) {
+  return /sessly/i.test(title) ? title : `${title} | Sessly`;
+}
+
 export function Seo({ title, description, path, image, noindex }: SeoProps) {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
 
-    const fullTitle = /sessly/i.test(title) ? title : `${title} | Sessly`;
+    const fullTitle = fullDocumentTitle(title);
     document.title = fullTitle;
 
     const url = path

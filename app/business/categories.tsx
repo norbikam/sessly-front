@@ -50,6 +50,8 @@ export default function CategoriesScreen() {
   }, [businessSlug]);
 
   useEffect(() => {
+    // Lista kategorii ładuje się po zamontowaniu.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 
