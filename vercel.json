@@ -11,7 +11,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!_expo/static|brand/|marketplace/|robots\\.txt|sitemap\\.xml|favicon\\.ico).*)",
+      "source": "/((?!_expo/static|brand/|marketplace/|fonts/|fonts\\.css|robots\\.txt|sitemap\\.xml|favicon\\.ico).*)",
       "destination": "/app-shell.html"
     }
   ]

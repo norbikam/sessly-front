@@ -53,6 +53,7 @@ async function loadPurchases(): Promise<PurchasesModule['default'] | null> {
 export async function prepareLocationPurchase(businessId: string): Promise<{
   appUserId: string;
   productId: string;
+  priceString: string | null;
   packageToBuy: import('react-native-purchases').PurchasesPackage | null;
   offeringError?: string;
 }> {
@@ -69,6 +70,7 @@ export async function prepareLocationPurchase(businessId: string): Promise<{
     return {
       appUserId,
       productId,
+      priceString: null,
       packageToBuy: null,
       offeringError: 'Brak klucza RevenueCat w buildzie (EXPO_PUBLIC_REVENUECAT_*_KEY).',
     };
@@ -103,6 +105,7 @@ export async function prepareLocationPurchase(businessId: string): Promise<{
   return {
     appUserId,
     productId,
+    priceString: packageToBuy?.product.priceString || null,
     packageToBuy,
     offeringError: packageToBuy ? undefined : missingProductMessage(productId),
   };

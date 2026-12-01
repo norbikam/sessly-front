@@ -219,6 +219,43 @@ function publishStaticPage(slug, sourceName) {
 publishStaticPage('usun-konto', 'usun-konto.html');
 publishStaticPage('delete-account', 'usun-konto.html');
 
+function readTsTemplate(name) {
+  const source = fs.readFileSync(path.join(root, 'constants', 'legalVersions.ts'), 'utf8');
+  const match = source.match(new RegExp(`export const ${name} = \`([\\s\\S]*?)\`;`));
+  if (!match) throw new Error(`Missing legal template ${name}`);
+  return match[1];
+}
+
+function publishGeneratedPage(slug, title, description, body) {
+  const html = mdToHtmlDocument({
+    title,
+    description,
+    slug,
+    markdown: body,
+  });
+  fs.writeFileSync(path.join(dist, `${slug}.html`), html);
+  const nested = path.join(dist, slug);
+  fs.mkdirSync(nested, { recursive: true });
+  fs.writeFileSync(path.join(nested, 'index.html'), html);
+}
+
+publishGeneratedPage('cennik', 'Cennik Sessly', 'Cennik Sessly dla salonów.', readTsTemplate('PRICING_DOCUMENT'));
+publishGeneratedPage('umowa-powierzenia', 'Umowa powierzenia', 'Umowa powierzenia przetwarzania danych Sessly.', readTsTemplate('DPA_DOCUMENT'));
+publishGeneratedPage('ranking', 'Jak działa kolejność wyników', 'Kolejność salonów w Sessly.', readTsTemplate('RANKING_BODY'));
+
+const fontsDir = path.join(landingDir, 'fonts');
+const fontsOut = path.join(dist, 'fonts');
+if (fs.existsSync(fontsDir)) {
+  fs.mkdirSync(fontsOut, { recursive: true });
+  for (const file of fs.readdirSync(fontsDir)) {
+    fs.copyFileSync(path.join(fontsDir, file), path.join(fontsOut, file));
+  }
+}
+const fontsCss = path.join(landingDir, 'fonts.css');
+if (fs.existsSync(fontsCss)) {
+  fs.copyFileSync(fontsCss, path.join(dist, 'fonts.css'));
+}
+
 function verificationTag() {
   if (!GSC_TOKEN) return '';
   return `\n  <meta name="google-site-verification" content="${escapeHtml(GSC_TOKEN)}" />`;
@@ -356,6 +393,9 @@ const sitemapPaths = [
   { path: '/privacy', changefreq: 'yearly', priority: '0.3' },
   { path: '/usun-konto', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms', changefreq: 'yearly', priority: '0.3' },
+  { path: '/cennik', changefreq: 'yearly', priority: '0.4' },
+  { path: '/umowa-powierzenia', changefreq: 'yearly', priority: '0.3' },
+  { path: '/ranking', changefreq: 'yearly', priority: '0.4' },
   { path: '/login', changefreq: 'monthly', priority: '0.5' },
   { path: '/register', changefreq: 'monthly', priority: '0.4' },
   ...catalogPaths.map((entry) => ({

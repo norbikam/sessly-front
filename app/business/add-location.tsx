@@ -12,11 +12,13 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLocation } from '../../contexts/LocationContext';
 import { notify } from '../../utils/notify';
 import { formatApiError } from '../../api/errors';
+import { isMedicalCategory } from '../../constants/legalVersions';
 
 const CATEGORIES = [
   { label: 'Fryzjer', value: 'hairdresser' },
   { label: 'Uroda i Kosmetyka', value: 'beauty' },
   { label: 'Lekarz / Specjalista', value: 'doctor' },
+  { label: 'Medycyna estetyczna', value: 'aesthetic' },
   { label: 'SPA & Masaż', value: 'spa' },
   { label: 'Inne', value: 'other' },
 ];
@@ -87,6 +89,13 @@ export default function AddLocationScreen() {
       await refreshLocations();
       if (created?.id) await selectLocation(String(created.id));
       notify('Miejsce dodane', created.name);
+      if (created?.id && isMedicalCategory(category)) {
+        router.replace({
+          pathname: '/business/medical-credentials',
+          params: { id: String(created.id), category, name: created.name },
+        } as never);
+        return;
+      }
       router.replace('/(tabs)' as any);
     } catch (error: any) {
       notify('Nie udało się dodać miejsca', formatApiError(error, 'Sprawdź adres i spróbuj ponownie.'));

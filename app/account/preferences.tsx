@@ -17,6 +17,8 @@ import Colors from '../../constants/Colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocale } from '../../contexts/LocaleContext';
 import { updateCurrentUser } from '../../api/auth';
+import { customerPromoConsents } from '../../api/compliance';
+import { PROMO_HINT } from '../../constants/legalUi';
 import { AppLanguage } from '../../i18n/translations';
 import { AppCurrency } from '../../utils/currency';
 
@@ -31,7 +33,8 @@ export default function PreferencesScreen() {
   const [draftCurrency, setDraftCurrency] = useState<AppCurrency>(currency);
   const [emailReminders, setEmailReminders] = useState(user?.notify_email_reminders !== false);
   const [pushReminders, setPushReminders] = useState(user?.notify_push_reminders !== false);
-  const [promotions, setPromotions] = useState(user?.notify_promotions !== false);
+  const [promoPush, setPromoPush] = useState(user?.notify_promotions_push === true);
+  const [promoEmail, setPromoEmail] = useState(user?.notify_promotions_email === true);
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -43,7 +46,7 @@ export default function PreferencesScreen() {
         preferred_currency: draftCurrency,
         notify_email_reminders: emailReminders,
         notify_push_reminders: pushReminders,
-        notify_promotions: promotions,
+        ...customerPromoConsents({ push: promoPush, email: promoEmail }),
       } as any);
       if (updated) updateUser(updated);
       goBackToApp(router, '/(tabs)/account');
@@ -107,30 +110,23 @@ export default function PreferencesScreen() {
         <Text style={styles.label}>Powiadomienia</Text>
         <View style={styles.group}>
           <View style={styles.switchRow}>
-            <Text style={styles.switchLabel}>Przypomnienia e-mail</Text>
-            <Switch
-              value={emailReminders}
-              onValueChange={setEmailReminders}
-              trackColor={{ true: Colors.light.accent }}
-            />
+            <Text style={styles.switchLabel}>Przypomnienia o wizytach (e-mail)</Text>
+            <Switch value={emailReminders} onValueChange={setEmailReminders} trackColor={{ true: Colors.light.accent }} />
           </View>
           <View style={styles.switchRow}>
-            <Text style={styles.switchLabel}>Przypomnienia push</Text>
-            <Switch
-              value={pushReminders}
-              onValueChange={setPushReminders}
-              trackColor={{ true: Colors.light.accent }}
-            />
+            <Text style={styles.switchLabel}>Przypomnienia o wizytach (push)</Text>
+            <Switch value={pushReminders} onValueChange={setPushReminders} trackColor={{ true: Colors.light.accent }} />
           </View>
           <View style={styles.switchRow}>
-            <Text style={styles.switchLabel}>Promocje od obserwowanych</Text>
-            <Switch
-              value={promotions}
-              onValueChange={setPromotions}
-              trackColor={{ true: Colors.light.accent }}
-            />
+            <Text style={styles.switchLabel}>Promocje i nowości — push</Text>
+            <Switch value={promoPush} onValueChange={setPromoPush} trackColor={{ true: Colors.light.accent }} />
+          </View>
+          <View style={styles.switchRow}>
+            <Text style={styles.switchLabel}>Promocje i nowości — e-mail</Text>
+            <Switch value={promoEmail} onValueChange={setPromoEmail} trackColor={{ true: Colors.light.accent }} />
           </View>
         </View>
+        <Text style={styles.subtitle}>{PROMO_HINT}</Text>
 
         <TouchableOpacity
           style={[styles.saveBtn, saving && styles.saveDisabled]}

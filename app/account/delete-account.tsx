@@ -18,6 +18,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { SUPPORT_EMAIL } from '../../constants/config';
 import { Seo } from '../../components/Seo';
 import { confirm, notify } from '../../utils/notify';
+import { DELETE_MEDICAL_NOTE, DELETE_OWNER_NOTE } from '../../constants/legalUi';
+import { isMedicalCategory } from '../../constants/legalVersions';
 
 export default function DeleteAccountScreen() {
   const { user, logout } = useAuth();
@@ -96,6 +98,11 @@ export default function DeleteAccountScreen() {
             usunięciu nie zalogujesz się tym samym adresem e-mail bez ponownej rejestracji.
           </Text>
 
+          {isOwner ? (
+            <Text style={styles.copy}>
+              {DELETE_OWNER_NOTE}{isMedicalCategory(user?.business?.category) ? ` ${DELETE_MEDICAL_NOTE}` : ''}
+            </Text>
+          ) : null}
           {isOwner ? (
             <TouchableOpacity
               style={styles.confirmRow}

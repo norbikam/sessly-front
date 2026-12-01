@@ -29,6 +29,10 @@ export interface CreateAppointmentData {
   start_time: string; // HH:MM
   notes?: string;
   staff_id?: string;
+  health_consent?: boolean;
+  health_consent_version?: string;
+  health_consent_platform?: string;
+  health_consent_app_version?: string;
 }
 
 export interface CreateAppointmentResponse {

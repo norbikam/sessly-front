@@ -33,6 +33,11 @@ import { Seo } from '../../components/Seo';
 import { formatApiError } from '../../api/errors';
 import { notify } from '../../utils/notify';
 import { firmWord, serviceWord } from '../../utils/plural';
+import { confirm } from '../../utils/notify';
+import { PROMO_PROMPT_BODY, PROMO_PROMPT_TITLE } from '../../constants/legalUi';
+import { LOCAL_STORAGE_NOTICE } from '../../constants/legalVersions';
+import { customerPromoConsents } from '../../api/compliance';
+import { updateCurrentUser } from '../../api/auth';
 const SORT_KEY = '@sessly_sort_preference';
 
 type SortOption = 'name-asc' | 'name-desc' | 'newest' | 'rating';
@@ -110,6 +115,7 @@ function HomeListHeader({
   loading,
   resultsCount,
   onOpenSort,
+  onOpenRanking,
   language,
   t,
   onLogin,
@@ -129,6 +135,7 @@ function HomeListHeader({
   loading: boolean;
   resultsCount: number;
   onOpenSort: () => void;
+  onOpenRanking: () => void;
   language: string;
   t: TranslateFn;
   onLogin: () => void;
@@ -251,6 +258,10 @@ function HomeListHeader({
               label: firmWord(resultsCount, language),
             })}
           </Text>
+          <TouchableOpacity onPress={onOpenRanking}>
+            <Text style={styles.sortButtonText}>Jak działa kolejność wyników?</Text>
+          </TouchableOpacity>
+          <Text style={styles.storageNote}>{LOCAL_STORAGE_NOTICE}</Text>
           <TouchableOpacity style={styles.sortButton} onPress={onOpenSort}>
             <Ionicons name="swap-vertical" size={16} color={Colors.light.accent} />
             <Text style={styles.sortButtonText}>{t('home.sort')}</Text>
@@ -425,6 +436,26 @@ export default function HomeScreen() {
   };
 
   useEffect(() => {
+    if (!isLoggedIn || !user?.id) return undefined;
+    let cancelled = false;
+    void (async () => {
+      const seen = await AsyncStorage.getItem('@sessly_promo_prompt_v1');
+      if (cancelled || seen) return;
+      await AsyncStorage.setItem('@sessly_promo_prompt_v1', '1');
+      const yes = await confirm({
+        title: PROMO_PROMPT_TITLE,
+        message: PROMO_PROMPT_BODY,
+        confirmText: 'Włącz powiadomienia o promocjach',
+        cancelText: 'Nie, dziękuję',
+      });
+      if (yes) {
+        await updateCurrentUser(customerPromoConsents({ push: true, email: true }));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [isLoggedIn, user?.id]);
+
+  useEffect(() => {
     const loadCategories = async () => {
       try {
         const data = await getBusinessCategories();
@@ -532,6 +563,7 @@ export default function HomeScreen() {
       loading={loading}
       resultsCount={sortedBusinesses.length}
       onOpenSort={() => setShowSortModal(true)}
+      onOpenRanking={() => router.push('/ranking' as never)}
       language={language}
       t={t}
       onLogin={() => router.push('/(auth)/login')}
@@ -737,7 +769,8 @@ const styles = StyleSheet.create({
   categoryText: { fontSize: 14, fontWeight: '600', color: '#64748B' },
   categoryTextActive: { color: '#fff' },
 
-  resultsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, marginBottom: 10 },
+  resultsHeader: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, marginBottom: 10, gap: 8 },
+  storageNote: { flexBasis: '100%', color: '#64748B', fontSize: 12, lineHeight: 17 },
   resultsCount: { fontSize: 15, fontWeight: '700', color: '#334155' },
   sortButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#EDE9FE', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, gap: 6 },
   sortButtonText: { fontSize: 14, color: '#8B5CF6', fontWeight: '700' },

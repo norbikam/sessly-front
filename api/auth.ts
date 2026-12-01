@@ -154,6 +154,12 @@ export type UpdateCurrentUserData = {
   notify_email_reminders?: boolean;
   notify_push_reminders?: boolean;
   notify_promotions?: boolean;
+  notify_promotions_push?: boolean;
+  notify_promotions_email?: boolean;
+  promo_push_version?: string;
+  promo_email_version?: string;
+  consent_platform?: string;
+  consent_app_version?: string;
   avatar?: { uri: string; fileName?: string | null; mimeType?: string | null };
 };
 
