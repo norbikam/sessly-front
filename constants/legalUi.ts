@@ -1,3 +1,4 @@
+import type { BillingPlanId } from '../utils/billingPlans';
 import { NOTES_MAX_LENGTH } from './legalVersions';
 
 export function fill(template: string, vars: Record<string, string | number>) {
@@ -111,24 +112,43 @@ export const DELETE_OWNER_NOTE =
 export const DELETE_MEDICAL_NOTE =
   'Pamiętaj, że dokumentację medyczną prowadzisz poza Sessly — usunięcie konta usuwa kalendarz wizyt w Sessly.';
 
-export function subscriptionVariantA(location: string, trialEnd: string, storePrice: string) {
+export function periodPricePhrase(amount: string, plan: BillingPlanId = 'monthly') {
+  if (plan === 'semiannual') return `${amount} za 6 miesięcy`;
+  if (plan === 'annual') return `${amount} za 12 miesięcy`;
+  return `${amount} / miesiąc`;
+}
+
+export function subscriptionVariantA(location: string, trialEnd: string, pricePhrase: string) {
   return `Sessly dla Salonów — Subskrypcja Lokalizacji „${location}”
 Okres próbny tej Lokalizacji trwa do ${trialEnd} i jest bezpłatny. Jeśli kupisz subskrypcję teraz, płatny okres zacznie się od razu, a pozostałe dni próbne przepadną — możesz też kupić ją bliżej końca okresu próbnego.
-${storePrice}, bez limitu pracowników, bez prowizji od wizyt.`;
+${pricePhrase}, bez limitu pracowników, bez prowizji od wizyt.`;
 }
 
-export function subscriptionVariantB(location: string, storePrice: string) {
+export function subscriptionVariantB(location: string, pricePhrase: string) {
   return `Sessly dla Salonów — Subskrypcja Lokalizacji „${location}”
-${storePrice}, bez limitu pracowników, bez prowizji od wizyt.`;
+${pricePhrase}, bez limitu pracowników, bez prowizji od wizyt.`;
 }
 
-export const SUBSCRIPTION_IOS = `Płatność zostanie pobrana z konta Apple ID po potwierdzeniu zakupu. Subskrypcja odnawia się automatycznie co miesiąc w tej samej cenie, chyba że wyłączysz automatyczne odnawianie co najmniej 24 godziny przed końcem bieżącego okresu. Opłata za kolejny okres jest pobierana w ciągu 24 godzin przed jego rozpoczęciem. Subskrypcją zarządzasz i anulujesz ją w Ustawieniach → Twoje imię i nazwisko (Apple ID) → Subskrypcje. Usunięcie aplikacji lub konta nie anuluje subskrypcji.`;
+function renewalEvery(plan: BillingPlanId) {
+  if (plan === 'semiannual') return 'co 6 miesięcy';
+  if (plan === 'annual') return 'co 12 miesięcy';
+  return 'co miesiąc';
+}
 
-export const SUBSCRIPTION_ANDROID = `Płatność zostanie pobrana z konta Google Play po potwierdzeniu zakupu. Subskrypcja odnawia się automatycznie co miesiąc, dopóki jej nie anulujesz. Możesz anulować w każdej chwili w Google Play → Profil → Płatności i subskrypcje → Subskrypcje; dostęp zachowasz do końca opłaconego okresu. Usunięcie aplikacji lub konta nie anuluje subskrypcji.`;
+export function subscriptionIos(plan: BillingPlanId = 'monthly') {
+  return `Płatność zostanie pobrana z konta Apple ID po potwierdzeniu zakupu. Subskrypcja odnawia się automatycznie ${renewalEvery(plan)} w tej samej cenie, chyba że wyłączysz automatyczne odnawianie co najmniej 24 godziny przed końcem bieżącego okresu. Opłata za kolejny okres jest pobierana w ciągu 24 godzin przed jego rozpoczęciem. Subskrypcją zarządzasz i anulujesz ją w Ustawieniach → Twoje imię i nazwisko (Apple ID) → Subskrypcje. Usunięcie aplikacji lub konta nie anuluje subskrypcji.`;
+}
+
+export function subscriptionAndroid(plan: BillingPlanId = 'monthly') {
+  return `Płatność zostanie pobrana z konta Google Play po potwierdzeniu zakupu. Subskrypcja odnawia się automatycznie ${renewalEvery(plan)}, dopóki jej nie anulujesz. Możesz anulować w każdej chwili w Google Play → Profil → Płatności i subskrypcje → Subskrypcje; dostęp zachowasz do końca opłaconego okresu. Usunięcie aplikacji lub konta nie anuluje subskrypcji.`;
+}
+
+export const SUBSCRIPTION_IOS = subscriptionIos('monthly');
+export const SUBSCRIPTION_ANDROID = subscriptionAndroid('monthly');
 
 export const SUBSCRIPTION_WITHDRAWAL =
   'Masz prawo odstąpić od umowy w ciągu 14 dni (§ 24 Regulaminu). Jeśli chcesz, żebyśmy zaczęli świadczyć usługę przed upływem tego terminu, przy odstąpieniu zapłacisz za okres do chwili odstąpienia; zwroty za zakupy w sklepie realizuje Apple / Google.';
 
-export function subscribeButton(storePrice: string) {
-  return `Subskrybuj za ${storePrice} / mies.`;
+export function subscribeButton(amount: string, plan: BillingPlanId = 'monthly') {
+  return `Subskrybuj za ${periodPricePhrase(amount, plan)}`;
 }

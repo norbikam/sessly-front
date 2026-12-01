@@ -51,8 +51,12 @@ export function locationCardPrice(input: {
   }
   const view = discountPresentation(input.quote);
   const after = view.after ? ` ${view.after}` : '';
+  const period = input.quote.period_discounted;
+  const price = period?.gross
+    ? `${formatMoneyAmount(period.net, period.currency || 'PLN')} netto, ${formatMoneyAmount(period.gross, period.currency || 'PLN')} brutto za cały okres`
+    : view.now;
   return {
-    price: view.now,
+    price,
     scope: `Rabat ${input.quote.code} dotyczy tylko lokalizacji „${input.name}”. ${view.duration}${after}`,
   };
 }

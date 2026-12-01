@@ -10,7 +10,15 @@ import {
   storeProductId,
 } from './billingPlans';
 import { formatApiError } from '../api/errors';
-import { discountApplyBody, discountCheckoutBody, discountValidateBody } from './discountQuote';
+import {
+  periodPricePhrase,
+  subscribeButton,
+  subscriptionAndroid,
+  subscriptionIos,
+  subscriptionVariantA,
+  subscriptionVariantB,
+} from '../constants/legalUi';
+import { discountApplyBody, discountCheckoutBody, discountValidateBody, locationCardPrice } from './discountQuote';
 
 test('published plans match the location price list', () => {
   const [monthly, semi, annual] = plansFromCatalog(null).map((plan) => planCopy(plan, PUBLISHED_PLANS));
@@ -80,6 +88,45 @@ test('a paid location names the date the next plan starts', () => {
   assert.equal(planChangeMessage('15 czerwca 2027'), 'Ten plan zacznie obowiązywać od 15 czerwca 2027.');
   assert.equal(storeProductId('semiannual'), 'com.sessly.app.location.semiannual');
   assert.ok(equivalentStoreProducts('com.sessly.app.location.monthly').includes('sessly.location.monthly'));
+});
+
+test('subscribe and store copy follow the selected period', () => {
+  assert.equal(subscribeButton('153,75 zł brutto', 'monthly'), 'Subskrybuj za 153,75 zł brutto / miesiąc');
+  assert.equal(subscribeButton('811,80 zł brutto', 'semiannual'), 'Subskrybuj za 811,80 zł brutto za 6 miesięcy');
+  assert.equal(subscribeButton('1461,24 zł brutto', 'annual'), 'Subskrybuj za 1461,24 zł brutto za 12 miesięcy');
+  assert.equal(periodPricePhrase('811,80 zł brutto', 'semiannual'), '811,80 zł brutto za 6 miesięcy');
+  assert.match(subscriptionVariantB('Studio Anna', periodPricePhrase('811,80 zł brutto', 'semiannual')), /811,80 zł brutto za 6 miesięcy, bez limitu/);
+  assert.doesNotMatch(subscriptionVariantA('Studio Anna', '1 czerwca 2027', periodPricePhrase('1461,24 zł brutto', 'annual')), /\/ mies\./);
+  for (const plan of ['monthly', 'semiannual', 'annual'] as const) {
+    assert.match(subscriptionIos(plan), new RegExp(plan === 'annual' ? 'co 12 miesięcy' : plan === 'semiannual' ? 'co 6 miesięcy' : 'co miesiąc'));
+    assert.match(subscriptionAndroid(plan), /anulowa/);
+    assert.match(subscriptionIos(plan), /Ustawieniach → Twoje imię i nazwisko/);
+    assert.match(subscriptionAndroid(plan), /Google Play → Profil → Płatności i subskrypcje/);
+  }
+  assert.doesNotMatch(subscriptionIos('annual'), /automatycznie co miesiąc/);
+  assert.doesNotMatch(subscriptionAndroid('semiannual'), /automatycznie co miesiąc/);
+});
+
+test('a period discount is shown for the whole period, not per month', () => {
+  const card = locationCardPrice({
+    plan: 'standard',
+    name: 'Studio Anna',
+    regularLabel: '811,80 zł brutto za 6 miesięcy',
+    quote: {
+      code: 'WELCOME',
+      type: 'percent',
+      value: '20.00',
+      plan: 'semiannual',
+      months: 1,
+      forever: false,
+      regular: { net: '110.00', vat: '25.30', gross: '135.30', currency: 'PLN' },
+      discounted: { net: '88.00', vat: '20.24', gross: '108.24', currency: 'PLN' },
+      after_discount: null,
+      period_discounted: { net: '528.00', vat: '121.44', gross: '649.44', currency: 'PLN' },
+    },
+  });
+  assert.equal(card.price, '528,00 zł netto, 649,44 zł brutto za cały okres');
+  assert.match(card.scope || '', /tylko lokalizacji „Studio Anna”/);
 });
 
 test('a code outside the selected plan keeps the readable refusal', () => {

@@ -37,6 +37,7 @@ import { classifySubscription } from '../../utils/subscriptionPrice';
 import {
   locationCardPrice,
   discountPresentation,
+  formatMoneyAmount,
   isDiscountQuote,
   showsDiscountEntry,
   type DiscountQuote,
@@ -53,10 +54,11 @@ import { DiscountCodeField } from '../../components/billing/DiscountCodeField';
 import { PlanPicker } from '../../components/billing/PlanPicker';
 import { isAllowedCheckoutUrl } from '../../utils/safeUrl';
 import {
-  SUBSCRIPTION_ANDROID,
-  SUBSCRIPTION_IOS,
   SUBSCRIPTION_WITHDRAWAL,
+  periodPricePhrase,
   subscribeButton,
+  subscriptionAndroid,
+  subscriptionIos,
   subscriptionVariantA,
   subscriptionVariantB,
 } from '../../constants/legalUi';
@@ -482,11 +484,11 @@ export default function BusinessSubscriptionScreen() {
                   <>
                     <Text style={styles.meta}>
                       {sub.status === 'trialing' && sub.trial_ends_at
-                        ? subscriptionVariantA(sub.business_name, formatDate(sub.trial_ends_at), storePrices[`${sub.business_id}:${selected}`] || selectedCopy.periodGross)
-                        : subscriptionVariantB(sub.business_name, storePrices[`${sub.business_id}:${selected}`] || selectedCopy.periodGross)}
+                        ? subscriptionVariantA(sub.business_name, formatDate(sub.trial_ends_at), periodPricePhrase(`${formatMoneyAmount(selectedPlan.period_gross)} brutto`, selected))
+                        : subscriptionVariantB(sub.business_name, periodPricePhrase(`${formatMoneyAmount(selectedPlan.period_gross)} brutto`, selected))}
                     </Text>
                     {Platform.OS === 'web' ? null : (
-                      <Text style={styles.meta}>{Platform.OS === 'android' ? SUBSCRIPTION_ANDROID : SUBSCRIPTION_IOS}</Text>
+                      <Text style={styles.meta}>{Platform.OS === 'android' ? subscriptionAndroid(selected) : subscriptionIos(selected)}</Text>
                     )}
                     {Platform.OS === 'web' ? null : <Text style={styles.meta}>{SUBSCRIPTION_WITHDRAWAL}</Text>}
                     <Text style={styles.legalLinks}>
@@ -502,8 +504,8 @@ export default function BusinessSubscriptionScreen() {
                 ) : null}
                 {sub.plan === 'complimentary' ? null : (
                   <>
-                    {sub.trial_ends_at ? <Text style={styles.meta}>Trial do: {formatDate(sub.trial_ends_at)}</Text> : null}
-                    {sub.current_period_end ? <Text style={styles.meta}>Okres do: {formatDate(sub.current_period_end)}</Text> : null}
+                    {sub.trial_ends_at ? <Text style={styles.meta}>Okres próbny do: {formatDate(sub.trial_ends_at)}</Text> : null}
+                    {sub.current_period_end ? <Text style={styles.meta}>Opłacone do: {formatDate(sub.current_period_end)}</Text> : null}
                   </>
                 )}
                 {offerCode && Platform.OS !== 'web' ? (
@@ -531,7 +533,7 @@ export default function BusinessSubscriptionScreen() {
                           <Text style={styles.buyBtnText}>
                             {paidChange && !needsPay
                               ? `Ustaw od ${formatDate(sub.current_period_end)}`
-                              : subscribeButton(storePrices[`${sub.business_id}:${selected}`] || selectedCopy.periodGross)}
+                              : subscribeButton(storePrices[`${sub.business_id}:${selected}`] || `${formatMoneyAmount(selectedPlan.period_gross)} brutto`, selected)}
                           </Text>
                         )}
                       </TouchableOpacity>
