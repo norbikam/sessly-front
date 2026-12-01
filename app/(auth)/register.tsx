@@ -12,6 +12,10 @@ import { lookupBusinessRegistry } from '../../api/business';
 import { useLocale } from '../../contexts/LocaleContext';
 import Colors from '../../constants/Colors';
 import { notify } from '../../utils/notify';
+import { customerPromoConsents, salonRegistrationConsents } from '../../api/compliance';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ENTREPRENEUR_TEMPLATE, DPA_ACCEPT_LABEL, JDG_BODY, JDG_CHECK, JDG_TITLE, PROMO_EMAIL_LABEL, PROMO_HINT, PROMO_PUSH_LABEL, TERMS_ACCEPT_LABEL } from '../../constants/legalUi';
+import { fill } from '../../constants/legalUi';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getPasswordRuleStatus, getPasswordValidationError } from '../../utils/password';
 import { Seo } from '../../components/Seo';
@@ -38,6 +42,17 @@ function FormField({ label, icon, containerStyle, style, ...props }: FormFieldPr
         />
       </View>
     </View>
+  );
+}
+
+function CheckRow({ checked, onPress, text }: { checked: boolean; onPress: () => void; text: string }) {
+  return (
+    <TouchableOpacity style={styles.termsRow} onPress={onPress} activeOpacity={0.8}>
+      <View style={[styles.checkbox, checked && styles.checkboxOn]}>
+        {checked ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
+      </View>
+      <Text style={styles.termsText}>{text}</Text>
+    </TouchableOpacity>
   );
 }
 
@@ -70,6 +85,11 @@ export default function RegisterScreen() {
   const [legalPostalCode, setLegalPostalCode] = useState('');
   const [lookingUpNip, setLookingUpNip] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedDpa, setAcceptedDpa] = useState(false);
+  const [acceptedEntrepreneur, setAcceptedEntrepreneur] = useState(false);
+  const [professionalDeclared, setProfessionalDeclared] = useState(false);
+  const [promoPush, setPromoPush] = useState(false);
+  const [promoEmail, setPromoEmail] = useState(false);
 
   const passwordRules = useMemo(() => getPasswordRuleStatus(password), [password]);
   const passwordsMatch = passwordConfirm.length === 0 || password === passwordConfirm;
@@ -153,7 +173,14 @@ export default function RegisterScreen() {
       }
     }
 
-    if (!acceptedTerms) {
+    if (role === 'business_owner') {
+      if (!acceptedEntrepreneur || !acceptedTerms || !acceptedDpa) {
+        const msg = 'Zaznacz oświadczenie przedsiębiorcy, regulamin z cennikiem i umowę powierzenia. Każde jest osobne i wymagane.';
+        setFormError(msg);
+        notify('Błąd', msg);
+        return;
+      }
+    } else if (!acceptedTerms) {
       const msg = 'Zaakceptuj regulamin i politykę prywatności.';
       setFormError(msg);
       notify('Błąd', msg);
@@ -178,6 +205,9 @@ export default function RegisterScreen() {
       payload.legal_city = legalCity.trim();
       payload.legal_postal_code = legalPostalCode.trim();
       payload.legal_country = 'Polska';
+      Object.assign(payload, salonRegistrationConsents({ professional: professionalDeclared }));
+    } else {
+      Object.assign(payload, customerPromoConsents({ push: promoPush, email: promoEmail }));
     }
 
     try {
@@ -194,6 +224,7 @@ export default function RegisterScreen() {
               ? 'Jesteś zalogowany. Dodaj pierwsze miejsce.'
               : 'Jesteś zalogowany.',
           );
+          await AsyncStorage.setItem('@sessly_promo_prompt_v1', '1');
           router.replace(role === 'business_owner' ? '/business/add-location' as never : '/(tabs)');
         }
       } else {
@@ -390,32 +421,23 @@ export default function RegisterScreen() {
           </View>
         )}
 
-        <TouchableOpacity
-          style={styles.termsRow}
-          onPress={() => setAcceptedTerms((v) => !v)}
-          activeOpacity={0.8}
-        >
-          <View style={[styles.checkbox, acceptedTerms && styles.checkboxOn]}>
-            {acceptedTerms ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
-          </View>
-          <Text style={styles.termsText}>
-            Akceptuję{' '}
-            <Text
-              style={styles.termsLink}
-              onPress={() => router.push({ pathname: '/account/legal', params: { doc: 'terms' } })}
-            >
-              regulamin
-            </Text>
-            {' '}i{' '}
-            <Text
-              style={styles.termsLink}
-              onPress={() => router.push({ pathname: '/account/legal', params: { doc: 'privacy' } })}
-            >
-              politykę prywatności
-            </Text>
-            .
-          </Text>
-        </TouchableOpacity>
+        {role === 'business_owner' ? (
+          <>
+            <CheckRow checked={acceptedEntrepreneur} onPress={() => setAcceptedEntrepreneur((v) => !v)} text={fill(ENTREPRENEUR_TEMPLATE, { nazwa_firmy: organizationName.trim() || 'firma', nip: digitsOnly(nip) || '—' })} />
+            <CheckRow checked={acceptedTerms} onPress={() => setAcceptedTerms((v) => !v)} text={TERMS_ACCEPT_LABEL} />
+            <CheckRow checked={acceptedDpa} onPress={() => setAcceptedDpa((v) => !v)} text={DPA_ACCEPT_LABEL} />
+            <Text style={styles.sectionTitle}>{JDG_TITLE}</Text>
+            <Text style={styles.businessHint}>{JDG_BODY}</Text>
+            <CheckRow checked={professionalDeclared} onPress={() => setProfessionalDeclared((v) => !v)} text={JDG_CHECK} />
+          </>
+        ) : (
+          <>
+            <CheckRow checked={acceptedTerms} onPress={() => setAcceptedTerms((v) => !v)} text={TERMS_ACCEPT_LABEL} />
+            <CheckRow checked={promoPush} onPress={() => setPromoPush((v) => !v)} text={PROMO_PUSH_LABEL} />
+            <CheckRow checked={promoEmail} onPress={() => setPromoEmail((v) => !v)} text={PROMO_EMAIL_LABEL} />
+            <Text style={styles.businessHint}>{PROMO_HINT}</Text>
+          </>
+        )}
 
         <TouchableOpacity style={styles.submitBtn} onPress={handleRegister} disabled={loading}>
           {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitBtnText}>Załóż konto</Text>}

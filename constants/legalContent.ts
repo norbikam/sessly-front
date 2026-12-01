@@ -1,6 +1,12 @@
-/** Full legal copy for /privacy, /terms and in-app Legal screen. Keep in sync with docs/legal-templates/*.md */
+/**
+ * Single in-app source for Regulamin and Polityka.
+ * Cennik, umowa powierzenia and ranking text live in constants/legalVersions.ts
+ * (PRICING_DOCUMENT, DPA_DOCUMENT, RANKING_BODY) — replace those strings only.
+ * Version sent to the API: terms_v2.0.
+ */
+export { PRICING_DOCUMENT, DPA_DOCUMENT, RANKING_BODY, TERMS_VERSION } from './legalVersions';
 
-export const LEGAL_UPDATED = '26 października 2026 r.';
+export const LEGAL_UPDATED = '1 grudnia 2026 r.';
 
 export const TERMS_TITLE = 'Regulamin Aplikacji Sessly dla Klientów';
 export const PRIVACY_TITLE = 'Polityka prywatności Sessly';

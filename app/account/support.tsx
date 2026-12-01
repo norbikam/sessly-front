@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   Platform,
   Linking,
   ScrollView,
+  TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -17,8 +18,18 @@ import {
   SUPPORT_EMAIL,
   TERMS_URL,
 } from '../../constants/config';
+import { submitContact } from '../../api/compliance';
+import { CONTACT_MESSAGE_MIN } from '../../constants/legalVersions';
+import { formatApiError } from '../../api/errors';
+import { notify } from '../../utils/notify';
+import { useAuth } from '../../contexts/AuthContext';
 
 export default function SupportScreen() {
+  const { user } = useAuth();
+  const [name, setName] = useState(user?.first_name || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
   const mail = () => {
     void Linking.openURL(
       `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Pomoc Sessly')}`
@@ -35,6 +46,32 @@ export default function SupportScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.label}>Imię</Text>
+        <TextInput value={name} onChangeText={setName} style={styles.input} />
+        <Text style={styles.label}>E-mail</Text>
+        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} />
+        <Text style={styles.label}>Wiadomość</Text>
+        <TextInput value={message} onChangeText={setMessage} multiline style={[styles.input, { minHeight: 120 }]} />
+        <TouchableOpacity
+          style={styles.mailBtn}
+          disabled={sending}
+          onPress={() => {
+            if (message.trim().length < CONTACT_MESSAGE_MIN || !email.includes('@') || !name.trim()) {
+              notify('Kontakt', 'Podaj imię, e-mail i wiadomość (min. 10 znaków).');
+              return;
+            }
+            setSending(true);
+            void submitContact({ name: name.trim(), email: email.trim(), message: message.trim() })
+              .then(() => {
+                setMessage('');
+                notify('Wysłane', 'Dziękujemy. Odpowiemy na podany adres.');
+              })
+              .catch((error) => notify('Błąd', formatApiError(error, 'Nie udało się wysłać wiadomości.')))
+              .finally(() => setSending(false));
+          }}
+        >
+          <Text style={styles.mailBtnText}>{sending ? 'Wysyłanie…' : 'Wyślij wiadomość'}</Text>
+        </TouchableOpacity>
         <Text style={styles.lead}>
           Masz problem z rezerwacją, kontem lub salenem? Napisz do nas — odpowiadamy w
           dni robocze.
@@ -118,6 +155,10 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '800', color: Colors.light.text },
   content: { padding: 20, paddingBottom: 40 },
   lead: { fontSize: 14, color: '#64748B', lineHeight: 20, marginBottom: 16 },
+  label: { fontWeight: '800', color: '#0F172A', marginBottom: 6, marginTop: 8 },
+  input: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', minHeight: 48, padding: 12, marginBottom: 8, color: '#0F172A' },
+  mailBtn: { minHeight: 48, borderRadius: 12, backgroundColor: Colors.light.accent, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  mailBtnText: { color: '#fff', fontWeight: '800' },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

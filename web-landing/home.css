@@ -697,6 +697,7 @@ h1 {
   gap: 8px;
 }
 
+.foot-note { margin: 0.75rem 0 0; color: #5c5670; font-size: 0.8rem; line-height: 1.45; }
 .foot-links a {
   color: var(--ink);
   font-weight: 800;

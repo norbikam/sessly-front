@@ -23,6 +23,7 @@ import apiClient from '../../api/client';
 import {
   hasRevenueCatKey,
   isStoreBillingAvailable,
+  prepareLocationPurchase,
   purchaseLocationSubscription,
   restoreLocationPurchases,
 } from '../../utils/purchases';
@@ -34,6 +35,15 @@ import {
   DEFAULT_TRIAL_DAYS,
   subscriptionPriceLabel,
 } from '../../utils/subscriptionPrice';
+import {
+  SUBSCRIPTION_ANDROID,
+  SUBSCRIPTION_IOS,
+  SUBSCRIPTION_WITHDRAWAL,
+  subscribeButton,
+  subscriptionVariantA,
+  subscriptionVariantB,
+} from '../../constants/legalUi';
+import { DPA_URL, PRICING_URL, PRIVACY_URL, TERMS_URL } from '../../constants/legalVersions';
 
 const STATUS_PL: Record<string, string> = {
   trialing: 'Okres próbny',
@@ -63,6 +73,7 @@ export default function BusinessSubscriptionScreen() {
   const [verification, setVerification] = useState<string | null>(null);
   const [requestingVerify, setRequestingVerify] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [storePrices, setStorePrices] = useState<Record<string, string>>({});
 
   const storeReady = isStoreBillingAvailable() && hasRevenueCatKey();
 
@@ -146,6 +157,18 @@ export default function BusinessSubscriptionScreen() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (!storeReady) return undefined;
+    let cancelled = false;
+    subs.forEach((sub) => {
+      void prepareLocationPurchase(sub.business_id).then((prepared) => {
+        if (cancelled || !prepared.priceString) return;
+        setStorePrices((current) => ({ ...current, [sub.business_id]: prepared.priceString as string }));
+      }).catch(() => undefined);
+    });
+    return () => { cancelled = true; };
+  }, [storeReady, subs]);
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -177,7 +200,7 @@ export default function BusinessSubscriptionScreen() {
         <View style={styles.currentCard}>
           <Text style={styles.currentLabel}>Model rozliczeń</Text>
           <Text style={styles.currentPlan}>{price}</Text>
-          <Text style={styles.currentStatus}>za każde miejsce (lokalizację)</Text>
+          <Text style={styles.currentStatus}>za każde miejsce (lokalizację). Cena przycisku zakupu pochodzi ze sklepu.</Text>
           <Text style={styles.note}>
             Start: {trialDays} dni bez opłat za każdą lokalizację. Potem {price}.
             Płatność idzie przez App Store albo Google Play. Na webie ten ekran pokazuje status — zakup jest w aplikacji mobilnej.
@@ -273,6 +296,17 @@ export default function BusinessSubscriptionScreen() {
                     : subscriptionPriceLabel(Number(sub.monthly_price_amount), sub.currency || 'PLN')}
                 </Text>
                 <Text style={styles.meta}>{access.detail}</Text>
+                <Text style={styles.meta}>
+                  {sub.status === 'trialing' && sub.trial_ends_at
+                    ? subscriptionVariantA(sub.business_name, formatDate(sub.trial_ends_at), storePrices[sub.business_id] || 'cena ze sklepu')
+                    : subscriptionVariantB(sub.business_name, storePrices[sub.business_id] || 'cena ze sklepu')}
+                </Text>
+                <Text style={styles.meta}>{Platform.OS === 'android' ? SUBSCRIPTION_ANDROID : SUBSCRIPTION_IOS}</Text>
+                <Text style={styles.meta}>{SUBSCRIPTION_WITHDRAWAL}</Text>
+                <Text style={styles.storeLink} onPress={() => Linking.openURL(TERMS_URL)}>Regulamin (EULA)</Text>
+                <Text style={styles.storeLink} onPress={() => Linking.openURL(PRIVACY_URL)}>Polityka prywatności</Text>
+                <Text style={styles.storeLink} onPress={() => Linking.openURL(PRICING_URL)}>Cennik</Text>
+                <Text style={styles.storeLink} onPress={() => Linking.openURL(DPA_URL)}>Umowa powierzenia</Text>
                 <Text style={styles.meta}>Trial do: {formatDate(sub.trial_ends_at)}</Text>
                 <Text style={styles.meta}>
                   Okres do: {formatDate(sub.current_period_end)}
@@ -290,9 +324,7 @@ export default function BusinessSubscriptionScreen() {
                           <ActivityIndicator color="#fff" />
                         ) : (
                           <Text style={styles.buyBtnText}>
-                            {sub.status === 'trialing'
-                              ? 'Przedłuż / wykup w sklepie'
-                              : 'Wykup subskrypcję'}
+                            {subscribeButton(storePrices[sub.business_id] || 'cena ze sklepu')}
                           </Text>
                         )}
                       </TouchableOpacity>

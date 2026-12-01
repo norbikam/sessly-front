@@ -52,9 +52,9 @@ function mapHtml() {
   <script>${LEAFLET_JS}</script>
   <script>
     const map = L.map('map', { zoomControl: true }).setView([52.2297, 21.0122], 6);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
+      attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
     const layer = L.layerGroup().addTo(map);
     let userLayer = null;

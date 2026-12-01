@@ -321,6 +321,11 @@ export default function AccountScreen() {
                 <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
               </TouchableOpacity>
               <View style={styles.menuDivider} />
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/privacy' as never)}>
+                <View style={styles.menuIconBox}><Ionicons name="shield-checkmark-outline" size={20} color="#4B5563" /></View>
+                <Text style={styles.menuItemText}>Prywatność</Text>
+                <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
+              </TouchableOpacity>
               <TouchableOpacity style={styles.menuItem} onPress={() => router.push({ pathname: '/account/legal', params: { doc: 'privacy' } })}>
                 <View style={styles.menuIconBox}><Ionicons name="shield-checkmark-outline" size={20} color="#4B5563" /></View>
                 <Text style={styles.menuItemText}>Polityka prywatności</Text>

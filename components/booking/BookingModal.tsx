@@ -8,6 +8,8 @@ import {
   ScrollView,
   ActivityIndicator,
   Platform,
+  TextInput,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
@@ -21,6 +23,16 @@ import { localizedName } from '../../utils/localized';
 import { serviceAccusative } from '../../utils/plural';
 import { isCurrentAvailabilityRequest, parseSlotTimes } from '../../utils/slots';
 import { warsawDateIso } from '../../utils/warsawTime';
+import { isMedicalCategory, NOTES_MAX_LENGTH } from '../../constants/legalVersions';
+import {
+  bookingDisclosure,
+  healthCheckbox,
+  healthIntro,
+  healthValidation,
+  HEALTH_INTRO_TITLE,
+  MEDICAL_NOTES_PLACEHOLDER,
+  notesCounter,
+} from '../../constants/legalUi';
 
 // Konfiguracja języka polskiego dla kalendarza
 LocaleConfig.locales['pl'] = {
@@ -47,9 +59,16 @@ interface BookingModalProps {
   serviceOptionIds?: Array<string | null>;
   cartItems?: CartSummaryItem[];
   business: Business;
-  onConfirm: (date: string, time: string, staffId?: string) => void;
+  onConfirm: (
+    date: string,
+    time: string,
+    staffId?: string,
+    extra?: { notes?: string; healthConsent?: boolean },
+  ) => void;
   submitting?: boolean;
   cancellationNote?: string | null;
+  priceLabel?: string;
+  durationLabel?: string;
 }
 
 const BookingModal: React.FC<BookingModalProps> = ({
@@ -63,12 +82,17 @@ const BookingModal: React.FC<BookingModalProps> = ({
   onConfirm,
   submitting = false,
   cancellationNote,
+  priceLabel,
+  durationLabel,
 }) => {
   const { currency, language, t } = useLocale();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
   const [slotsError, setSlotsError] = useState<string | null>(null);
+  const [healthConsent, setHealthConsent] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [consentHint, setConsentHint] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const requestRef = useRef(0);
   const [selectedStaffId, setSelectedStaffId] = useState<string | undefined>();
@@ -86,6 +110,9 @@ const BookingModal: React.FC<BookingModalProps> = ({
         setSelectedTime(null);
         setAvailableSlots([]);
         setSelectedStaffId(undefined);
+        setHealthConsent(false);
+        setNotes('');
+        setConsentHint(null);
       });
     }
   }, [visible]);
@@ -121,9 +148,22 @@ const BookingModal: React.FC<BookingModalProps> = ({
     }
   }, [business.slug, fetchAvailability, selectedDate, selectedStaffId]);
 
+  const medical = isMedicalCategory(business.category);
+  const placeName = business.name || 'placówka';
+  const serviceName = localizedName(service, language);
+  const whenLabel = selectedDate && selectedTime ? `${selectedDate} ${selectedTime}` : 'wybrany termin';
+
   const handleConfirm = () => {
     if (submitting || !selectedDate || !selectedTime) return;
-    onConfirm(selectedDate, selectedTime, selectedStaffId);
+    if (medical && !healthConsent) {
+      setConsentHint(healthValidation(business.phone_number));
+      return;
+    }
+    if (notes.length > NOTES_MAX_LENGTH) return;
+    onConfirm(selectedDate, selectedTime, selectedStaffId, {
+      notes: notes.trim() || undefined,
+      healthConsent: medical ? true : undefined,
+    });
   };
 
   const handleClose = () => {
@@ -340,6 +380,60 @@ const BookingModal: React.FC<BookingModalProps> = ({
               </View>
             )}
             {cancellationNote ? <Text style={styles.policyNote}>{cancellationNote}</Text> : null}
+            <View style={styles.legalBox}>
+              <Text style={styles.legalText}>
+                {bookingDisclosure({
+                  salonName: placeName,
+                  price: priceLabel || 'cena z cennika salonu',
+                  duration: durationLabel || `${service.duration_minutes || 0} min`,
+                  hours: (business as { change_min_hours?: number }).change_min_hours ?? 24,
+                })}
+              </Text>
+              <Text
+                style={styles.legalLink}
+                onPress={() => Linking.openURL('https://sessly.pl/terms')}
+              >
+                Regulamin
+              </Text>
+            </View>
+            {medical ? (
+              <View style={styles.legalBox}>
+                <Text style={styles.legalTitle}>{HEALTH_INTRO_TITLE}</Text>
+                <Text style={styles.legalText}>{healthIntro(placeName)}</Text>
+                <Text
+                  style={styles.legalLink}
+                  onPress={() => Linking.openURL('https://sessly.pl/privacy#4a')}
+                >
+                  Więcej w Polityce prywatności (pkt 4a)
+                </Text>
+                <TouchableOpacity
+                  style={styles.consentRow}
+                  onPress={() => {
+                    setHealthConsent((value) => !value);
+                    setConsentHint(null);
+                  }}
+                >
+                  <View style={[styles.consentBox, healthConsent && styles.consentBoxOn]}>
+                    {healthConsent ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
+                  </View>
+                  <Text style={styles.legalText}>
+                    {healthCheckbox(placeName, serviceName, whenLabel)}
+                  </Text>
+                </TouchableOpacity>
+                <Text style={styles.sectionTitle}>Uwagi</Text>
+                <TextInput
+                  value={notes}
+                  onChangeText={(value) => setNotes(value.slice(0, NOTES_MAX_LENGTH))}
+                  placeholder={MEDICAL_NOTES_PLACEHOLDER}
+                  placeholderTextColor="#94A3B8"
+                  multiline
+                  maxLength={NOTES_MAX_LENGTH}
+                  style={styles.notesInput}
+                />
+                <Text style={styles.notesCount}>{notesCounter(notes.length)} — nie wpisuj informacji o zdrowiu.</Text>
+                {consentHint ? <Text style={styles.consentHint}>{consentHint}</Text> : null}
+              </View>
+            ) : null}
             <View style={{height: 40}} />
           </ScrollView>
 
@@ -576,6 +670,44 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontWeight: '600',
   },
+  legalBox: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 8,
+  },
+  legalTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  legalText: { flex: 1, fontSize: 13, lineHeight: 19, color: '#334155' },
+  legalLink: { color: '#7C3AED', fontWeight: '800', fontSize: 13, minHeight: 44 },
+  consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  consentBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+  },
+  consentBoxOn: { backgroundColor: '#7C3AED', borderColor: '#7C3AED' },
+  notesInput: {
+    minHeight: 88,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 12,
+    fontSize: 15,
+    color: '#0F172A',
+    backgroundColor: '#fff',
+    textAlignVertical: 'top',
+  },
+  notesCount: { fontSize: 12, color: '#64748B', fontWeight: '700' },
+  consentHint: { color: '#B91C1C', fontSize: 13, lineHeight: 18, fontWeight: '700' },
   footer: {
     flexDirection: 'row',
     padding: 16,

@@ -11,7 +11,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import Colors from '../../constants/Colors';
 import { addBusinessReview, getBusinessDetail, getBusinessReviews, updateBusinessReview } from '../../api/business';
-import { createAppointment } from '../../api/appointments'; 
+import { createAppointment } from '../../api/appointments';
+import { healthConsentFields } from '../../api/compliance';
+import { isMedicalCategory } from '../../constants/legalVersions';
+import { MEDICAL_REVIEW_HINT, reviewAuthor } from '../../constants/legalUi';
+import { ContentReportModal } from '../../components/legal/ContentReportModal'; 
 import { useAuth } from '../../contexts/AuthContext';
 import { useFavorites } from '../../contexts/FavoritesContext';
 import { useLocale } from '../../contexts/LocaleContext';
@@ -103,12 +107,23 @@ export default function BusinessDetailScreen() {
       ),
     [cart],
   );
+  const cartPriceLabel = useMemo(() => {
+    const amounts = cart.map((item) => (
+      item.option ? getServicePrice(item.option, currency) : getServicePrice(item.service, currency)
+    ));
+    if (!amounts.length || amounts.some((amount) => amount == null)) {
+      return 'cena z cennika salonu';
+    }
+    const total = amounts.reduce((sum, amount) => (sum || 0) + (amount || 0), 0);
+    return formatMoney(total, currency);
+  }, [cart, currency]);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const bookingLock = useRef(false);
   const [cartExpanded, setCartExpanded] = useState(false);
   const [optionPickerService, setOptionPickerService] = useState<Service | null>(null);
   const [loginPromptVisible, setLoginPromptVisible] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{ type: 'business' | 'review' | 'image'; id: string; label: string } | null>(null);
   const [serviceQuery, setServiceQuery] = useState('');
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
   // Preview shows customer UI for owners; real booking stays for customers/guests.
@@ -251,7 +266,12 @@ export default function BusinessDetailScreen() {
   };
 
   // ✅ PODPIĘTE PRAWDZIWE API REZERWACJI
-  const handleBookingConfirm = async (date: string, time: string, staffId?: string) => {
+  const handleBookingConfirm = async (
+    date: string,
+    time: string,
+    staffId?: string,
+    extra?: { notes?: string; healthConsent?: boolean },
+  ) => {
     if (!business || !selectedService || bookingLock.current) return;
     bookingLock.current = true;
     setBookingSubmitting(true);
@@ -262,12 +282,15 @@ export default function BusinessDetailScreen() {
 
     try {
       const businessSlug = business.slug || String(business.id);
+      const medical = isMedicalCategory(business.category);
       const created = await createAppointment(businessSlug, {
         service_ids: cart.map((item) => String(item.service.id)),
         service_option_ids: cartOptionIds,
         date,
         start_time: time,
         staff_id: staffId,
+        notes: extra?.notes,
+        ...(medical && extra?.healthConsent ? healthConsentFields() : {}),
       });
       const appointmentId = (created as { id?: string; data?: { id?: string } })?.id
         || (created as { data?: { id?: string } })?.data?.id;
@@ -691,6 +714,15 @@ export default function BusinessDetailScreen() {
                             </View>
                             </View>
 
+                            <TouchableOpacity
+                              onPress={() => setReportTarget({
+                                type: 'business',
+                                id: String(business.id),
+                                label: `Usługa: ${localizedName(service, language)} · ${business.name}`,
+                              })}
+                            >
+                              <Text style={{ color: '#64748B', fontWeight: '700', marginTop: 6 }}>Zgłoś</Text>
+                            </TouchableOpacity>
                             {showCustomerUi ? (
                               <View style={[styles.bookBtn, isDesktop && styles.bookBtnDesktop, inCart && styles.bookBtnActive]}>
                                 <Text style={[styles.bookBtnText, inCart && { color: '#fff' }]}>
@@ -714,7 +746,13 @@ export default function BusinessDetailScreen() {
         </View>
 
         <View style={[styles.reviewsSection, isDesktop && styles.webCard]}>
-          <Text style={styles.sectionTitle}>{t('business.reviewsCount', undefined, { count: reviews.length })}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={styles.sectionTitle}>{t('business.reviewsCount', undefined, { count: reviews.length })}</Text>
+            <TouchableOpacity onPress={() => setReportTarget({ type: 'business', id: String(business.id), label: business.name })}>
+              <Text style={{ color: '#7C3AED', fontWeight: '800' }}>Zgłoś</Text>
+            </TouchableOpacity>
+          </View>
+          {isMedicalCategory(business.category) ? <Text style={styles.indicativeNote}>{MEDICAL_REVIEW_HINT}</Text> : null}
           {(business.can_review && isLoggedIn) || editingReview ? (
             <View style={styles.reviewForm}>
               <Text style={styles.reviewFormTitle}>{editingReview ? t('business.editReview') : t('business.addReview')}</Text>
@@ -745,12 +783,21 @@ export default function BusinessDetailScreen() {
           {reviews.length ? reviews.map((review) => (
             <View key={review.id} style={styles.reviewItem}>
               <View style={styles.reviewHeader}>
-                <Text style={styles.reviewAuthor}>{review.customer_first_name || review.customer_username}</Text>
+                <Text style={styles.reviewAuthor}>
+                  {reviewAuthor({
+                    medical: isMedicalCategory(business.category),
+                    firstName: review.customer_first_name,
+                    username: review.customer_username,
+                  })}
+                </Text>
                 <StarRating rating={review.rating} size={15} />
               </View>
               {(review.localized_comment || review.comment) ? (
                 <Text style={styles.reviewText}>{review.localized_comment || review.comment}</Text>
               ) : null}
+              <TouchableOpacity onPress={() => setReportTarget({ type: 'review', id: String(review.id), label: `${business.name} · opinia` })}>
+                <Text style={{ color: '#64748B', fontWeight: '700', marginTop: 6 }}>Zgłoś</Text>
+              </TouchableOpacity>
               {review.is_own ? (
                 <TouchableOpacity
                   style={styles.editReviewBtn}
@@ -874,6 +921,8 @@ export default function BusinessDetailScreen() {
           })}
           business={business as any}
           submitting={bookingSubmitting}
+          priceLabel={cartPriceLabel}
+          durationLabel={`${cartMinutes} min`}
           cancellationNote={
             typeof (business as { change_min_hours?: number }).change_min_hours === 'number'
               ? `Zmiana i odwołanie możliwe do ${(business as { change_min_hours?: number }).change_min_hours} godz. przed wizytą.`
@@ -891,6 +940,15 @@ export default function BusinessDetailScreen() {
         confirmLabel={t('booking.loginCta')}
         onCancel={() => setLoginPromptVisible(false)}
         onConfirm={goToLogin}
+      />
+
+      <ContentReportModal
+        visible={Boolean(reportTarget)}
+        targetType={reportTarget?.type || 'business'}
+        targetId={reportTarget?.id || ''}
+        targetLabel={reportTarget?.label || business?.name || 'treść'}
+        defaultEmail={user?.email || ''}
+        onClose={() => setReportTarget(null)}
       />
 
       {optionPickerService ? (

@@ -41,6 +41,8 @@ export interface User {
   notify_email_reminders?: boolean;
   notify_push_reminders?: boolean;
   notify_promotions?: boolean;
+  notify_promotions_push?: boolean;
+  notify_promotions_email?: boolean;
 }
 
 export interface Business {
