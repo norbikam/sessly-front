@@ -29,7 +29,6 @@ export type RegisterPayloadInput = {
   promo_email_version?: string;
   consent_platform?: string;
   consent_app_version?: string;
-  discount_code?: string;
 };
 
 const OPTIONAL_STRINGS = [
@@ -80,8 +79,5 @@ export function buildRegisterPayload(data: RegisterPayloadInput): Record<string,
     if (typeof data[key] === 'boolean') payload[key] = data[key];
   }
   if (data.business) payload.business = data.business;
-  if (data.discount_code?.trim()) {
-    payload.discount_code = data.discount_code.trim().toUpperCase();
-  }
   return payload;
 }

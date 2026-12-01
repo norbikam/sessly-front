@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 
 import { WEB_BASE_URL } from '../constants/config';
 import apiClient from './client';
-import { isDiscountQuote, type DiscountQuote } from '../utils/discountQuote';
+import { discountApplyBody, discountCheckoutBody, discountValidateBody, isDiscountQuote, type DiscountQuote } from '../utils/discountQuote';
 
 export interface Payment {
   id: string;
@@ -126,10 +126,7 @@ function subscriptionReturnUrls() {
 }
 
 export async function validateDiscountCode(code: string, businessId?: string): Promise<DiscountQuote> {
-  const response = await apiClient.post('/payments/discount-codes/validate/', {
-    code,
-    ...(businessId ? { business_id: businessId } : {}),
-  });
+  const response = await apiClient.post('/payments/discount-codes/validate/', discountValidateBody(code, businessId));
   const data = response.data?.data || response.data;
   if (!isDiscountQuote(data)) {
     throw new Error('Serwer nie zwrócił ceny po rabacie.');
@@ -138,10 +135,7 @@ export async function validateDiscountCode(code: string, businessId?: string): P
 }
 
 export async function applyDiscountCode(code: string, businessId: string): Promise<DiscountQuote> {
-  const response = await apiClient.post('/payments/discount-codes/apply/', {
-    code,
-    business_id: businessId,
-  });
+  const response = await apiClient.post('/payments/discount-codes/apply/', discountApplyBody(code, businessId));
   const data = response.data?.data || response.data;
   if (!isDiscountQuote(data)) {
     throw new Error('Serwer nie potwierdził kodu rabatowego.');
@@ -153,9 +147,9 @@ export async function startLocationCheckout(businessId: string, code?: string): 
   checkout_url?: string;
   quote?: DiscountQuote | null;
 }> {
-  const response = await apiClient.post(`/payments/location-subscriptions/${businessId}/checkout/`, {
-    ...(code ? { code } : {}),
-    ...subscriptionReturnUrls(),
-  });
+  const response = await apiClient.post(
+    `/payments/location-subscriptions/${businessId}/checkout/`,
+    discountCheckoutBody(code, subscriptionReturnUrls()),
+  );
   return (response.data?.data || response.data) as { checkout_url?: string; quote?: DiscountQuote | null };
 }

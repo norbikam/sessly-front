@@ -26,7 +26,7 @@ test('customer registration payload keeps terms and separate promo consents', ()
   assert.equal(payload.accept_dpa, undefined);
 });
 
-test('salon registration payload keeps consents and an uppercased discount code', () => {
+test('salon registration payload keeps consents and never sends a discount code', () => {
   const payload = buildRegisterPayload({
     username: 'salon',
     email: 'salon@example.com',
@@ -42,7 +42,6 @@ test('salon registration payload keeps consents and an uppercased discount code'
     entrepreneur_declaration_version: 'entrepreneur_declaration_v1',
     is_professional_declared: true,
     professional_character_version: 'professional_character_v1',
-    discount_code: ' welcome ',
     consent_platform: 'web',
   });
   assert.equal(payload.accept_terms, true);
@@ -53,5 +52,5 @@ test('salon registration payload keeps consents and an uppercased discount code'
   assert.equal(payload.entrepreneur_declaration_version, 'entrepreneur_declaration_v1');
   assert.equal(payload.is_professional_declared, true);
   assert.equal(payload.professional_character_version, 'professional_character_v1');
-  assert.equal(payload.discount_code, 'WELCOME');
+  assert.equal('discount_code' in payload, false);
 });

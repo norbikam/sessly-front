@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   catalogPriceLabel,
+  discountApplyBody,
+  discountCheckoutBody,
   discountPresentation,
+  discountValidateBody,
   showsDiscountEntry,
   type DiscountQuote,
 } from './discountQuote';
@@ -43,6 +46,17 @@ test('forever discount does not invent a price after the promotion', () => {
   const view = discountPresentation({ ...quote, forever: true, months: null, after_discount: null });
   assert.equal(view.duration, 'Cena promocyjna zostaje.');
   assert.equal(view.after, null);
+});
+
+test('subscription validate and checkout send an uppercased code', () => {
+  assert.deepEqual(discountValidateBody(' welcome ', 'loc-1'), { code: 'WELCOME', business_id: 'loc-1' });
+  assert.deepEqual(discountApplyBody('welcome', 'loc-1'), { code: 'WELCOME', business_id: 'loc-1' });
+  const checkout = discountCheckoutBody('welcome', {
+    success_url: 'https://sessly.pl/business/subscription?checkout=success',
+    cancel_url: 'https://sessly.pl/business/subscription?checkout=cancel',
+  });
+  assert.equal(checkout.code, 'WELCOME');
+  assert.match(checkout.success_url, /checkout=success/);
 });
 
 test('complimentary locations hide the code and paywall entry', () => {

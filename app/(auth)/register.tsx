@@ -13,14 +13,10 @@ import { useLocale } from '../../contexts/LocaleContext';
 import Colors from '../../constants/Colors';
 import { notify } from '../../utils/notify';
 import { customerPromoConsents, salonRegistrationConsents } from '../../api/compliance';
-import { DiscountCodeField } from '../../components/billing/DiscountCodeField';
-import { openStoreOfferCode } from '../../utils/purchases';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ENTREPRENEUR_TEMPLATE, CLIENT_TERMS_LABEL, DPA_ACCEPT_LABEL, JDG_BODY, JDG_CHECK, JDG_TITLE, PROMO_EMAIL_LABEL, PROMO_HINT, PROMO_PUSH_LABEL, TERMS_ACCEPT_LABEL, fill } from '../../constants/legalUi';
 import { TERMS_VERSION } from '../../constants/legalVersions';
 import { ConsentLabel } from '../../components/legal/ConsentLabel';
-import { validateDiscountCode } from '../../api/payments';
-import { formatApiError } from '../../api/errors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getPasswordRuleStatus, getPasswordValidationError } from '../../utils/password';
 import { Seo } from '../../components/Seo';
@@ -63,7 +59,7 @@ function CheckRow({ checked, onPress, text }: { checked: boolean; onPress: () =>
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const { register, isLoggedIn } = useAuth();
+  const { register } = useAuth();
   const { t } = useLocale();
   const insets = useSafeAreaInsets();
   
@@ -95,8 +91,6 @@ export default function RegisterScreen() {
   const [professionalDeclared, setProfessionalDeclared] = useState(false);
   const [promoPush, setPromoPush] = useState(false);
   const [promoEmail, setPromoEmail] = useState(false);
-  const [discountCode, setDiscountCode] = useState('');
-  const [discountError, setDiscountError] = useState<string | null>(null);
 
   const passwordRules = useMemo(() => getPasswordRuleStatus(password), [password]);
   const passwordsMatch = passwordConfirm.length === 0 || password === passwordConfirm;
@@ -180,27 +174,6 @@ export default function RegisterScreen() {
       }
     }
 
-    if (role === 'business_owner' && Platform.OS === 'web' && discountCode.trim()) {
-      try {
-        await validateDiscountCode(discountCode.trim().toUpperCase());
-      } catch (error) {
-        const status = (error as { response?: { status?: number } })?.response?.status;
-        if (status !== 401) {
-          const message = formatApiError(error, 'Nie udało się sprawdzić kodu rabatowego.');
-          setDiscountError(message);
-          setFormError(message);
-          notify('Kod rabatowy', message);
-          return;
-        }
-      }
-    }
-
-    if (role === 'business_owner' && Platform.OS === 'web' && discountError) {
-      setFormError(discountError);
-      notify('Kod rabatowy', discountError);
-      return;
-    }
-
     if (role === 'business_owner') {
       if (!acceptedEntrepreneur || !acceptedTerms || !acceptedDpa) {
         const msg = 'Zaznacz oświadczenie przedsiębiorcy, regulamin z cennikiem i umowę powierzenia. Każde jest osobne i wymagane.';
@@ -234,9 +207,6 @@ export default function RegisterScreen() {
       payload.legal_postal_code = legalPostalCode.trim();
       payload.legal_country = 'Polska';
       Object.assign(payload, salonRegistrationConsents({ professional: professionalDeclared }));
-      if (Platform.OS === 'web' && discountCode.trim()) {
-        payload.discount_code = discountCode.trim().toUpperCase();
-      }
     } else {
       Object.assign(payload, customerPromoConsents({ push: promoPush, email: promoEmail }), {
         accept_terms: true,
@@ -457,24 +427,6 @@ export default function RegisterScreen() {
 
         {role === 'business_owner' ? (
           <>
-            {Platform.OS === 'web' ? (
-              <DiscountCodeField
-                authenticated={isLoggedIn}
-                onChange={(next, _quote, error) => {
-                  setDiscountCode(next);
-                  setDiscountError(error);
-                }}
-              />
-            ) : (
-              <TouchableOpacity
-                style={styles.storeCodeBtn}
-                onPress={() => {
-                  void openStoreOfferCode().then((result) => notify('Kod rabatowy', result.message));
-                }}
-              >
-                <Text style={styles.storeCodeText}>Masz kod rabatowy?</Text>
-              </TouchableOpacity>
-            )}
             <CheckRow checked={acceptedEntrepreneur} onPress={() => setAcceptedEntrepreneur((v) => !v)} text={fill(ENTREPRENEUR_TEMPLATE, { nazwa_firmy: organizationName.trim() || 'firma', nip: digitsOnly(nip) || '—' })} />
             <CheckRow checked={acceptedTerms} onPress={() => setAcceptedTerms((v) => !v)} text={TERMS_ACCEPT_LABEL} />
             <CheckRow checked={acceptedDpa} onPress={() => setAcceptedDpa((v) => !v)} text={DPA_ACCEPT_LABEL} />
@@ -587,8 +539,6 @@ const styles = StyleSheet.create({
   checkboxOn: { backgroundColor: Colors.light.accent, borderColor: Colors.light.accent },
   termsText: { flex: 1, fontSize: 13, color: '#64748B', lineHeight: 18 },
   termsLink: { color: Colors.light.accent, fontWeight: '800' },
-  storeCodeBtn: { minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: '#CBD5E1', alignItems: 'center', justifyContent: 'center', marginBottom: 12, backgroundColor: '#fff' },
-  storeCodeText: { color: '#5B21B6', fontWeight: '800', fontSize: 15 },
   submitBtn: { backgroundColor: Colors.light.accent, height: 56, borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginTop: 10, shadowColor: Colors.light.accent, shadowOffset: {width:0, height:4}, shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 },
   submitBtnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
   

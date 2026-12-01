@@ -76,6 +76,27 @@ export function discountPresentation(quote: DiscountQuote): {
   };
 }
 
+export function normalizeDiscountCode(code: string): string {
+  return code.trim().toUpperCase();
+}
+
+export function discountValidateBody(code: string, businessId?: string): { code: string; business_id?: string } {
+  const normalized = normalizeDiscountCode(code);
+  return businessId ? { code: normalized, business_id: businessId } : { code: normalized };
+}
+
+export function discountApplyBody(code: string, businessId: string): { code: string; business_id: string } {
+  return { code: normalizeDiscountCode(code), business_id: businessId };
+}
+
+export function discountCheckoutBody(
+  code: string | undefined,
+  urls: { success_url: string; cancel_url: string },
+): { code?: string; success_url: string; cancel_url: string } {
+  const normalized = code ? normalizeDiscountCode(code) : '';
+  return normalized ? { code: normalized, ...urls } : { ...urls };
+}
+
 export function isDiscountQuote(value: unknown): value is DiscountQuote {
   if (!value || typeof value !== 'object') return false;
   const quote = value as DiscountQuote;

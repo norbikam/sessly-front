@@ -403,7 +403,6 @@ export default function BusinessSubscriptionScreen() {
                 {offerCode && Platform.OS === 'web' && !saved ? (
                   <DiscountCodeField
                     businessId={sub.business_id}
-                    authenticated
                     onChange={(code, quote, error) => {
                       setDrafts((current) => ({ ...current, [sub.business_id]: { code, quote, error } }));
                     }}
@@ -457,7 +456,7 @@ export default function BusinessSubscriptionScreen() {
                         disabled={busy}
                         onPress={() => void onApply(sub)}
                       >
-                        <Text style={styles.buyBtnText}>Zastosuj kod na okres próbny</Text>
+                        <Text style={styles.buyBtnText}>Zapisz rabat na okres próbny</Text>
                       </TouchableOpacity>
                     ) : null}
                     {sub.status === 'trialing' && !payNow[sub.business_id] ? (
