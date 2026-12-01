@@ -2,6 +2,7 @@
   "buildCommand": "npx expo export --platform web && node scripts/prepare-web-dist.mjs",
   "outputDirectory": "dist",
   "framework": null,
+  "cleanUrls": true,
   "redirects": [
     {
       "source": "/delete-account",
@@ -11,7 +12,7 @@
   ],
   "rewrites": [
     {
-      "source": "/business/:slug",
+      "source": "/business/:slug((?!subscription$|locations$|add-location$|schedule$|staff$|staff-hours$|staff-stats$|staff-home$|gallery$|manage-services$|service-form$|opening-hours$|edit-profile$|onboarding$|categories$|medical-credentials$).+)",
       "destination": "/business/profile.html"
     },
     {

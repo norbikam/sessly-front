@@ -36,6 +36,15 @@ export default function PrivacyConsentsScreen() {
   const active = rows.filter((row) => row.active === true && !row.withdrawn_at);
   const last = active.map((row) => row.granted_at).filter(Boolean).sort().at(-1);
 
+  const formatWhen = (value?: string | null) => {
+    if (!value) return '—';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat('pl-PL', {
+      day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw',
+    }).format(date);
+  };
+
   const withdraw = async (cancelUpcoming: boolean) => {
     try {
       const result = await withdrawHealthConsent(cancelUpcoming);
@@ -46,22 +55,13 @@ export default function PrivacyConsentsScreen() {
       let extra = '';
       if (blocked.length) {
         const phone = visitPhone(blocked[0] || {});
-        extra = `\n\nWizyty ${blocked.map((item: MustCancelVisit) => `${item.business_name || 'placówka'} ${item.start || ''}`.trim()).join(', ')} odwołaj bezpośrednio w placówce${phone ? `: ${phone}` : ''}.`;
+        extra = `\n\nWizyty ${blocked.map((item: MustCancelVisit) => `${item.business_name || 'placówka'}, ${formatWhen(item.start)}`).join('; ')} odwołaj bezpośrednio w placówce${phone ? `: ${phone}` : ''}.`;
       }
       notify('Zgoda wycofana', `Zgoda została wycofana ${when}. Wysłaliśmy potwierdzenie na ${user?.email || 'Twój e-mail'}.${extra}`);
       await load();
     } catch (err) {
       notify('Błąd', formatApiError(err, 'Nie udało się wycofać zgody.'));
     }
-  };
-
-  const formatWhen = (value?: string | null) => {
-    if (!value) return '—';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return new Intl.DateTimeFormat('pl-PL', {
-      day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw',
-    }).format(date);
   };
 
   return (

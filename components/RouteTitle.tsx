@@ -3,6 +3,7 @@ import { Seo } from './Seo';
 
 const EXACT: Record<string, string> = {
   '/': 'Salony',
+  '/(tabs)': 'Salony',
   '/login': 'Zaloguj się',
   '/register': 'Załóż konto',
   '/forgot-password': 'Odzyskaj hasło',

@@ -297,6 +297,7 @@ function injectVerification(html) {
 }
 
 const ROUTE_TITLES = {
+  '(tabs)': 'Salony',
   login: 'Zaloguj się',
   register: 'Załóż konto',
   'forgot-password': 'Odzyskaj hasło',
@@ -398,7 +399,7 @@ function ensureAppShellMeta(html) {
     var path = location.pathname.replace(/\\/+$/, '') || '/';
     var key = path.replace(/^\\//, '');
     var name = exact[key] || (key.indexOf('business/') === 0 ? 'Salon' : key.indexOf('appointment/') === 0 ? 'Wizyta' : key.indexOf('category/') === 0 ? 'Kategoria' : key ? 'Sessly' : 'Salony');
-    document.title = name.indexOf('Sessly') >= 0 ? name : name + ' | Sessly';
+    document.title = /\\|\\s*Sessly\\s*$/.test(name) ? name : name + ' | Sessly';
   })();
   </script>\n</head>`);
   }
