@@ -1,6 +1,8 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useWindowDimensions } from 'react-native';
 import Colors from '../../constants/Colors';
+import { Breakpoints } from '../../constants/designTokens';
 import { useColorScheme } from '../../hooks/useColorScheme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
@@ -9,6 +11,8 @@ export default function TabsLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const palette = Colors[scheme];
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const desktopNav = width >= Breakpoints.desktop;
   const { user } = useAuth();
   const { t } = useLocale();
   const isTeamAccount = user?.role === 'business_owner' || user?.role === 'staff';
@@ -39,6 +43,22 @@ export default function TabsLayout() {
           paddingTop: 6,
           paddingBottom: Math.max(insets.bottom, 8),
           height: 72 + Math.max(insets.bottom, 8),
+          ...(desktopNav
+            ? {
+                maxWidth: 720,
+                width: '100%',
+                alignSelf: 'center' as const,
+                marginBottom: 16,
+                borderRadius: 18,
+                borderWidth: 1,
+                // Undo the navigator's left/right 0 so the bar can sit in a
+                // centered dock instead of stretching across a wide window.
+                left: 'auto' as const,
+                right: 'auto' as const,
+                start: 'auto' as const,
+                end: 'auto' as const,
+              }
+            : null),
         },
       }}
     >

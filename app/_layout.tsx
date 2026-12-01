@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { Platform, Pressable, Text, View, StyleSheet } from 'react-native';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { EmailVerificationBanner } from '../components/EmailVerificationBanner';
@@ -23,9 +23,52 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
+const WEB_FOCUS_CSS = `
+@media (hover: hover) and (pointer: fine) {
+  a[href], button, [role="button"], [role="tab"], [role="link"] { cursor: pointer; }
+  [role="tab"]:hover { background-color: rgba(139, 92, 246, 0.1); }
+  a[href]:hover, button:hover, [role="button"]:hover { filter: brightness(0.97); }
+}
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid #7C3AED;
+  outline-offset: 2px;
+}
+@media (min-width: 1024px) {
+  div:has(> [role="tablist"]) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    height: auto !important;
+    padding: 0 0 16px !important;
+  }
+  [role="tablist"] {
+    width: min(720px, calc(100% - 48px));
+    max-width: 720px;
+    margin-inline: auto;
+    flex: none;
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(76, 29, 149, 0.08);
+    overflow: hidden;
+  }
+}
+`;
+
 export default function RootLayout() {
   useEffect(() => {
     SplashScreen.hideAsync();
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const id = 'sessly-web-interaction';
+    if (document.getElementById(id)) return;
+    const style = document.createElement('style');
+    style.id = id;
+    style.textContent = WEB_FOCUS_CSS;
+    document.head.appendChild(style);
   }, []);
 
   return (

@@ -60,7 +60,9 @@ export default function BusinessDetailScreen() {
   const id = params.id;
   const isPreview = params.preview === '1' || params.preview === 'true';
   const router = useRouter();
-  const { isDesktopUp: isDesktop } = useResponsive();
+  const { isDesktopUp: isDesktop, width } = useResponsive();
+  const shellMax = width >= 1440 ? 1280 : width >= 1280 ? 1200 : 1100;
+  const serviceBasis = width >= 1280 ? 320 : 420;
   const insets = useSafeAreaInsets();
   const { isLoggedIn, user } = useAuth();
   const { currency, language, t } = useLocale();
@@ -397,7 +399,7 @@ export default function BusinessDetailScreen() {
         contentContainerStyle={[styles.scrollContent, isDesktop && styles.scrollDesktop]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={isDesktop ? styles.desktopShell : undefined}>
+        <View style={isDesktop ? [styles.desktopShell, { maxWidth: shellMax }] : undefined}>
         {/* Baner — osobno od logo */}
         <View style={[styles.coverImage, isDesktop && styles.coverImageDesktop, { backgroundColor: business.brand_color || '#B8A3E0' }]}>
           {coverUri ? (
@@ -598,6 +600,7 @@ export default function BusinessDetailScreen() {
                             style={[
                               styles.serviceItem,
                               isDesktop && styles.serviceItemDesktop,
+                              isDesktop && { flexBasis: serviceBasis },
                               inCart && styles.serviceItemActive,
                             ]}
                             onPress={() => handleBook(service)}
@@ -996,7 +999,10 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   serviceItemDesktop: {
-    width: '48.5%',
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 260,
+    maxWidth: '100%',
     flexDirection: 'column',
     alignItems: 'stretch',
     backgroundColor: '#fff',

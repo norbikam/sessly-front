@@ -164,9 +164,10 @@ export const PlatformStyles = {
 // Breakpoints for responsive design
 export const Breakpoints = {
   mobile: 0,
-  tablet: 640,
+  tablet: 768,
   desktop: 1024,
   wide: 1280,
+  xl: 1440,
 };
 
 // Utility functions

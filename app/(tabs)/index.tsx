@@ -346,8 +346,9 @@ export default function HomeScreen() {
   const router = useRouter();
   const { user, isLoggedIn } = useAuth();
   const { language, t } = useLocale();
-  const { width, isTabletUp } = useResponsive();
-  const columns = width >= 1100 ? 3 : isTabletUp ? 2 : 1;
+  const { width } = useResponsive();
+  const columns = width >= 1280 ? 3 : width >= 768 ? 2 : 1;
+  const contentMax = width >= 1440 ? 1280 : width >= 1280 ? 1200 : 1120;
   // ✅ POBIERAMY favoriteIds, aby FlatList wiedział, kiedy ma się odświeżyć
   const { favoriteIds, isFavorite, toggleFavorite } = useFavorites();
   
@@ -573,7 +574,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <View style={[styles.container, columns > 1 && styles.containerDesktop]}>
+    <View style={[styles.container, columns > 1 && styles.containerDesktop, columns > 1 && { maxWidth: contentMax }]}>
       {loading && !refreshing ? (
         <View>
           {listHeader}
