@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Spacing } from '../../constants/designTokens';
 import { validateDiscountCode } from '../../api/payments';
 import { formatApiError } from '../../api/errors';
 import { type BillingPlanId } from '../../utils/billingPlans';
@@ -92,21 +93,33 @@ export function DiscountCodeField({ businessId, placeName, plan, onChange }: Pro
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8, marginBottom: 12 },
-  label: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  wrap: { marginTop: Spacing.lg, gap: Spacing.sm, width: '100%', minWidth: 0, alignSelf: 'stretch' },
+  label: { fontSize: 15, fontWeight: '800', color: '#0F172A', lineHeight: 22 },
+  row: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'center', width: '100%', minWidth: 0 },
   input: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
     minHeight: 48,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#CBD5E1',
     backgroundColor: '#fff',
-    paddingHorizontal: 14,
+    paddingHorizontal: Spacing.md,
     fontSize: 16,
     color: '#0F172A',
   },
-  button: { minHeight: 48, paddingHorizontal: 16, borderRadius: 12, backgroundColor: '#6D28D9', alignItems: 'center', justifyContent: 'center' },
+  button: {
+    flexGrow: 0,
+    flexShrink: 0,
+    minHeight: 48,
+    paddingHorizontal: Spacing.md,
+    borderRadius: 12,
+    backgroundColor: '#6D28D9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   buttonText: { color: '#fff', fontWeight: '800' },
   error: { color: '#B91C1C', fontSize: 14, fontWeight: '700', lineHeight: 20 },
   quote: { backgroundColor: '#F5F3FF', borderRadius: 12, padding: 12, gap: 4 },

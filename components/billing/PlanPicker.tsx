@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Spacing } from '../../constants/designTokens';
 import { planCopy, type BillingPlanId, type CatalogPlan } from '../../utils/billingPlans';
 
 type Props = {
@@ -38,16 +39,17 @@ export function PlanPicker({ plans, value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8, marginTop: 12 },
-  label: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  wrap: { marginTop: Spacing.lg, width: '100%', minWidth: 0 },
+  label: { fontSize: 15, fontWeight: '800', color: '#0F172A', lineHeight: 22, marginBottom: Spacing.sm },
   option: {
     flexDirection: 'row',
-    gap: 12,
+    gap: Spacing.md,
     alignItems: 'flex-start',
     borderWidth: 1,
     borderColor: '#E2E8F0',
     borderRadius: 14,
-    padding: 12,
+    padding: Spacing.md,
+    marginTop: Spacing.md,
     backgroundColor: '#fff',
     minHeight: 44,
   },
@@ -61,8 +63,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   radioOn: { borderColor: '#7C3AED', backgroundColor: '#7C3AED' },
-  copy: { flex: 1, gap: 2 },
-  title: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  copy: { flex: 1, minWidth: 0, gap: Spacing.xs },
+  title: { fontSize: 16, fontWeight: '800', color: '#0F172A', lineHeight: 22 },
   line: { fontSize: 14, color: '#334155', lineHeight: 20 },
-  save: { fontSize: 14, color: '#6D28D9', fontWeight: '700', lineHeight: 20, marginTop: 2 },
+  save: { fontSize: 14, color: '#6D28D9', fontWeight: '700', lineHeight: 20, marginTop: Spacing.xs },
 });
