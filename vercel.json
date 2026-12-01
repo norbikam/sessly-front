@@ -13,15 +13,15 @@
   "rewrites": [
     {
       "source": "/business/:slug",
-      "destination": "/business/profile.html"
+      "destination": "/business/profile"
     },
     {
       "source": "/category/:slug",
-      "destination": "/category/profile.html"
+      "destination": "/category/profile"
     },
     {
       "source": "/((?!_expo/static|brand/|marketplace/|fonts/|fonts\\.css|robots\\.txt|sitemap\\.xml|favicon\\.ico).*)",
-      "destination": "/app-shell.html"
+      "destination": "/app-shell"
     }
   ]
 }

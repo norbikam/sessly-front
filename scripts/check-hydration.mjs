@@ -73,8 +73,12 @@ function rewriteFile(pathname) {
   for (const rule of vercel.rewrites || []) {
     if (!sourceRegex(rule.source).test(pathname)) continue;
     const destination = rule.destination.replace(/^\//, '');
-    const file = path.join(dist, destination);
-    if (isFile(file)) return file;
+    const exact = path.join(dist, destination);
+    if (isFile(exact)) return exact;
+    if (vercel.cleanUrls) {
+      const html = path.join(dist, `${destination}.html`);
+      if (isFile(html)) return html;
+    }
   }
   return null;
 }
