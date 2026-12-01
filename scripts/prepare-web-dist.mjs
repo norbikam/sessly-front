@@ -106,17 +106,15 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
   <meta name="twitter:image" content="${escapeHtml(OG_IMAGE)}" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Manrope:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marketplace/fonts.css" />
   <style>
-    body { margin:0; font-family: Manrope, sans-serif; background:#f7f2ff; color:#1a1030; }
+    body { margin:0; font-family: Manrope, "Segoe UI", system-ui, sans-serif; background:#f7f2ff; color:#1a1030; }
     .wrap { width:min(820px, calc(100% - 2rem)); margin:0 auto; padding:2rem 0 4rem; }
     a { color:#6d28d9; }
-    .back { display:inline-block; margin-bottom:1.5rem; font-weight:700; text-decoration:none; }
-    h1 { font-family: Fraunces, Georgia, serif; font-size:clamp(1.8rem,4vw,2.4rem); margin:0 0 1rem; }
-    h2 { font-family: Fraunces, Georgia, serif; margin:2rem 0 0.75rem; font-size:1.35rem; }
-    p, pre { line-height:1.65; color:#4b4260; font-weight:500; }
+    .back { display:inline-block; margin-bottom:1.5rem; font-weight:700; text-decoration:none; min-height:44px; }
+    h1 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; font-size:clamp(1.8rem,4vw,2.4rem); font-weight:800; margin:0 0 1rem; }
+    h2 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; margin:2rem 0 0.75rem; font-size:1.35rem; font-weight:800; }
+    p, pre { line-height:1.65; color:#3f3a4c; font-weight:500; }
     .meta { color:#6d28d9; font-weight:700; }
     pre { white-space:pre-wrap; background:#fff; padding:1rem; border-radius:12px; border:1px solid rgba(76,29,149,.12); }
     footer { margin-top:3rem; padding-top:1.25rem; border-top:1px solid rgba(76,29,149,.12); color:#5b5270; font-size:.92rem; }
@@ -164,6 +162,8 @@ mustExist(path.join(landingDir, 'index.html'), 'landing index.html');
 mustExist(path.join(landingDir, 'dla-firm.html'), 'dla-firm page');
 mustExist(path.join(landingDir, 'home.css'), 'marketplace css');
 mustExist(path.join(landingDir, 'home.js'), 'marketplace script');
+mustExist(path.join(landingDir, 'menu.js'), 'menu script');
+mustExist(path.join(landingDir, 'fonts.css'), 'self-hosted fonts');
 mustExist(path.join(legalDir, 'PRIVACY.pl.md'), 'privacy markdown');
 mustExist(path.join(legalDir, 'TERMS.pl.md'), 'terms markdown');
 mustExist(path.join(landingDir, 'usun-konto.html'), 'account deletion page');

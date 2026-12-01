@@ -90,34 +90,26 @@ async function fetchPaged(url) {
   return items;
 }
 
-function trialLabel(days) {
-  const count = Number(days);
-  if (!Number.isFinite(count) || count <= 0) return '3 miesiące';
-  if (count % 30 === 0) {
-    const months = count / 30;
-    if (months === 1) return '1 miesiąc';
-    if (months >= 2 && months <= 4) return `${months} miesiące`;
-    return `${months} miesięcy`;
-  }
-  return `${count} dni`;
-}
+const NET_FALLBACK = 125;
 
-function formatMoney(amount, currency) {
-  const num = Number(amount);
-  const pretty = Number.isFinite(num)
-    ? num.toLocaleString('pl-PL', {
-      minimumFractionDigits: Number.isInteger(num) ? 0 : 2,
-      maximumFractionDigits: 2,
-    })
-    : String(amount || '99');
-  return (currency || 'PLN') === 'PLN' ? `${pretty} zł` : `${pretty} ${currency}`;
+function formatPl(amount) {
+  const rounded = Math.round(Number(amount) * 100) / 100;
+  const digits = Number.isInteger(rounded) ? 0 : 2;
+  return rounded.toLocaleString('pl-PL', { minimumFractionDigits: digits, maximumFractionDigits: 2 });
 }
 
 function formatPlan(plan) {
-  const price = formatMoney(plan?.monthly_price_amount ?? '99', plan?.currency || 'PLN');
-  const trial = trialLabel(plan?.trial_days ?? 90);
-  const note = String(plan?.billing_note || '').trim();
-  return { price, trial, note };
+  const raw = Number(plan?.monthly_price_amount);
+  // Catalog still answers 99 while LOCATION_SUBSCRIPTION_MONTHLY_PRICE moves to 125.
+  const net = Number.isFinite(raw) && raw > 0 && raw !== 99 ? raw : NET_FALLBACK;
+  const gross = Math.round(Math.round(net * 100) * 123 / 100) / 100;
+  const days = Number(plan?.trial_days);
+  const trialDays = Number.isFinite(days) && days > 0 ? Math.round(days) : 90;
+  return {
+    net: formatPl(net),
+    gross: formatPl(gross),
+    trial: `${trialDays} dni za darmo`,
+  };
 }
 
 function toCard(business) {
@@ -151,7 +143,7 @@ function initial(name) {
 function media(business, eager) {
   const src = business.cover || business.logo;
   const img = src
-    ? `<img src="${escapeHtml(src)}" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onerror="this.remove()">`
+    ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(business.name)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onerror="this.remove()">`
     : '';
   return `<span class="ph" aria-hidden="true">${escapeHtml(initial(business.name))}</span>${img}`;
 }
@@ -240,10 +232,13 @@ function categoriesHtml(categories) {
   return categories.map((category) => {
     const slug = safeSlug(category.value);
     if (!slug) return '';
-    const badge = category.count > 0 ? `<span class="cat-count">${category.count}</span>` : '';
+    const meta = category.count > 0
+      ? `<span class="cat-meta">${escapeHtml(polishCount(category.count, 'salon', 'salony', 'salonów'))}</span>`
+      : '';
     return `<a class="cat" href="/category/${escapeHtml(slug)}" data-category="${escapeHtml(slug)}">
-      <span class="cat-icon">${icon(slug)}${badge}</span>
+      <span class="cat-icon">${icon(slug)}</span>
       <span class="cat-label">${escapeHtml(category.label)}</span>
+      ${meta}
     </a>`;
   }).join('');
 }
@@ -251,25 +246,20 @@ function categoriesHtml(categories) {
 function mapHtml(list) {
   const points = list.filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng));
   if (!points.length) {
-    return `<div class="map-fallback"><p>Mapa pokaże salony, gdy wizytówki będą miały współrzędne.</p><a class="btn btn-ghost" href="/map">Przejdź do mapy</a></div>`;
+    return `<div class="map-fallback"><p>Żaden salon nie ma jeszcze punktu na mapie.</p><a class="btn" href="/map">Otwórz mapę</a></div>`;
   }
-  let src;
-  if (points.length === 1) {
-    const { lat, lng } = points[0];
-    const bbox = [lng - 0.05, lat - 0.03, lng + 0.05, lat + 0.03].join('%2C');
-    src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}`;
-  } else {
-    const lats = points.map((item) => item.lat);
-    const lngs = points.map((item) => item.lng);
-    const bbox = [
-      Math.min(...lngs) - 0.04,
-      Math.min(...lats) - 0.03,
-      Math.max(...lngs) + 0.04,
-      Math.max(...lats) + 0.03,
-    ].join('%2C');
-    src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik`;
-  }
-  return `<div class="map-card"><iframe class="map-frame" title="Mapa salonów na OpenStreetMap" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="${src}"></iframe></div>`;
+  const names = points.map((item) => `<li>${escapeHtml(item.name)}${item.city ? ` · ${escapeHtml(item.city)}` : ''}</li>`).join('');
+  return `<div class="map-card">
+    <div class="map-stage">
+      <div id="home-map" class="map-frame" role="region" aria-label="Mapa salonów"></div>
+      <div class="map-pending">
+        <span class="map-pin" aria-hidden="true"></span>
+        <ul class="map-names">${names}</ul>
+        <a class="btn" href="/map">Otwórz mapę</a>
+      </div>
+    </div>
+    <p class="map-credit">Dane mapy © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
+  </div>`;
 }
 
 function itemListJson(list) {
@@ -361,7 +351,7 @@ export async function publishMarketplace(dist, landingDir) {
   const count = cards.length
     ? polishCount(cards.length, 'salon', 'salony', 'salonów')
     : 'Katalog w przygotowaniu';
-  const biz = `Grafik, rezerwacje online i przypomnienia dla klientów. ${plan.trial} bez opłat, potem ${plan.price} miesięcznie za każdą lokalizację.`;
+  const biz = `Grafik, rezerwacje online i przypomnienia dla klientów. ${plan.trial}, potem ${plan.net} zł netto / mc za lokalizację (${plan.gross} zł brutto).`;
   const cities = [...new Set(cards.map((item) => item.city).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'pl'))
     .map((city) => `<option value="${escapeHtml(city)}"></option>`)
@@ -388,19 +378,32 @@ export async function publishMarketplace(dist, landingDir) {
   }
   fs.writeFileSync(path.join(dist, 'index.html'), html);
 
-  const note = '<p class="note">Po okresie próbnym opłata jest w App Store lub Google Play. Na sessly.pl widać status subskrypcji — zakup jest w aplikacji mobilnej.</p>';
   let firms = firmTemplate
-    .replaceAll('@@PRICE@@', escapeHtml(plan.price))
-    .replaceAll('@@TRIAL@@', escapeHtml(plan.trial))
-    .replaceAll('@@NOTE_BLOCK@@', note);
+    .replaceAll('@@NET@@', escapeHtml(plan.net))
+    .replaceAll('@@GROSS@@', escapeHtml(plan.gross))
+    .replaceAll('@@TRIAL@@', escapeHtml(plan.trial));
   if (firms.includes('@@')) throw new Error('Dla firm template still has unresolved tokens.');
+  if (/fonts\.googleapis\.com|99 zł|3 miesiące/.test(`${html}\n${firms}`)) {
+    throw new Error('Homepage still references Google fonts, 99 zł, or 3 miesiące.');
+  }
   writePage(dist, 'dla-firm', firms);
 
   const assets = path.join(dist, 'marketplace');
   fs.mkdirSync(assets, { recursive: true });
   fs.copyFileSync(path.join(landingDir, 'home.css'), path.join(assets, 'home.css'));
   fs.copyFileSync(path.join(landingDir, 'home.js'), path.join(assets, 'home.js'));
+  fs.copyFileSync(path.join(landingDir, 'menu.js'), path.join(assets, 'menu.js'));
+  fs.copyFileSync(path.join(landingDir, 'fonts.css'), path.join(assets, 'fonts.css'));
+  fs.cpSync(path.join(landingDir, 'fonts'), path.join(assets, 'fonts'), { recursive: true });
+  const leafletSrc = path.join(landingDir, '..', 'node_modules', 'leaflet', 'dist');
+  if (!fs.existsSync(path.join(leafletSrc, 'leaflet.js'))) {
+    throw new Error('Leaflet is not installed. Run npm install before the web export.');
+  }
+  fs.cpSync(leafletSrc, path.join(assets, 'leaflet'), {
+    recursive: true,
+    filter: (source) => !source.endsWith('.map'),
+  });
 
-  console.log(`Marketplace: ${cards.length} salon(s), /dla-firm (${plan.price}, ${plan.trial}).`);
+  console.log(`Marketplace: ${cards.length} salon(s), /dla-firm (${plan.net} zł netto, ${plan.trial}).`);
   return { salonCount: cards.length, paths: catalog.paths };
 }

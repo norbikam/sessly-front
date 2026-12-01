@@ -151,9 +151,14 @@ export default function BusinessSubscriptionScreen() {
     );
   }
 
-  const price = catalog
-    ? `${catalog.monthly_price_amount} ${catalog.currency} / mc`
-    : '99 PLN / mc';
+  const netAmount = Number(catalog?.monthly_price_amount);
+  const net = Number.isFinite(netAmount) && netAmount > 0 && netAmount !== 99 ? netAmount : 125;
+  const gross = Math.round(Math.round(net * 100) * 123 / 100) / 100;
+  const formatPln = (amount: number) => amount.toLocaleString('pl-PL', {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  const price = `${formatPln(net)} zł netto / mc (${formatPln(gross)} zł brutto)`;
   const trialDays = catalog?.trial_days ?? 90;
 
   return (
@@ -173,7 +178,7 @@ export default function BusinessSubscriptionScreen() {
           <Text style={styles.currentPlan}>{price}</Text>
           <Text style={styles.currentStatus}>za każde miejsce (lokalizację)</Text>
           <Text style={styles.note}>
-            Start: {trialDays} dni (3 miesiące) bez opłat. Potem płatność przez App
+            Start: {trialDays} dni za darmo. Potem płatność przez App
             Store / Google Play. Na webie status tylko podgląd — zakup w aplikacji
             mobilnej.
           </Text>

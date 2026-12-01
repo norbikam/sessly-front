@@ -21,9 +21,8 @@
   <meta name="twitter:image" content="https://sessly.pl/brand/sessly-mark.png" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marketplace/fonts.css" />
+  <link rel="stylesheet" href="/marketplace/leaflet/leaflet.css" />
   <link rel="stylesheet" href="/marketplace/home.css" />
   <script type="application/ld+json">
     {
@@ -54,16 +53,22 @@
         <span>Sessly</span>
       </a>
       <nav class="top-actions" aria-label="Główne">
-        <a class="icon-link nav-link" href="/map">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6-5.1 6-10a6 6 0 1 0-12 0c0 4.9 6 10 6 10Z"/><circle cx="12" cy="11" r="1.8"/></svg>
-          <span class="label">Mapa</span>
-        </a>
-        <a class="nav-link" href="/dla-firm">Dla firm</a>
+        <a class="nav-link wide-only" href="/map">Mapa</a>
+        <a class="nav-link wide-only" href="/dla-firm">Dla firm</a>
         <span id="account-slot" class="account-slot">
-          <a class="nav-link" href="/login"><span class="label-long">Zaloguj się</span><span class="label-short">Zaloguj</span></a>
-          <a class="btn-solid" href="/register"><span class="label-long">Załóż konto</span><span class="label-short">Konto</span></a>
+          <a class="nav-link" href="/login">Zaloguj się</a>
         </span>
+        <a class="btn-solid wide-only" data-guest href="/register">Załóż konto</a>
+        <button type="button" class="menu-btn" data-menu aria-expanded="false" aria-controls="site-menu" aria-label="Otwórz menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
       </nav>
+    </div>
+    <div id="site-menu" class="site-menu" hidden>
+      <a href="/map">Mapa</a>
+      <a href="/dla-firm">Dla firm</a>
+      <a href="/register" data-guest>Załóż konto</a>
+      <a href="/appointments" data-user hidden>Wizyty</a>
     </div>
   </header>
 
@@ -79,14 +84,17 @@
             <span>Usługa lub salon</span>
             <input id="q" name="usluga" type="search" enterkeyhint="search" autocomplete="off" placeholder="np. depilacja, laser, fryzjer" />
           </label>
-          <label class="field field-city">
+          <label class="field">
             <span>Miasto</span>
             <input id="city" name="miasto" type="search" enterkeyhint="search" autocomplete="off" list="cities" placeholder="np. Słupsk" />
-            <button type="button" class="near" id="near" aria-label="Użyj mojej lokalizacji">
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2"/></svg>
-            </button>
           </label>
-          <button class="go" type="submit">Szukaj</button>
+          <div class="search-actions">
+            <button type="button" class="near" id="near" aria-label="Szukaj salonów w pobliżu">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.2"/></svg>
+              <span>W pobliżu</span>
+            </button>
+            <button class="go" type="submit">Szukaj</button>
+          </div>
         </form>
         <datalist id="cities">@@CITIES@@</datalist>
         <p id="search-note" class="note" role="status"></p>
@@ -150,6 +158,8 @@
     </div>
   </footer>
   <script type="application/json" id="sessly-catalog">@@CATALOG@@</script>
+  <script src="/marketplace/leaflet/leaflet.js"></script>
+  <script src="/marketplace/menu.js"></script>
   <script src="/marketplace/home.js"></script>
 </body>
 </html>

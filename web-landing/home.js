@@ -74,7 +74,7 @@
   function media(business, eager) {
     const src = safeImage(business.cover || business.logo);
     const img = src
-      ? `<img src="${escapeHtml(src)}" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onerror="this.remove()">`
+      ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(business.name)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onerror="this.remove()">`
       : '';
     return `<span class="ph" aria-hidden="true">${escapeHtml(initial(business.name))}</span>${img}`;
   }
@@ -265,35 +265,80 @@
     });
   }
 
-  function mapSrc(list) {
-    const points = list.filter((item) => item.lat != null && item.lng != null);
-    if (!points.length) return '';
-    if (points.length === 1) {
-      const { lat, lng } = points[0];
-      const bbox = [lng - 0.05, lat - 0.03, lng + 0.05, lat + 0.03].join('%2C');
-      return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}`;
+  let mapInstance = null;
+
+  function mapPoints(list) {
+    return list.filter((item) => Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng)));
+  }
+
+  function staticMap(points) {
+    if (!points.length) {
+      return `<div class="map-fallback"><p>Żaden salon nie ma jeszcze punktu na mapie.</p><a class="btn" href="/map">Otwórz mapę</a></div>`;
     }
-    const lats = points.map((item) => item.lat);
-    const lngs = points.map((item) => item.lng);
-    const bbox = [
-      Math.min(...lngs) - 0.04,
-      Math.min(...lats) - 0.03,
-      Math.max(...lngs) + 0.04,
-      Math.max(...lats) + 0.03,
-    ].join('%2C');
-    return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik`;
+    const names = points.map((item) => `<li>${escapeHtml(item.name)}${item.city ? ` · ${escapeHtml(item.city)}` : ''}</li>`).join('');
+    return `<div class="map-card">
+      <div class="map-stage">
+        <div id="home-map" class="map-frame" role="region" aria-label="Mapa salonów"></div>
+        <div class="map-pending">
+          <span class="map-pin" aria-hidden="true"></span>
+          <ul class="map-names">${names}</ul>
+          <a class="btn" href="/map">Otwórz mapę</a>
+        </div>
+      </div>
+      <p class="map-credit">Dane mapy © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
+    </div>`;
   }
 
   function paintMap(list) {
     if (!mapSlot) return;
-    const src = mapSrc(list.length ? list : catalog.businesses);
-    if (!src) {
-      mapSlot.innerHTML = `<div class="map-fallback"><p>Mapa pokaże salony, gdy wizytówki będą miały współrzędne.</p><a class="btn btn-ghost" href="/map">Przejdź do mapy</a></div>`;
-      return;
+    const points = mapPoints(list.length ? list : catalog.businesses);
+    const signature = points.map((item) => `${item.slug}:${item.lat}:${item.lng}`).join('|');
+    if (mapSlot.dataset.signature === signature && (mapInstance || typeof L === 'undefined')) return;
+    if (mapInstance) {
+      mapInstance.remove();
+      mapInstance = null;
     }
-    const current = mapSlot.querySelector('iframe');
-    if (current && current.getAttribute('src') === src) return;
-    mapSlot.innerHTML = `<div class="map-card"><iframe class="map-frame" title="Mapa salonów na OpenStreetMap" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="${src}"></iframe></div>`;
+    mapSlot.dataset.signature = signature;
+    mapSlot.innerHTML = staticMap(points);
+    const frame = mapSlot.querySelector('#home-map');
+    const pending = mapSlot.querySelector('.map-pending');
+    if (!frame || !points.length || typeof L === 'undefined') return;
+    try {
+      const icon = L.icon({
+        iconUrl: '/marketplace/leaflet/images/marker-icon.png',
+        iconRetinaUrl: '/marketplace/leaflet/images/marker-icon-2x.png',
+        shadowUrl: '/marketplace/leaflet/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41],
+      });
+      mapInstance = L.map(frame, { scrollWheelZoom: false });
+      const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(mapInstance);
+      const bounds = [];
+      points.forEach((point) => {
+        L.marker([Number(point.lat), Number(point.lng)], { icon, alt: point.name })
+          .addTo(mapInstance)
+          .bindTooltip(point.name, { permanent: points.length === 1, direction: 'top', offset: [0, -32] });
+        bounds.push([Number(point.lat), Number(point.lng)]);
+      });
+      if (bounds.length === 1) mapInstance.setView(bounds[0], 14);
+      else mapInstance.fitBounds(bounds, { padding: [28, 28] });
+      const reveal = () => {
+        if (pending) pending.classList.add('is-hidden');
+        mapInstance.invalidateSize();
+      };
+      requestAnimationFrame(() => mapInstance.invalidateSize());
+      tiles.once('load', reveal);
+    } catch {
+      if (mapInstance) {
+        mapInstance.remove();
+        mapInstance = null;
+      }
+    }
   }
 
   function render() {
@@ -344,7 +389,9 @@
     }
     if (!user || typeof user !== 'object') return;
     const name = user.first_name || user.username || 'Konto';
-    slot.innerHTML = `<a class="nav-link" href="/appointments">Wizyty</a><a class="btn-solid" href="/account">${escapeHtml(name)}</a>`;
+    slot.innerHTML = `<a class="nav-link" href="/account">${escapeHtml(name)}</a>`;
+    document.querySelectorAll('[data-guest]').forEach((element) => { element.hidden = true; });
+    document.querySelectorAll('[data-user]').forEach((element) => { element.hidden = false; });
   }
 
   function normalizeApiBusiness(item, previous) {
@@ -419,8 +466,13 @@
       if (noteEl) noteEl.textContent = 'Salony ułożone od najbliższych.';
       syncUrl();
       render();
-    }, () => {
-      if (noteEl) noteEl.textContent = 'Nie udało się odczytać lokalizacji. Wpisz miasto.';
+    }, (error) => {
+      const denied = error && error.code === 1;
+      if (noteEl) {
+        noteEl.textContent = denied
+          ? 'Przeglądarka zablokowała lokalizację. Wpisz miasto ręcznie.'
+          : 'Nie udało się odczytać lokalizacji. Wpisz miasto ręcznie.';
+      }
     }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 });
   });
 
@@ -465,6 +517,7 @@
     render();
   } else {
     paintCategories();
+    paintMap(catalog.businesses);
   }
   void refreshCatalog();
 })();
