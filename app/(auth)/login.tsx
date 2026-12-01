@@ -265,6 +265,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     marginBottom: 16,
+    borderRadius: 22,
     backgroundColor: 'transparent',
   },
   appName: { fontSize: 36, fontWeight: '900', color: '#fff', letterSpacing: 0.5 },

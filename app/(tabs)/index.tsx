@@ -706,7 +706,7 @@ const styles = StyleSheet.create({
   bookBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
 
   emptyContainer: { alignItems: 'center', marginTop: 60, paddingHorizontal: 40 },
-  emptyLogo: { width: 72, height: 72, opacity: 0.85, marginBottom: 4 },
+  emptyLogo: { width: 72, height: 72, borderRadius: 18, opacity: 0.85, marginBottom: 4 },
   emptyTitle: { fontSize: 20, fontWeight: '800', color: '#1E293B', marginTop: 16, marginBottom: 8 },
   emptyText: { fontSize: 15, color: '#64748B', textAlign: 'center' },
   

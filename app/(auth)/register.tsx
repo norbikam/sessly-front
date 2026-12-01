@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, TextInputProps
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
 import { goBackToApp } from '../../utils/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
@@ -219,6 +220,12 @@ export default function RegisterScreen() {
           <TouchableOpacity onPress={() => goBackToApp(router, '/(auth)/login')} style={styles.backBtn}>
             <Ionicons name="arrow-back" size={24} color={Colors.light.text} />
           </TouchableOpacity>
+          <Image
+            source={require('../../assets/images/sessly-mark.png')}
+            style={styles.logo}
+            contentFit="contain"
+            accessibilityLabel="Logo Sessly"
+          />
           <Text style={styles.title}>Dołącz do Sessly</Text>
           <Text style={styles.subtitle}>Wybierz typ konta i uzupełnij dane</Text>
         </View>
@@ -420,6 +427,7 @@ const styles = StyleSheet.create({
   shell: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   header: { marginBottom: 24 },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center', marginBottom: 16, shadowColor: '#000', shadowOffset: {width:0, height:2}, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
+  logo: { width: 56, height: 56, borderRadius: 14, marginBottom: 16 },
   title: { fontSize: 28, fontWeight: '900', color: Colors.light.text },
   subtitle: { fontSize: 15, color: Colors.light.textSecondary, marginTop: 4 },
   

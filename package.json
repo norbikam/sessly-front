@@ -9,7 +9,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "brand:icons": "node scripts/export-brand-icons.mjs"
+    "brand:icons": "python3 scripts/export-brand-icons.py"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

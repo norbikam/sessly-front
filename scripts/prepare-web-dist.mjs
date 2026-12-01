@@ -99,7 +99,8 @@ function mdToHtmlDocument({ title, description, slug, markdown }) {
   <meta name="twitter:title" content="${escapeHtml(title)} | Sessly" />
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <meta name="twitter:image" content="${escapeHtml(OG_IMAGE)}" />
-  <link rel="icon" href="/favicon.ico" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Manrope:wght@500;700&display=swap" rel="stylesheet" />
@@ -161,10 +162,24 @@ fs.mkdirSync(brandDir, { recursive: true });
 const markSrc = path.join(root, 'assets', 'images', 'sessly-mark.png');
 mustExist(markSrc, 'sessly-mark.png');
 fs.copyFileSync(markSrc, path.join(brandDir, 'sessly-mark.png'));
+const markSvg = path.join(root, 'assets', 'brand', 'sessly-mark.svg');
+mustExist(markSvg, 'sessly-mark.svg');
+fs.copyFileSync(markSvg, path.join(brandDir, 'sessly-mark.svg'));
+const appleTouch = path.join(root, 'assets', 'images', 'apple-touch-icon.png');
+mustExist(appleTouch, 'apple-touch-icon.png');
+fs.copyFileSync(appleTouch, path.join(brandDir, 'apple-touch-icon.png'));
 
+const faviconOut = path.join(dist, 'favicon.ico');
 const faviconSrc = path.join(root, 'assets', 'images', 'favicon.png');
-if (fs.existsSync(faviconSrc)) {
-  fs.copyFileSync(faviconSrc, path.join(dist, 'favicon.ico'));
+const existingFavicon = fs.existsSync(faviconOut) ? fs.readFileSync(faviconOut) : null;
+const exportedIco = existingFavicon
+  && existingFavicon.length > 4
+  && existingFavicon[0] === 0
+  && existingFavicon[1] === 0
+  && existingFavicon[2] === 1
+  && existingFavicon[3] === 0;
+if (!exportedIco && fs.existsSync(faviconSrc)) {
+  fs.copyFileSync(faviconSrc, faviconOut);
 }
 
 writeLegal('privacy', 'Polityka prywatności Sessly', 'Polityka prywatności SESSLY sp. z o.o.', 'PRIVACY.pl.md');
@@ -189,7 +204,9 @@ function ensureAppShellMeta(html) {
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="pl_PL" />
   <meta property="og:image" content="${escapeHtml(OG_IMAGE)}" />
-  <meta name="twitter:card" content="summary" />`;
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />`;
     html = html.replace(/<\/head>/i, `${tags}\n</head>`);
   }
   return injectVerification(html);
