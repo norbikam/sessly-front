@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../../constants/Colors';
+import { Breakpoints } from '../../constants/designTokens';
+import { useViewportWidth } from '../../hooks/useResponsive';
 
 /** Owner tool routes under /business/* (not public /business/[slug]). */
 const OWNER_SEGMENTS = new Set([
@@ -26,6 +28,7 @@ const OWNER_SEGMENTS = new Set([
 export default function BusinessLayout() {
   const pathname = usePathname();
   const router = useRouter();
+  const desktop = useViewportWidth() >= Breakpoints.desktop;
 
   const showEscape = useMemo(() => {
     if (Platform.OS !== 'web') return false;
@@ -39,7 +42,7 @@ export default function BusinessLayout() {
     <View style={styles.root}>
       <Stack screenOptions={{ headerShown: false }} />
       {showEscape ? (
-        <View style={styles.escapeBar}>
+        <View style={[styles.escapeBar, desktop && styles.escapeBarDesktop]}>
           <TouchableOpacity
             style={styles.escapeBtn}
             onPress={() => router.replace('/(tabs)' as any)}
@@ -72,6 +75,15 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#E2E8F0',
     backgroundColor: '#fff',
+  },
+  escapeBarDesktop: {
+    maxWidth: 720,
+    width: '100%',
+    alignSelf: 'center',
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 18,
   },
   escapeBtn: {
     flex: 1,

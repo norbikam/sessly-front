@@ -7,16 +7,19 @@ export type MoneyQuote = {
 
 export type DiscountQuote = {
   code: string;
-  type: 'percent' | 'amount';
+  type: 'percent' | 'amount' | 'free_months';
   value: string;
   description?: string;
   months: number | null;
   forever: boolean;
   extra_trial_days?: number;
   vat_rate_percent?: string;
+  plan?: 'monthly' | 'semiannual' | 'annual';
   regular: MoneyQuote;
   discounted: MoneyQuote;
   after_discount: MoneyQuote | null;
+  period_regular?: MoneyQuote | null;
+  period_discounted?: MoneyQuote | null;
   price_note?: string;
   redeemed_at?: string | null;
 };
@@ -48,8 +51,12 @@ export function locationCardPrice(input: {
   }
   const view = discountPresentation(input.quote);
   const after = view.after ? ` ${view.after}` : '';
+  const period = input.quote.period_discounted;
+  const price = period?.gross
+    ? `${formatMoneyAmount(period.net, period.currency || 'PLN')} netto, ${formatMoneyAmount(period.gross, period.currency || 'PLN')} brutto za cały okres`
+    : view.now;
   return {
-    price: view.now,
+    price,
     scope: `Rabat ${input.quote.code} dotyczy tylko lokalizacji „${input.name}”. ${view.duration}${after}`,
   };
 }
@@ -101,21 +108,38 @@ export function normalizeDiscountCode(code: string): string {
   return code.trim().toUpperCase();
 }
 
-export function discountValidateBody(code: string, businessId?: string): { code: string; business_id?: string } {
+export function discountValidateBody(
+  code: string,
+  businessId?: string,
+  plan?: 'monthly' | 'semiannual' | 'annual',
+): { code: string; business_id?: string; plan?: 'monthly' | 'semiannual' | 'annual' } {
   const normalized = normalizeDiscountCode(code);
-  return businessId ? { code: normalized, business_id: businessId } : { code: normalized };
+  return {
+    code: normalized,
+    ...(businessId ? { business_id: businessId } : {}),
+    ...(plan ? { plan } : {}),
+  };
 }
 
-export function discountApplyBody(code: string, businessId: string): { code: string; business_id: string } {
-  return { code: normalizeDiscountCode(code), business_id: businessId };
+export function discountApplyBody(
+  code: string,
+  businessId: string,
+  plan?: 'monthly' | 'semiannual' | 'annual',
+): { code: string; business_id: string; plan?: 'monthly' | 'semiannual' | 'annual' } {
+  return {
+    code: normalizeDiscountCode(code),
+    business_id: businessId,
+    ...(plan ? { plan } : {}),
+  };
 }
 
 export function discountCheckoutBody(
   code: string | undefined,
   urls: { success_url: string; cancel_url: string },
-): { code?: string; success_url: string; cancel_url: string } {
+  plan: 'monthly' | 'semiannual' | 'annual' = 'monthly',
+): { plan: 'monthly' | 'semiannual' | 'annual'; code?: string; success_url: string; cancel_url: string } {
   const normalized = code ? normalizeDiscountCode(code) : '';
-  return normalized ? { code: normalized, ...urls } : { ...urls };
+  return normalized ? { plan, code: normalized, ...urls } : { plan, ...urls };
 }
 
 export function isDiscountQuote(value: unknown): value is DiscountQuote {

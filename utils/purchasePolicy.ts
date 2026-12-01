@@ -1,3 +1,5 @@
+import { equivalentStoreProducts } from './billingPlans';
+
 export type StorePackageRef = {
   identifier: string;
   productIdentifier: string;
@@ -8,9 +10,9 @@ export function selectStorePackage<T extends StorePackageRef>(
   packages: T[],
   productId: string | null | undefined,
 ): T | null {
-  const wanted = (productId || '').trim();
-  if (!wanted) return null;
-  return packages.find((item) => item.productIdentifier === wanted) || null;
+  const aliases = new Set(equivalentStoreProducts(productId));
+  if (aliases.size === 0) return null;
+  return packages.find((item) => aliases.has(item.productIdentifier)) || null;
 }
 
 export function missingProductMessage(productId: string | null | undefined): string {

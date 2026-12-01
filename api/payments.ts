@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 
 import { WEB_BASE_URL } from '../constants/config';
 import apiClient from './client';
+import { type BillingPlanId } from '../utils/billingPlans';
 import { discountApplyBody, discountCheckoutBody, discountValidateBody, isDiscountQuote, type DiscountQuote } from '../utils/discountQuote';
 
 export interface Payment {
@@ -45,6 +46,8 @@ export interface LocationSubscription {
   cancelled_at?: string | null;
   access_allowed: boolean;
   requires_payment?: boolean;
+  billing_interval?: BillingPlanId | null;
+  scheduled_billing_interval?: BillingPlanId | null;
   discount?: DiscountQuote | null;
   created_at: string;
   updated_at: string;
@@ -61,6 +64,18 @@ export interface SubscriptionCatalog {
   billing_note: string;
   revenuecat_product_id?: string;
   revenuecat_entitlement_id?: string;
+  plans?: Array<{
+    id: BillingPlanId;
+    months: number;
+    monthly_net: string;
+    monthly_vat?: string;
+    monthly_gross: string;
+    period_net: string;
+    period_vat?: string;
+    period_gross: string;
+    currency: string;
+    store_product_id?: string;
+  }>;
 }
 
 function paymentReturnUrls() {
@@ -125,8 +140,8 @@ function subscriptionReturnUrls() {
   };
 }
 
-export async function validateDiscountCode(code: string, businessId?: string): Promise<DiscountQuote> {
-  const response = await apiClient.post('/payments/discount-codes/validate/', discountValidateBody(code, businessId));
+export async function validateDiscountCode(code: string, businessId?: string, plan?: BillingPlanId): Promise<DiscountQuote> {
+  const response = await apiClient.post('/payments/discount-codes/validate/', discountValidateBody(code, businessId, plan));
   const data = response.data?.data || response.data;
   if (!isDiscountQuote(data)) {
     throw new Error('Serwer nie zwrócił ceny po rabacie.');
@@ -134,8 +149,8 @@ export async function validateDiscountCode(code: string, businessId?: string): P
   return data;
 }
 
-export async function applyDiscountCode(code: string, businessId: string): Promise<DiscountQuote> {
-  const response = await apiClient.post('/payments/discount-codes/apply/', discountApplyBody(code, businessId));
+export async function applyDiscountCode(code: string, businessId: string, plan?: BillingPlanId): Promise<DiscountQuote> {
+  const response = await apiClient.post('/payments/discount-codes/apply/', discountApplyBody(code, businessId, plan));
   const data = response.data?.data || response.data;
   if (!isDiscountQuote(data)) {
     throw new Error('Serwer nie potwierdził kodu rabatowego.');
@@ -143,13 +158,22 @@ export async function applyDiscountCode(code: string, businessId: string): Promi
   return data;
 }
 
-export async function startLocationCheckout(businessId: string, code?: string): Promise<{
+export async function startLocationCheckout(businessId: string, code?: string, plan: BillingPlanId = 'monthly'): Promise<{
   checkout_url?: string;
+  checkout_session_id?: string;
+  plan?: BillingPlanId;
+  scheduled_plan?: BillingPlanId | null;
   quote?: DiscountQuote | null;
 }> {
   const response = await apiClient.post(
     `/payments/location-subscriptions/${businessId}/checkout/`,
-    discountCheckoutBody(code, subscriptionReturnUrls()),
+    discountCheckoutBody(code, subscriptionReturnUrls(), plan),
   );
-  return (response.data?.data || response.data) as { checkout_url?: string; quote?: DiscountQuote | null };
+  return (response.data?.data || response.data) as {
+    checkout_url?: string;
+    checkout_session_id?: string;
+    plan?: BillingPlanId;
+    scheduled_plan?: BillingPlanId | null;
+    quote?: DiscountQuote | null;
+  };
 }

@@ -88,8 +88,9 @@ test('subscription validate and checkout send an uppercased code', () => {
   const checkout = discountCheckoutBody('welcome', {
     success_url: 'https://sessly.pl/business/subscription?checkout=success',
     cancel_url: 'https://sessly.pl/business/subscription?checkout=cancel',
-  });
+  }, 'monthly');
   assert.equal(checkout.code, 'WELCOME');
+  assert.equal(checkout.plan, 'monthly');
   assert.match(checkout.success_url, /checkout=success/);
 });
 
