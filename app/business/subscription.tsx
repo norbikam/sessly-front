@@ -14,27 +14,35 @@ import { router } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
 import Colors from '../../constants/Colors';
 import {
+  applyDiscountCode,
   getMyLocationSubscriptions,
   getSubscriptionCatalog,
   LocationSubscription,
+  startLocationCheckout,
   SubscriptionCatalog,
 } from '../../api/payments';
+import { formatApiError, getApiErrorPayload } from '../../api/errors';
 import apiClient from '../../api/client';
 import {
   hasRevenueCatKey,
   isStoreBillingAvailable,
+  openStoreOfferCode,
   prepareLocationPurchase,
   purchaseLocationSubscription,
   restoreLocationPurchases,
 } from '../../utils/purchases';
 import { notify } from '../../utils/notify';
 import { Seo } from '../../components/Seo';
+import { classifySubscription } from '../../utils/subscriptionPrice';
 import {
-  classifySubscription,
-  DEFAULT_LOCATION_PRICE_NET_PLN,
-  DEFAULT_TRIAL_DAYS,
-  subscriptionPriceLabel,
-} from '../../utils/subscriptionPrice';
+  catalogPriceLabel,
+  discountPresentation,
+  isDiscountQuote,
+  showsDiscountEntry,
+  type DiscountQuote,
+} from '../../utils/discountQuote';
+import { DiscountCodeField } from '../../components/billing/DiscountCodeField';
+import { isAllowedCheckoutUrl } from '../../utils/safeUrl';
 import {
   SUBSCRIPTION_ANDROID,
   SUBSCRIPTION_IOS,
@@ -74,6 +82,7 @@ export default function BusinessSubscriptionScreen() {
   const [requestingVerify, setRequestingVerify] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [storePrices, setStorePrices] = useState<Record<string, string>>({});
+  const [drafts, setDrafts] = useState<Record<string, { code: string; quote: DiscountQuote | null; error: string | null }>>({});
 
   const storeReady = isStoreBillingAvailable() && hasRevenueCatKey();
 
@@ -82,12 +91,15 @@ export default function BusinessSubscriptionScreen() {
       setLoading(true);
       setError(null);
       const [locations, cat, verifyRes] = await Promise.all([
-        getMyLocationSubscriptions(),
+        getMyLocationSubscriptions().catch(() => null),
         getSubscriptionCatalog().catch(() => null),
         apiClient.get('/businesses/organization/verification/').catch(() => null),
       ]);
-      setSubs(locations);
+      setSubs(locations || []);
       setCatalog(cat);
+      if (!locations) {
+        setError('Zaloguj się, żeby zobaczyć lokalizacje. Cena poniżej jest z katalogu.');
+      }
       const status =
         verifyRes?.data?.data?.verification_status ||
         verifyRes?.data?.verification_status ||
@@ -140,6 +152,53 @@ export default function BusinessSubscriptionScreen() {
     }
   };
 
+  const onApply = async (sub: LocationSubscription) => {
+    const draft = drafts[sub.business_id];
+    if (!draft?.code || !draft.quote) return;
+    try {
+      setBusyId(sub.business_id);
+      await applyDiscountCode(draft.code, sub.business_id);
+      notify('Kod zastosowany', 'Rabat jest zapisany na okres próbny tej lokalizacji.');
+      await load();
+    } catch (e) {
+      notify('Kod rabatowy', formatApiError(e, 'Nie udało się zastosować kodu.'));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const onCheckout = async (sub: LocationSubscription) => {
+    const draft = drafts[sub.business_id];
+    const code = sub.discount ? undefined : draft?.code;
+    try {
+      setBusyId(sub.business_id);
+      const result = await startLocationCheckout(sub.business_id, code);
+      if (result.quote && isDiscountQuote(result.quote)) {
+        setDrafts((current) => ({
+          ...current,
+          [sub.business_id]: { code: code || sub.discount?.code || '', quote: result.quote as DiscountQuote, error: null },
+        }));
+      }
+      if (result.checkout_url && isAllowedCheckoutUrl(result.checkout_url)) {
+        await Linking.openURL(result.checkout_url);
+        return;
+      }
+      notify('Płatność', 'Brak adresu płatności.');
+    } catch (e) {
+      const payload = getApiErrorPayload(e);
+      const quoted = payload.details?.quote;
+      if (isDiscountQuote(quoted)) {
+        setDrafts((current) => ({
+          ...current,
+          [sub.business_id]: { code: code || '', quote: quoted, error: null },
+        }));
+      }
+      notify('Płatność', formatApiError(e, 'Nie udało się otworzyć płatności.'));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const onRestore = async (sub: LocationSubscription) => {
     try {
       setBusyId(sub.business_id);
@@ -177,12 +236,8 @@ export default function BusinessSubscriptionScreen() {
     );
   }
 
-  const netAmount = Number(catalog?.monthly_price_amount);
-  const net = Number.isFinite(netAmount) && netAmount > 0 && netAmount !== 99
-    ? netAmount
-    : DEFAULT_LOCATION_PRICE_NET_PLN;
-  const price = subscriptionPriceLabel(net, catalog?.currency || 'PLN');
-  const trialDays = catalog?.trial_days ?? DEFAULT_TRIAL_DAYS;
+  const price = catalogPriceLabel(catalog);
+  const trialDays = catalog?.trial_days;
 
   return (
     <View style={styles.container}>
@@ -199,11 +254,12 @@ export default function BusinessSubscriptionScreen() {
 
         <View style={styles.currentCard}>
           <Text style={styles.currentLabel}>Model rozliczeń</Text>
-          <Text style={styles.currentPlan}>{price}</Text>
-          <Text style={styles.currentStatus}>za każde miejsce (lokalizację). Cena przycisku zakupu pochodzi ze sklepu.</Text>
+          <Text style={styles.currentPlan}>{price || 'Cena katalogowa niedostępna'}</Text>
+          <Text style={styles.currentStatus}>za każde miejsce (lokalizację). Kwoty biorą się z katalogu płatności.</Text>
           <Text style={styles.note}>
-            Start: {trialDays} dni bez opłat za każdą lokalizację. Potem {price}.
-            Płatność idzie przez App Store albo Google Play. Na webie ten ekran pokazuje status — zakup jest w aplikacji mobilnej.
+            {trialDays ? `Start: ${trialDays} dni bez opłat za każdą lokalizację. ` : ''}
+            {price ? `Potem ${price}. ` : ''}
+            W przeglądarce płatność idzie przez Stripe. W aplikacji iOS i Android kod rabatowy realizuje sklep.
           </Text>
           {Platform.OS === 'web' ? (
             <View style={styles.storeLinks}>
@@ -264,6 +320,9 @@ export default function BusinessSubscriptionScreen() {
             const access = classifySubscription(sub);
             const needsPay = access.needsPay;
             const busy = busyId === sub.business_id;
+            const offerCode = showsDiscountEntry(sub.plan);
+            const saved = sub.discount && isDiscountQuote(sub.discount) ? discountPresentation(sub.discount) : null;
+            const draft = drafts[sub.business_id];
             return (
               <View
                 key={sub.id}
@@ -293,26 +352,57 @@ export default function BusinessSubscriptionScreen() {
                 <Text style={styles.planPrice}>
                   {sub.plan === 'complimentary'
                     ? 'Complimentary (bez opłat)'
-                    : subscriptionPriceLabel(Number(sub.monthly_price_amount), sub.currency || 'PLN')}
+                    : price || 'Cena z katalogu'}
                 </Text>
                 <Text style={styles.meta}>{access.detail}</Text>
-                <Text style={styles.meta}>
-                  {sub.status === 'trialing' && sub.trial_ends_at
-                    ? subscriptionVariantA(sub.business_name, formatDate(sub.trial_ends_at), storePrices[sub.business_id] || 'cena ze sklepu')
-                    : subscriptionVariantB(sub.business_name, storePrices[sub.business_id] || 'cena ze sklepu')}
-                </Text>
-                <Text style={styles.meta}>{Platform.OS === 'android' ? SUBSCRIPTION_ANDROID : SUBSCRIPTION_IOS}</Text>
-                <Text style={styles.meta}>{SUBSCRIPTION_WITHDRAWAL}</Text>
-                <Text style={styles.storeLink} onPress={() => Linking.openURL(TERMS_URL)}>Regulamin (EULA)</Text>
-                <Text style={styles.storeLink} onPress={() => Linking.openURL(PRIVACY_URL)}>Polityka prywatności</Text>
-                <Text style={styles.storeLink} onPress={() => Linking.openURL(PRICING_URL)}>Cennik</Text>
-                <Text style={styles.storeLink} onPress={() => Linking.openURL(DPA_URL)}>Umowa powierzenia</Text>
+                {offerCode ? (
+                  <>
+                    <Text style={styles.meta}>
+                      {sub.status === 'trialing' && sub.trial_ends_at
+                        ? subscriptionVariantA(sub.business_name, formatDate(sub.trial_ends_at), storePrices[sub.business_id] || price || 'cena ze sklepu')
+                        : subscriptionVariantB(sub.business_name, storePrices[sub.business_id] || price || 'cena ze sklepu')}
+                    </Text>
+                    <Text style={styles.meta}>{Platform.OS === 'android' ? SUBSCRIPTION_ANDROID : SUBSCRIPTION_IOS}</Text>
+                    <Text style={styles.meta}>{SUBSCRIPTION_WITHDRAWAL}</Text>
+                    <Text style={styles.storeLink} onPress={() => Linking.openURL(TERMS_URL)}>Regulamin (EULA)</Text>
+                    <Text style={styles.storeLink} onPress={() => Linking.openURL(PRIVACY_URL)}>Polityka prywatności</Text>
+                    <Text style={styles.storeLink} onPress={() => Linking.openURL(PRICING_URL)}>Cennik</Text>
+                    <Text style={styles.storeLink} onPress={() => Linking.openURL(DPA_URL)}>Umowa powierzenia</Text>
+                  </>
+                ) : null}
                 <Text style={styles.meta}>Trial do: {formatDate(sub.trial_ends_at)}</Text>
                 <Text style={styles.meta}>
                   Okres do: {formatDate(sub.current_period_end)}
                 </Text>
+                {saved ? (
+                  <View style={styles.quoteBox}>
+                    <Text style={styles.quoteTitle}>Zastosowany kod {sub.discount?.code}</Text>
+                    <Text style={styles.meta}>{saved.now}</Text>
+                    <Text style={styles.meta}>{saved.duration}</Text>
+                    {saved.after ? <Text style={styles.meta}>{saved.after}</Text> : null}
+                  </View>
+                ) : null}
+                {offerCode && Platform.OS === 'web' && !saved ? (
+                  <DiscountCodeField
+                    businessId={sub.business_id}
+                    authenticated
+                    onChange={(code, quote, error) => {
+                      setDrafts((current) => ({ ...current, [sub.business_id]: { code, quote, error } }));
+                    }}
+                  />
+                ) : null}
+                {offerCode && Platform.OS !== 'web' ? (
+                  <TouchableOpacity
+                    style={styles.restoreBtn}
+                    onPress={() => {
+                      void openStoreOfferCode().then((result) => notify('Kod rabatowy', result.message));
+                    }}
+                  >
+                    <Text style={styles.restoreBtnText}>Masz kod rabatowy?</Text>
+                  </TouchableOpacity>
+                ) : null}
 
-                {Platform.OS !== 'web' && sub.plan !== 'complimentary' ? (
+                {offerCode && Platform.OS !== 'web' ? (
                   <View style={styles.actions}>
                     {needsPay || sub.status === 'trialing' ? (
                       <TouchableOpacity
@@ -341,6 +431,28 @@ export default function BusinessSubscriptionScreen() {
                     </TouchableOpacity>
                   </View>
                 ) : null}
+                {offerCode && Platform.OS === 'web' ? (
+                  <View style={styles.actions}>
+                    {sub.status === 'trialing' && draft?.quote && !saved ? (
+                      <TouchableOpacity
+                        style={[styles.buyBtn, busy && styles.btnDisabled]}
+                        disabled={busy}
+                        onPress={() => void onApply(sub)}
+                      >
+                        <Text style={styles.buyBtnText}>Zastosuj kod na okres próbny</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    {needsPay || sub.status === 'trialing' ? (
+                      <TouchableOpacity
+                        style={[styles.restoreBtn, (busy || Boolean(draft?.error)) && styles.btnDisabled]}
+                        disabled={busy || Boolean(draft?.error)}
+                        onPress={() => void onCheckout(sub)}
+                      >
+                        <Text style={styles.restoreBtnText}>Zapłać w przeglądarce</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                ) : null}
               </View>
             );
           })
@@ -364,7 +476,7 @@ const styles = StyleSheet.create({
   },
   backBtn: { marginRight: 15 },
   title: { fontSize: 20, fontWeight: '800', color: Colors.light.text },
-  content: { padding: 20, paddingBottom: 40 },
+  content: { padding: 20, paddingBottom: 40, width: '100%', maxWidth: 720, alignSelf: 'center' },
   error: { color: '#b91c1c', marginBottom: 12 },
   currentCard: {
     backgroundColor: '#111827',
@@ -378,7 +490,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textTransform: 'uppercase',
   },
-  currentPlan: { color: '#fff', fontSize: 28, fontWeight: '800', marginTop: 6 },
+  currentPlan: { color: '#fff', fontSize: 18, fontWeight: '800', marginTop: 6, lineHeight: 26 },
   currentStatus: { color: '#D1D5DB', marginTop: 6 },
   note: { color: '#9CA3AF', fontSize: 12, marginTop: 12, lineHeight: 18 },
   warn: { color: '#FBBF24', fontSize: 12, marginTop: 10, lineHeight: 18 },
@@ -429,6 +541,8 @@ const styles = StyleSheet.create({
   planTitle: { flex: 1, fontSize: 18, fontWeight: '800', color: '#111' },
   city: { color: '#6B7280', marginTop: 4 },
   planPrice: { fontSize: 15, fontWeight: '600', color: '#4B5563', marginVertical: 8 },
+  quoteBox: { marginTop: 10, padding: 12, borderRadius: 12, backgroundColor: '#F5F3FF', gap: 4 },
+  quoteTitle: { fontWeight: '800', color: '#5B21B6' },
   meta: { color: '#6B7280', fontSize: 13, marginTop: 2 },
   badge: {
     backgroundColor: '#EEF2FF',

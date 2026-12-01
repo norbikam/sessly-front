@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 import apiClient from '../api/client';
@@ -175,4 +175,31 @@ export async function restoreLocationPurchases(businessId: string): Promise<{
   } catch (e: any) {
     return { ok: false, message: e?.message || 'Restore nieudany.' };
   }
+}
+
+const PLAY_REDEEM_URL = 'https://play.google.com/redeem';
+
+/** Store offer codes stay in App Store / Google Play. Never posted to the Sessly API. */
+export async function openStoreOfferCode(): Promise<{ ok: boolean; message: string }> {
+  if (Platform.OS === 'android') {
+    await Linking.openURL(PLAY_REDEEM_URL);
+    return {
+      ok: true,
+      message: 'Otworzyliśmy realizację kodu w Google Play. Kod nie trafia do Sessly.',
+    };
+  }
+  if (Platform.OS !== 'ios') {
+    return { ok: false, message: 'Kod sklepowy jest w aplikacji iOS i Android.' };
+  }
+  const RC = await loadPurchases();
+  const key = apiKeyForPlatform();
+  if (!RC || !key) {
+    return { ok: false, message: 'Brak klucza App Store w tym buildzie.' };
+  }
+  if (!sdkConfigured) {
+    RC.configure({ apiKey: key });
+    sdkConfigured = true;
+  }
+  await RC.presentCodeRedemptionSheet();
+  return { ok: true, message: 'Wpisz kod w arkuszu App Store. Sessly go nie zapisuje.' };
 }
