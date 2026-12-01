@@ -69,7 +69,7 @@ Prawnie uzasadniony interes Sessly obejmuje m.in. zapewnienie bezpieczeństwa pl
 
 Przysługuje Ci prawo do: dostępu, sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia danych, sprzeciwu, cofnięcia zgody (gdy przetwarzanie oparte na zgodzie) oraz skargi do Prezesa UODO (ul. Stawki 2, 00-193 Warszawa, https://uodo.gov.pl).
 
-**Usunięcie konta:** Aplikacja → Konto → Usuń konto albo e-mail: support@sessly.pl.  
+**Usunięcie konta:** w Aplikacji wybierz Konto → Usuń konto (wymagane hasło) albo wyślij wiadomość z adresu e-mail konta na support@sessly.pl z tematem „Usunięcie konta”. Instrukcja: [Usunięcie konta](https://sessly.pl/usun-konto).  
 Usunięcie Konta nie zawsze oznacza natychmiastowe usunięcie wszystkich danych (np. rozliczenia, obowiązki prawne, dane u Salonu jako odrębnego administratora).
 
 ## VII. Pliki cookie i technologie podobne
