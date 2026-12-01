@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView,
-  Switch, TextInput, Alert, Platform,
+  Switch, TextInput, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -10,6 +10,7 @@ import apiClient from '../../api/client';
 import Colors from '../../constants/Colors';
 import { useLocation } from '../../contexts/LocationContext';
 import { notify } from '../../utils/notify';
+import { formatApiError } from '../../api/errors';
 
 const DAYS_OF_WEEK = [
   { id: 0, label: 'Poniedziałek' },
@@ -82,7 +83,7 @@ export default function StaffHoursScreen() {
     const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
     const invalid = hours.some((h) => !h.is_day_off && (!timeRegex.test(h.start_time) || !timeRegex.test(h.end_time)));
     if (invalid) {
-      Alert.alert('Błąd', 'Podaj poprawny format godzin (np. 09:00, 17:30).');
+      notify('Błąd', 'Podaj poprawny format godzin (np. 09:00, 17:30).');
       return;
     }
     try {
@@ -97,7 +98,7 @@ export default function StaffHoursScreen() {
       notify('Zapisano', 'Godziny pracy pracownika zostały zaktualizowane.');
       goBackToApp(router, '/business/staff');
     } catch (error: any) {
-      Alert.alert('Błąd', error?.response?.data ? JSON.stringify(error.response.data) : 'Nie udało się zapisać.');
+      notify('Błąd', formatApiError(error, 'Nie udało się zapisać.'));
     } finally {
       setSaving(false);
     }

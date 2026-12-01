@@ -194,10 +194,12 @@ export const updateCurrentUser = async (data: UpdateCurrentUserData): Promise<Us
 export const changePassword = async (
   oldPassword: string,
   newPassword: string,
+  newPassword2 = newPassword,
 ): Promise<void> => {
   await apiClient.post("/users/change-password/", {
     old_password: oldPassword,
     new_password: newPassword,
+    new_password2: newPassword2,
   });
 };
 

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, TextInput, Alert,
+  View, Text, StyleSheet, TouchableOpacity, TextInput,
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, TextInputProps,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,7 @@ import Colors from '../../constants/Colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocation } from '../../contexts/LocationContext';
 import { notify } from '../../utils/notify';
+import { formatApiError } from '../../api/errors';
 
 const CATEGORIES = [
   { label: 'Fryzjer', value: 'hairdresser' },
@@ -66,8 +67,8 @@ export default function AddLocationScreen() {
   };
 
   const save = async () => {
-    if (!name.trim() || !phone.trim() || !address.trim() || !city.trim()) {
-      Alert.alert('Brak danych', 'Podaj nazwę, telefon, ulicę i miasto miejsca.');
+    if (!name.trim() || !phone.trim() || !address.trim() || !city.trim() || !zip.trim()) {
+      notify('Brak danych', 'Podaj nazwę, telefon, ulicę, kod pocztowy i miasto miejsca.');
       return;
     }
     try {
@@ -78,7 +79,7 @@ export default function AddLocationScreen() {
         phone_number: phone.trim(),
         address_line1: address.trim(),
         city: city.trim(),
-        postal_code: zip.trim() || '00-000',
+        postal_code: zip.trim(),
         country: 'Polska',
         // NIP należy do firmy (organizacji), nie do pojedynczego miejsca.
         nip: user?.organization?.nip || undefined,
@@ -88,7 +89,7 @@ export default function AddLocationScreen() {
       notify('Miejsce dodane', created.name);
       router.replace('/(tabs)' as any);
     } catch (error: any) {
-      Alert.alert('Nie udało się dodać miejsca', error?.response?.data ? JSON.stringify(error.response.data) : error?.message);
+      notify('Nie udało się dodać miejsca', formatApiError(error, 'Sprawdź adres i spróbuj ponownie.'));
     } finally {
       setSaving(false);
     }

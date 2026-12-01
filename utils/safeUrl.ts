@@ -23,3 +23,14 @@ export function isAllowedCheckoutUrl(url: string | null | undefined): boolean {
     return false;
   }
 }
+
+/** Public salon websites: https only. Reject javascript:, data:, and bare strings. */
+export function isAllowedWebsiteUrl(url: string | null | undefined): boolean {
+  if (!url || typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:' && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}

@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
-  Platform, Dimensions, TouchableOpacity, Switch, ActivityIndicator,
-  TextInput, Keyboard,
+  Platform, TouchableOpacity, Switch, ActivityIndicator,
+  Keyboard,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
@@ -17,9 +17,8 @@ import Colors from '../../constants/Colors';
 import { useLocale } from '../../contexts/LocaleContext';
 import { useResponsive } from '../../hooks/useResponsive';
 import { getApiErrorPayload } from '../../api/errors';
+import { askPassword } from '../../utils/feedback';
 import { Seo } from '../../components/Seo';
-
-const { height } = Dimensions.get('window');
 
 export default function LoginScreen() {
   const [username, setUsername] = useState('');
@@ -30,8 +29,8 @@ export default function LoginScreen() {
   const [rememberLogin, setRememberLogin] = useState(true);
   const [switchingAccount, setSwitchingAccount] = useState<string | null>(null);
 
-  const usernameRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
+  const usernameRef = useRef<{ focus?: () => void } | null>(null);
+  const passwordRef = useRef<{ focus?: () => void } | null>(null);
 
   const { login, savedAccounts, switchAccount, removeSavedAccount } = useAuth();
   const { t } = useLocale();
@@ -60,7 +59,9 @@ export default function LoginScreen() {
         setNeedsVerification(true);
       }
       if (!error?.response) {
-        errorMessage = payload.message || 'Brak połączenia z serwerem. Uruchom backend (port 8000).';
+        errorMessage = payload.message && !/port 8000/i.test(payload.message)
+          ? payload.message
+          : 'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.';
       }
       setLoginError(errorMessage);
     } finally {
@@ -72,7 +73,16 @@ export default function LoginScreen() {
     try {
       setSwitchingAccount(accountId);
       setLoginError('');
-      await switchAccount(accountId);
+      let password: string | undefined;
+      if (Platform.OS === 'web') {
+        const entered = await askPassword({
+          title: 'Przełącz konto',
+          message: 'Na stronie podaj hasło tego konta. Zapisane tokeny nie wystarczą.',
+        });
+        if (!entered) return;
+        password = entered;
+      }
+      await switchAccount(accountId, password);
       router.replace('/(tabs)');
     } catch (error: any) {
       setLoginError(error?.message || 'Nie udało się przełączyć konta.');
@@ -182,7 +192,7 @@ export default function LoginScreen() {
 
           <View style={styles.form}>
             <Input
-              ref={usernameRef}
+              ref={usernameRef as never}
               label={t('auth.username')}
               placeholder={t('auth.username')}
               value={username}
@@ -193,11 +203,11 @@ export default function LoginScreen() {
               textContentType="username"
               returnKeyType="next"
               blurOnSubmit={false}
-              onSubmitEditing={() => passwordRef.current?.focus()}
+              onSubmitEditing={() => (passwordRef.current as { focus?: () => void } | null)?.focus?.()}
             />
 
             <Input
-              ref={passwordRef}
+              ref={passwordRef as never}
               label={t('auth.password')}
               placeholder={t('auth.password')}
               value={password}
@@ -253,11 +263,11 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#8B5CF6' },
-  backgroundGradient: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  container: { flex: 1, backgroundColor: '#8B5CF6', overflow: 'hidden' },
+  backgroundGradient: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden' },
   decorCircle: { position: 'absolute', borderRadius: 1000, backgroundColor: 'rgba(255, 255, 255, 0.08)' },
   circle1: { width: 300, height: 300, top: -100, right: -100 },
-  circle2: { width: 200, height: 200, bottom: height * 0.1, left: -50 },
+  circle2: { width: 200, height: 200, bottom: 80, left: -50 },
   scrollContent: { flexGrow: 1, padding: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingBottom: 40 },
   backButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255, 255, 255, 0.2)', justifyContent: 'center', alignItems: 'center', marginBottom: 20 },
   logoSection: { alignItems: 'center', marginBottom: 30 },

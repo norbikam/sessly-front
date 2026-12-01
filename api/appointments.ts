@@ -146,7 +146,12 @@ export const cancelAppointment = async (
  */
 export const rescheduleAppointment = async (
   appointmentId: string,
-  data: { date: string; start_time: string; staff_id?: string | null }
+  data: {
+    date: string;
+    start_time: string;
+    staff_id?: string | null;
+    service_option_ids?: Array<string | null>;
+  }
 ): Promise<Appointment> => {
   try {
     const response = await apiClient.post<any>(

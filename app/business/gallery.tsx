@@ -25,7 +25,7 @@ import {
 import Colors from '../../constants/Colors';
 import { useLocation } from '../../contexts/LocationContext';
 import { BusinessImage } from '../../types/api';
-import { notify } from '../../utils/notify';
+import { confirm, notify } from '../../utils/notify';
 
 export default function BusinessGalleryScreen() {
   const { activeLocation } = useLocation();
@@ -88,6 +88,13 @@ export default function BusinessGalleryScreen() {
   };
 
   const handleDelete = async (image: BusinessImage) => {
+    const accepted = await confirm({
+      title: 'Usunąć zdjęcie?',
+      message: 'Zdjęcie zniknie z galerii salonu.',
+      confirmText: 'Usuń',
+      destructive: true,
+    });
+    if (!accepted) return;
     if (!activeLocation?.slug) return;
     try {
       await deleteBusinessImage(activeLocation.slug, image.id);

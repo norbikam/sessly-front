@@ -15,14 +15,19 @@ const CATEGORY_VALUES = [
 
 export type CategoryValue = (typeof CATEGORY_VALUES)[number];
 
+function asLanguage(language: string): AppLanguage {
+  return language === 'en' || language === 'de' ? language : 'pl';
+}
+
 export function categoryLabel(
   value: string | null | undefined,
-  language: AppLanguage,
+  language: string,
   fallback?: string,
 ): string {
-  if (!value) return translate(language, 'category.fallback', fallback);
+  const lang = asLanguage(language);
+  if (!value) return translate(lang, 'category.fallback', fallback);
   const key = `category.${value}`;
-  const translated = translate(language, key);
+  const translated = translate(lang, key);
   if (translated !== key) return translated;
   return fallback || value;
 }

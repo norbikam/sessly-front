@@ -20,6 +20,7 @@ import { useThemeColor } from '../../hooks/useThemeColor';
 import { useResponsive } from '../../hooks/useResponsive';
 import { Business } from '../../types/api';
 import { notify } from '../../utils/notify';
+import { Seo } from '../../components/Seo';
 import Colors from '../../constants/Colors';
 
 type Coordinates = { latitude: number; longitude: number };
@@ -80,6 +81,7 @@ export default function MapScreen() {
   const [position, setPosition] = useState<Coordinates | null>(null);
   const [loading, setLoading] = useState(true);
   const [locating, setLocating] = useState(false);
+  const [locationDenied, setLocationDenied] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [radiusKm, setRadiusKm] = useState(25);
   const listRef = useRef<FlatList<NearbyRow>>(null);
@@ -109,9 +111,20 @@ export default function MapScreen() {
       setLocating(true);
       const permission = await Location.requestForegroundPermissionsAsync();
       if (permission.status !== 'granted') {
-        notify('Brak dostępu', 'Włącz lokalizację, aby zobaczyć firmy w okolicy.');
+        const blocked = locationDenied || permission.canAskAgain === false;
+        setLocationDenied(true);
+        notify(
+          'Brak dostępu',
+          blocked
+            ? 'Lokalizacja jest wyłączona. Otwórz ustawienia systemu i zezwól Sessly na lokalizację.'
+            : 'Włącz lokalizację, aby zobaczyć firmy w okolicy.',
+        );
+        if (blocked) {
+          await Linking.openSettings().catch(() => undefined);
+        }
         return;
       }
+      setLocationDenied(false);
       const current = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
@@ -153,7 +166,6 @@ export default function MapScreen() {
   };
 
   const selectFromMap = (id: string) => {
-    setSelectedId(id);
     const index = nearby.findIndex((row) => row.business.id === id);
     if (index >= 0) {
       try {
@@ -162,8 +174,12 @@ export default function MapScreen() {
         // ignore if list not ready
       }
     }
-    const match = businesses.find((item) => item.id === id);
-    if (match) openBusiness(match);
+    if (selectedId === id) {
+      const match = businesses.find((item) => item.id === id);
+      if (match) openBusiness(match);
+      return;
+    }
+    setSelectedId(id);
   };
 
   const mapCenter = position
@@ -227,14 +243,16 @@ export default function MapScreen() {
   );
 
   return (
+    <>
+    <Seo title="Mapa" description="Salony na mapie Sessly." path="/map" />
     <View style={[styles.container, { backgroundColor }]}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) + 8 }, isDesktop && styles.headerDesktop]}>
         <View style={styles.headerCopy}>
           <Text style={[styles.title, { color: textColor }]}>Mapa</Text>
           <Text style={[styles.subtitle, { color: muted }, isDesktop && styles.subtitleDesktop]}>
             {position
-              ? `W okolicy do ${radiusKm} km · kliknij pinezkę, żeby otworzyć salon`
-              : 'Kliknij pinezkę na mapie albo włącz lokalizację'}
+              ? `W okolicy do ${radiusKm} km · pierwsze kliknięcie zaznacza, drugie otwiera salon`
+              : 'Pierwsze kliknięcie pinezki zaznacza salon, drugie go otwiera'}
           </Text>
         </View>
         <TouchableOpacity style={styles.locationButton} onPress={locate} disabled={locating}>
@@ -291,6 +309,7 @@ export default function MapScreen() {
         <View style={[styles.listPane, isDesktop && styles.listPaneDesktop]}>{list}</View>
       </View>
     </View>
+    </>
   );
 }
 
@@ -335,10 +354,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
   },
   radiusChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 999,
     backgroundColor: '#F3F4F6',
+    justifyContent: 'center',
   },
   radiusChipActive: { backgroundColor: Colors.accent },
   radiusChipText: { fontSize: 13, fontWeight: '700', color: '#4B5563' },

@@ -1,30 +1,8 @@
 export type AppCurrency = 'PLN' | 'EUR';
 
-export const EUR_TO_PLN = 4.3;
 export const SUPPORTED_CURRENCIES: AppCurrency[] = ['PLN', 'EUR'];
 
-export function roundUpToFive(amount: number): number {
-  if (!Number.isFinite(amount) || amount <= 0) return 0;
-  return Math.ceil(amount / 5) * 5;
-}
-
-export function convertCurrency(
-  amount: number,
-  from: AppCurrency,
-  to: AppCurrency,
-): number {
-  if (from === to) return amount;
-  const converted = from === 'EUR' ? amount * EUR_TO_PLN : amount / EUR_TO_PLN;
-  return roundUpToFive(converted);
-}
-
-export function resolveDualPrices(pricePln?: number | null, priceEur?: number | null) {
-  let pln = pricePln != null && !Number.isNaN(pricePln) ? pricePln : null;
-  let eur = priceEur != null && !Number.isNaN(priceEur) ? priceEur : null;
-  if (pln == null && eur != null) pln = convertCurrency(eur, 'EUR', 'PLN');
-  if (eur == null && pln != null) eur = convertCurrency(pln, 'PLN', 'EUR');
-  return { pln, eur };
-}
+export const PRICE_ON_REQUEST = 'Cena ustalana indywidualnie';
 
 type Priced = {
   price_amount?: number | string | null;
@@ -39,6 +17,13 @@ const toNumber = (value?: number | string | null) => {
   const parsed = typeof value === 'number' ? value : Number(String(value).replace(',', '.'));
   return Number.isFinite(parsed) ? parsed : null;
 };
+
+/** Keep only amounts the API actually sent. Do not invent the other currency. */
+export function resolveDualPrices(pricePln?: number | null, priceEur?: number | null) {
+  const pln = pricePln != null && !Number.isNaN(pricePln) ? pricePln : null;
+  const eur = priceEur != null && !Number.isNaN(priceEur) ? priceEur : null;
+  return { pln, eur };
+}
 
 export function getServicePrice(
   service: Priced | null | undefined,
@@ -61,12 +46,8 @@ export function getServicePrice(
     toNumber(service.promotional_price_amount),
     toNumber(service.promotional_price_amount_eur),
   );
-
-  const amount = currency === 'EUR'
-    ? (promoActive && promo.eur != null ? promo.eur : regular.eur)
-    : (promoActive && promo.pln != null ? promo.pln : regular.pln);
-
-  return amount;
+  const source = promoActive ? promo : regular;
+  return currency === 'EUR' ? source.eur : source.pln;
 }
 
 export function formatMoney(
@@ -74,7 +55,7 @@ export function formatMoney(
   currency: AppCurrency = 'PLN',
 ): string {
   const value = toNumber(amount);
-  if (value == null) return currency === 'EUR' ? '— €' : '— zł';
+  if (value == null) return PRICE_ON_REQUEST;
   const rounded = Number.isInteger(value) ? value.toFixed(0) : value.toFixed(2);
   return currency === 'EUR' ? `${rounded} €` : `${rounded} zł`;
 }
@@ -84,34 +65,57 @@ type PricedWithOptions = Priced & {
   options?: Array<Priced & { is_active?: boolean }> | null;
 };
 
-/** True when salon marks price as set only after consultation (no amount shown). */
+function activeOptions(service: PricedWithOptions | null | undefined) {
+  return (service?.options || []).filter((item) => item.is_active !== false);
+}
+
+/** Salon flagged the service as priced after a consultation. */
 export function isIndividuallyPriced(service: PricedWithOptions | null | undefined): boolean {
   if (!service?.price_is_indicative) return false;
-  const activeOptions = (service.options || []).filter((item) => item.is_active !== false);
-  const optionHasPrice = activeOptions.some(
+  const optionHasPrice = activeOptions(service).some(
     (item) => getServicePrice(item, 'PLN') != null || getServicePrice(item, 'EUR') != null,
   );
   if (optionHasPrice) return false;
   return getServicePrice(service, 'PLN') == null && getServicePrice(service, 'EUR') == null;
 }
 
+export function serviceHasListedPrice(
+  service: PricedWithOptions | null | undefined,
+  currency: AppCurrency = 'PLN',
+): boolean {
+  if (!service || isIndividuallyPriced(service)) return false;
+  const options = activeOptions(service);
+  if (options.length > 0) {
+    return options.some((item) => getServicePrice(item, currency) != null || getServicePrice(item, 'PLN') != null);
+  }
+  return getServicePrice(service, currency) != null || getServicePrice(service, 'PLN') != null;
+}
+
 export function formatServicePrice(
   service: PricedWithOptions | null | undefined,
   currency: AppCurrency,
-  options?: { preferPromo?: boolean; individuallyPricedLabel?: string },
+  options?: { preferPromo?: boolean; individuallyPricedLabel?: string; priceOnRequestLabel?: string },
 ): string {
-  if (isIndividuallyPriced(service)) {
-    return options?.individuallyPricedLabel || 'Wyceniane indywidualnie';
-  }
-  const activeOptions = (service?.options || []).filter((item) => item.is_active !== false);
-  if (activeOptions.length > 0) {
-    const amounts = activeOptions
-      .map((item) => getServicePrice(item, currency, options))
+  const indicative = options?.individuallyPricedLabel || PRICE_ON_REQUEST;
+  const onRequest = options?.priceOnRequestLabel || PRICE_ON_REQUEST;
+  if (!service) return onRequest;
+  if (isIndividuallyPriced(service)) return indicative;
+
+  const listed = activeOptions(service);
+  if (listed.length > 0) {
+    const amounts = listed
+      .map((item) => getServicePrice(item, 'PLN', options))
       .filter((amount): amount is number => amount != null);
-    if (amounts.length) {
-      const lowest = Math.min(...amounts);
-      return `od ${formatMoney(lowest, currency)}`;
-    }
+    if (!amounts.length) return onRequest;
+    const lowest = Math.min(...amounts);
+    return `od ${formatMoney(lowest, 'PLN')}`;
   }
-  return formatMoney(getServicePrice(service, currency, options), currency);
+
+  const pln = getServicePrice(service, 'PLN', options);
+  if (pln == null) return onRequest;
+  if (currency === 'EUR') {
+    const eur = getServicePrice(service, 'EUR', options);
+    if (eur != null) return formatMoney(eur, 'EUR');
+  }
+  return formatMoney(pln, 'PLN');
 }

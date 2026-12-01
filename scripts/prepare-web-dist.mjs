@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * After `expo export --platform web`, replace the root shell with a real
- * company landing (needed for Apple Developer enrollment) and publish
- * crawler-friendly /privacy, /terms and /usun-konto pages.
+ * After `expo export --platform web`, publish the marketplace homepage,
+ * /dla-firm, and crawler-friendly /privacy, /terms and /usun-konto pages.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { publishMarketplace } from './marketplace-page.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -106,20 +106,19 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
   <meta name="twitter:image" content="${escapeHtml(OG_IMAGE)}" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Manrope:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marketplace/fonts.css" />
   <style>
-    body { margin:0; font-family: Manrope, sans-serif; background:#f7f2ff; color:#1a1030; }
+    body { margin:0; font-family: Manrope, "Segoe UI", system-ui, sans-serif; background:#f7f2ff; color:#1a1030; }
     .wrap { width:min(820px, calc(100% - 2rem)); margin:0 auto; padding:2rem 0 4rem; }
     a { color:#6d28d9; }
-    .back { display:inline-block; margin-bottom:1.5rem; font-weight:700; text-decoration:none; }
-    h1 { font-family: Fraunces, Georgia, serif; font-size:clamp(1.8rem,4vw,2.4rem); margin:0 0 1rem; }
-    h2 { font-family: Fraunces, Georgia, serif; margin:2rem 0 0.75rem; font-size:1.35rem; }
-    p, pre { line-height:1.65; color:#4b4260; font-weight:500; }
+    .back { display:inline-block; margin-bottom:1.5rem; font-weight:700; text-decoration:none; min-height:44px; }
+    h1 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; font-size:clamp(1.8rem,4vw,2.4rem); font-weight:800; margin:0 0 1rem; }
+    h2 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; margin:2rem 0 0.75rem; font-size:1.35rem; font-weight:800; }
+    p, pre { line-height:1.65; color:#3f3a4c; font-weight:500; }
     .meta { color:#6d28d9; font-weight:700; }
     pre { white-space:pre-wrap; background:#fff; padding:1rem; border-radius:12px; border:1px solid rgba(76,29,149,.12); }
     footer { margin-top:3rem; padding-top:1.25rem; border-top:1px solid rgba(76,29,149,.12); color:#5b5270; font-size:.92rem; }
+    .legal-links { display:flex; flex-wrap:wrap; gap:.55rem 1rem; margin-top:.85rem; }
   </style>
 </head>
 <body>
@@ -130,7 +129,13 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
     <footer>
       SESSLY sp. z o.o. · ul. Wileńska 39 Box 99, 76-200 Słupsk · NIP 8393264130 ·
       <a href="mailto:support@sessly.pl">support@sessly.pl</a>
-      ${extraFooter}
+      <nav class="legal-links" aria-label="Dokumenty">
+        <a href="/">Strona główna</a>
+        <a href="/privacy">Prywatność</a>
+        <a href="/terms">Regulamin</a>
+        <a href="/usun-konto">Usunięcie konta</a>
+        <a href="/dla-firm">Dla firm</a>
+      </nav>
     </footer>
   </div>
 </body>
@@ -154,6 +159,11 @@ function writeLegal(slug, title, description, mdFile, extraFooter = '') {
 
 mustExist(dist, 'expo dist');
 mustExist(path.join(landingDir, 'index.html'), 'landing index.html');
+mustExist(path.join(landingDir, 'dla-firm.html'), 'dla-firm page');
+mustExist(path.join(landingDir, 'home.css'), 'marketplace css');
+mustExist(path.join(landingDir, 'home.js'), 'marketplace script');
+mustExist(path.join(landingDir, 'menu.js'), 'menu script');
+mustExist(path.join(landingDir, 'fonts.css'), 'self-hosted fonts');
 mustExist(path.join(legalDir, 'PRIVACY.pl.md'), 'privacy markdown');
 mustExist(path.join(legalDir, 'TERMS.pl.md'), 'terms markdown');
 mustExist(path.join(landingDir, 'usun-konto.html'), 'account deletion page');
@@ -195,7 +205,6 @@ writeLegal(
   'Polityka prywatności Sessly',
   'Polityka prywatności SESSLY sp. z o.o.',
   'PRIVACY.pl.md',
-  '<br /><a href="/usun-konto">Usunięcie konta</a>',
 );
 writeLegal('terms', 'Regulamin Aplikacji Sessly dla Klientów', 'Regulamin Aplikacji Sessly dla Klientów', 'TERMS.pl.md');
 
@@ -222,6 +231,9 @@ function injectVerification(html) {
 }
 
 function ensureAppShellMeta(html) {
+  if (!/name="sessly-page"/i.test(html)) {
+    html = html.replace(/<\/head>/i, '\n  <meta name="sessly-page" content="app-shell" />\n</head>');
+  }
   if (!/name="description"/i.test(html)) {
     const tags = `
   <meta name="description" content="Sessly — platforma rezerwacji wizyt dla salonów beauty i wellness." />
@@ -312,6 +324,8 @@ function robotsTxt() {
   return lines.join('\n');
 }
 
+await publishMarketplace(dist, landingDir);
+
 const landingHtml = injectVerification(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'));
 fs.writeFileSync(path.join(dist, 'index.html'), landingHtml);
 
@@ -324,6 +338,8 @@ for (const relative of [
   'usun-konto/index.html',
   'delete-account.html',
   'delete-account/index.html',
+  'dla-firm.html',
+  'dla-firm/index.html',
   'app-shell.html',
 ]) {
   const filePath = path.join(dist, relative);
@@ -336,6 +352,7 @@ for (const relative of [
 const catalogPaths = await publicCatalogPaths();
 const sitemapPaths = [
   { path: '/', changefreq: 'weekly', priority: '1.0' },
+  { path: '/dla-firm', changefreq: 'monthly', priority: '0.6' },
   { path: '/privacy', changefreq: 'yearly', priority: '0.3' },
   { path: '/usun-konto', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms', changefreq: 'yearly', priority: '0.3' },

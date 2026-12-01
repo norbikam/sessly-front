@@ -55,7 +55,6 @@ export const API_BASE_URL = BASE_URL;
 
 type RetriableConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
-  _retryAnonymous?: boolean;
 };
 
 const apiClient = createAxios({
@@ -84,13 +83,6 @@ async function refreshAccessToken(): Promise<string | null> {
     });
   }
   return refreshPromise;
-}
-
-function clearAuthHeader(config: RetriableConfig) {
-  if (config.headers) {
-    delete (config.headers as Record<string, unknown>).Authorization;
-    delete (config.headers as Record<string, unknown>).authorization;
-  }
 }
 
 apiClient.interceptors.request.use(
@@ -151,25 +143,26 @@ apiClient.interceptors.response.use(
     ) {
       originalRequest._retry = true;
 
+      let access: string | null = null;
       try {
-        const access = await refreshAccessToken();
-        if (access) {
-          originalRequest.headers = originalRequest.headers || {};
-          originalRequest.headers.Authorization = `Bearer ${access}`;
-          return apiClient(originalRequest);
-        }
+        access = await refreshAccessToken();
       } catch {
-        // Fall through to anonymous retry / session clear.
+        access = null;
       }
 
-      await removeToken();
-      notifySessionExpired();
-
-      if (!originalRequest._retryAnonymous) {
-        originalRequest._retryAnonymous = true;
-        clearAuthHeader(originalRequest);
+      if (access) {
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${access}`;
         return apiClient(originalRequest);
       }
+
+      const hadSession = Boolean(
+        originalRequest.headers?.Authorization
+        || originalRequest.headers?.authorization,
+      );
+      await removeToken();
+      if (hadSession) notifySessionExpired();
+      return Promise.reject(error);
     }
 
     return Promise.reject(error);

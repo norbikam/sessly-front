@@ -10,6 +10,8 @@ import { getBusinessCategories, searchBusinesses } from '../../api/business';
 import Colors from '../../constants/Colors';
 import { Business } from '../../types/api';
 import { Seo } from '../../components/Seo';
+import { formatApiError } from '../../api/errors';
+import { placeWord } from '../../utils/plural';
 
 type SortMode = 'rating' | 'name';
 
@@ -22,6 +24,7 @@ export default function CategoryScreen() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortMode>('rating');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -33,6 +36,10 @@ export default function CategoryScreen() {
         setBusinesses(items);
         const category = categories.find((item) => item.value === slug || item.slug === slug);
         if (category) setCategoryName(category.label || category.name);
+        setLoadError(null);
+      } catch (error) {
+        setLoadError(formatApiError(error, 'Nie udało się wczytać salonów w tej kategorii.'));
+        setBusinesses([]);
       } finally {
         setLoading(false);
       }
@@ -62,7 +69,7 @@ export default function CategoryScreen() {
         </TouchableOpacity>
         <View style={styles.headerText}>
           <Text style={styles.title}>{categoryName}</Text>
-          <Text style={styles.count}>{visibleBusinesses.length} {visibleBusinesses.length === 1 ? 'miejsce' : 'miejsca'}</Text>
+          <Text style={styles.count}>{visibleBusinesses.length} {placeWord(visibleBusinesses.length)}</Text>
         </View>
       </View>
 
@@ -91,11 +98,19 @@ export default function CategoryScreen() {
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
           ListEmptyComponent={
+            loadError ? (
+              <View style={styles.empty}>
+                <Ionicons name="cloud-offline-outline" size={52} color="#DC2626" />
+                <Text style={styles.emptyTitle}>Błąd wczytywania</Text>
+                <Text style={styles.emptyText}>{loadError}</Text>
+              </View>
+            ) : (
             <View style={styles.empty}>
               <Ionicons name="storefront-outline" size={52} color="#CBD5E1" />
               <Text style={styles.emptyTitle}>Brak wyników</Text>
               <Text style={styles.emptyText}>Zmień wyszukiwaną frazę lub wybierz inną kategorię.</Text>
             </View>
+            )
           }
           renderItem={({ item }) => (
             <TouchableOpacity style={styles.card} onPress={() => router.push(`/business/${item.slug}`)}>
@@ -107,16 +122,20 @@ export default function CategoryScreen() {
                 )}
               </View>
               <View style={styles.cardContent}>
-                <Text style={styles.businessName} numberOfLines={1}>{item.name}</Text>
+                <Text style={styles.businessName} numberOfLines={2}>{item.name}</Text>
                 <View style={styles.metaRow}>
                   <Ionicons name="location-outline" size={15} color="#64748B" />
                   <Text style={styles.metaText} numberOfLines={1}>{item.city || item.address_line1}</Text>
                 </View>
-                <View style={styles.metaRow}>
-                  <Ionicons name="star" size={15} color="#F59E0B" />
-                  <Text style={styles.rating}>{Number(item.rating_avg || 0).toFixed(1)}</Text>
-                  <Text style={styles.reviews}>({item.rating_count || 0})</Text>
-                </View>
+                {(item.rating_count || 0) > 0 && item.rating_avg != null ? (
+                  <View style={styles.metaRow}>
+                    <Ionicons name="star" size={15} color="#F59E0B" />
+                    <Text style={styles.rating}>{Number(item.rating_avg).toFixed(1)}</Text>
+                    <Text style={styles.reviews}>({item.rating_count})</Text>
+                  </View>
+                ) : (
+                  <Text style={styles.reviews}>Brak opinii</Text>
+                )}
               </View>
               <Ionicons name="chevron-forward" size={20} color="#94A3B8" />
             </TouchableOpacity>

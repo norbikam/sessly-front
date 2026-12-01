@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   View, Text, StyleSheet, TouchableOpacity, 
-  TextInput, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView 
+  TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -100,7 +100,7 @@ export default function EditBusinessProfileScreen() {
       
     } catch (e) {
       console.error('Błąd pobierania wizytówki:', e);
-      Alert.alert('Błąd', 'Nie udało się pobrać aktualnych danych salonu z serwera.');
+      notify('Błąd', 'Nie udało się pobrać aktualnych danych salonu z serwera.');
     } finally {
       setLoading(false);
     }
@@ -220,12 +220,12 @@ export default function EditBusinessProfileScreen() {
 
   const handleSave = async () => {
     if (!name || !phone || !address || !city) {
-      Alert.alert('Brak danych', 'Uzupełnij wymagane pola (Nazwa, Telefon, Ulica, Miasto).');
+      notify('Brak danych', 'Uzupełnij wymagane pola (Nazwa, Telefon, Ulica, Miasto).');
       return;
     }
     
     if (!businessId) {
-      Alert.alert('Błąd krytyczny', 'Brakuje identyfikatora biznesu. Odśwież stronę.');
+      notify('Błąd krytyczny', 'Brakuje identyfikatora biznesu. Odśwież stronę.');
       return;
     }
 

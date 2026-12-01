@@ -1,4 +1,4 @@
-import apiClient from './client';
+import { getAvailability } from './appointments';
 import { AvailabilitySlot } from '../types/api';
 
 /**
@@ -13,13 +13,7 @@ export const getBusinessAvailability = async (
   serviceId: string,
   date: string
 ): Promise<AvailabilitySlot> => {
-  const response = await apiClient.get<AvailabilitySlot>(
-    `/businesses/${businessSlug}/availability/`,
-    {
-      params: { service_id: serviceId, date },
-    }
-  );
-  return response.data;
+  return getAvailability(businessSlug, serviceId, date);
 };
 
 /**
