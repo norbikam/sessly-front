@@ -35,14 +35,22 @@ import { notify } from '../../utils/notify';
 import { Seo } from '../../components/Seo';
 import { classifySubscription } from '../../utils/subscriptionPrice';
 import {
-  catalogPriceLabel,
   locationCardPrice,
   discountPresentation,
   isDiscountQuote,
   showsDiscountEntry,
   type DiscountQuote,
 } from '../../utils/discountQuote';
+import {
+  isBillingPlan,
+  planChangeMessage,
+  planCopy,
+  plansFromCatalog,
+  scheduledPlanMessage,
+  type BillingPlanId,
+} from '../../utils/billingPlans';
 import { DiscountCodeField } from '../../components/billing/DiscountCodeField';
+import { PlanPicker } from '../../components/billing/PlanPicker';
 import { isAllowedCheckoutUrl } from '../../utils/safeUrl';
 import {
   SUBSCRIPTION_ANDROID,
@@ -84,6 +92,7 @@ export default function BusinessSubscriptionScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [storePrices, setStorePrices] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<Record<string, { code: string; quote: DiscountQuote | null; error: string | null }>>({});
+  const [selectedPlans, setSelectedPlans] = useState<Record<string, BillingPlanId>>({});
   const [payNow, setPayNow] = useState<Record<string, boolean>>({});
 
   const storeReady = isStoreBillingAvailable() && hasRevenueCatKey();
@@ -144,7 +153,7 @@ export default function BusinessSubscriptionScreen() {
   const onPurchase = async (sub: LocationSubscription) => {
     try {
       setBusyId(sub.business_id);
-      const result = await purchaseLocationSubscription(sub.business_id);
+      const result = await purchaseLocationSubscription(sub.business_id, selectedPlans[sub.business_id] || 'monthly');
       notify(result.ok ? 'Gotowe' : result.pending ? 'Płatność' : 'Płatność', result.message);
       await load();
     } catch (e: any) {
@@ -159,7 +168,7 @@ export default function BusinessSubscriptionScreen() {
     if (!draft?.code || !draft.quote) return;
     try {
       setBusyId(sub.business_id);
-      await applyDiscountCode(draft.code, sub.business_id);
+      await applyDiscountCode(draft.code, sub.business_id, selectedPlans[sub.business_id] || 'monthly');
       notify('Kod zastosowany', `Rabat zapisany tylko dla ${sub.business_name}. Inne lokalizacje bez zmian.`);
       await load();
     } catch (e) {
@@ -174,7 +183,11 @@ export default function BusinessSubscriptionScreen() {
     const code = sub.discount ? undefined : draft?.code;
     try {
       setBusyId(sub.business_id);
-      const result = await startLocationCheckout(sub.business_id, code);
+      const plan = selectedPlans[sub.business_id] || 'monthly';
+      const result = await startLocationCheckout(sub.business_id, code, plan);
+      if (result.scheduled_plan) {
+        notify('Plan', scheduledPlanMessage(result.scheduled_plan, formatDate(sub.current_period_end)));
+      }
       if (result.quote && isDiscountQuote(result.quote)) {
         setDrafts((current) => ({
           ...current,
@@ -228,13 +241,14 @@ export default function BusinessSubscriptionScreen() {
     if (!storeReady) return undefined;
     let cancelled = false;
     subs.forEach((sub) => {
-      void prepareLocationPurchase(sub.business_id).then((prepared) => {
+      const plan = selectedPlans[sub.business_id] || (isBillingPlan(sub.billing_interval) ? sub.billing_interval : 'monthly');
+      void prepareLocationPurchase(sub.business_id, plan).then((prepared) => {
         if (cancelled || !prepared.priceString) return;
-        setStorePrices((current) => ({ ...current, [sub.business_id]: prepared.priceString as string }));
+        setStorePrices((current) => ({ ...current, [`${sub.business_id}:${plan}`]: prepared.priceString as string }));
       }).catch(() => undefined);
     });
     return () => { cancelled = true; };
-  }, [storeReady, subs]);
+  }, [storeReady, subs, selectedPlans]);
 
   if (loading) {
     return (
@@ -244,10 +258,7 @@ export default function BusinessSubscriptionScreen() {
     );
   }
 
-  const catalogPrice = catalogPriceLabel(catalog);
-  const price = catalogPrice && !catalogPrice.startsWith('99,00')
-    ? catalogPrice
-    : '125,00 zł netto, VAT 28,75 zł, 153,75 zł brutto / miesiąc';
+  const billingPlans = plansFromCatalog(catalog);
   const allComplimentary = subs.length > 0 && subs.every((item) => item.plan === 'complimentary');
   const trialDays = catalog?.trial_days;
 
@@ -276,11 +287,11 @@ export default function BusinessSubscriptionScreen() {
         ) : (
         <View style={styles.currentCard}>
           <Text style={styles.currentLabel}>Model rozliczeń</Text>
-          <Text style={styles.currentPlan}>{price || 'Cena katalogowa niedostępna'}</Text>
-          <Text style={styles.currentStatus}>za każde miejsce (lokalizację)</Text>
+          <Text style={styles.currentPlan}>Każde miejsce ma własny plan</Text>
           <Text style={styles.note}>
-            {trialDays ? `Start: ${trialDays} dni bez opłat za każdą lokalizację. ` : ''}
-            {price ? `Potem ${price}.` : ''}
+            Miesiąc, 6 miesięcy albo rok. Płatność z góry za cały okres, potem odnowienie na taki sam okres.
+            {trialDays ? ` Nowa lokalizacja: ${trialDays} dni bez opłat.` : ''}
+            {' '}Zmiana planu zaczyna się po końcu opłaconego okresu.
           </Text>
           {Platform.OS === 'web' ? null : (
             <View style={styles.storeLinks}>
@@ -345,12 +356,39 @@ export default function BusinessSubscriptionScreen() {
             const offerCode = showsDiscountEntry(sub.plan);
             const saved = sub.discount && isDiscountQuote(sub.discount) ? sub.discount : null;
             const draft = drafts[sub.business_id];
+            const selected = selectedPlans[sub.business_id]
+              || (isBillingPlan(sub.billing_interval) ? sub.billing_interval : 'monthly');
+            const selectedPlan = billingPlans.find((item) => item.id === selected) || billingPlans[0];
+            const selectedCopy = planCopy(selectedPlan, billingPlans);
+            const currentInterval = isBillingPlan(sub.billing_interval) ? sub.billing_interval : null;
+            const upcoming = isBillingPlan(sub.scheduled_billing_interval) ? sub.scheduled_billing_interval : null;
+            const paidChange = offerCode
+              && currentInterval
+              && selected !== currentInterval
+              && Boolean(sub.current_period_end)
+              && sub.access_allowed
+              && !needsPay;
             const cardPrice = locationCardPrice({
               plan: sub.plan,
               name: sub.business_name,
-              regularLabel: price,
+              regularLabel: `${selectedCopy.monthlyNet}, ${selectedCopy.periodGross}`,
               quote: saved || draft?.quote || null,
             });
+            const choosePlan = (planId: BillingPlanId) => {
+              setSelectedPlans((current) => ({ ...current, [sub.business_id]: planId }));
+              setDrafts((current) => {
+                const existing = current[sub.business_id];
+                if (!existing?.code) return current;
+                return {
+                  ...current,
+                  [sub.business_id]: {
+                    ...existing,
+                    quote: null,
+                    error: 'Sprawdź kod ponownie — dotyczy wybranego planu.',
+                  },
+                };
+              });
+            };
             return (
               <View
                 key={sub.id}
@@ -380,6 +418,15 @@ export default function BusinessSubscriptionScreen() {
                 <Text style={styles.planPrice}>{cardPrice.price}</Text>
                 {cardPrice.scope ? <Text style={styles.scope}>{cardPrice.scope}</Text> : null}
                 <Text style={styles.meta}>{access.detail}</Text>
+                {offerCode ? (
+                  <PlanPicker plans={billingPlans} value={selected} onChange={choosePlan} />
+                ) : null}
+                {upcoming && sub.current_period_end ? (
+                  <Text style={styles.meta}>{scheduledPlanMessage(upcoming, formatDate(sub.current_period_end))}</Text>
+                ) : null}
+                {paidChange && selected !== upcoming ? (
+                  <Text style={styles.meta}>{planChangeMessage(formatDate(sub.current_period_end))}</Text>
+                ) : null}
                 {saved ? (
                   <Text style={styles.meta}>
                     Zapisany kod {saved.code} tylko dla {sub.business_name}. {discountPresentation(saved).duration}
@@ -389,6 +436,7 @@ export default function BusinessSubscriptionScreen() {
                   <DiscountCodeField
                     businessId={sub.business_id}
                     placeName={sub.business_name}
+                    plan={selected}
                     onChange={(code, quote, error) => {
                       setDrafts((current) => ({ ...current, [sub.business_id]: { code, quote, error } }));
                     }}
@@ -415,13 +463,17 @@ export default function BusinessSubscriptionScreen() {
                         Okres próbny {sub.business_name} trwa do {formatDate(sub.trial_ends_at)}. Jeśli zapłacisz teraz, płatny okres zacznie się od razu, a pozostałe dni próbne przepadną.
                       </Text>
                     ) : null}
-                    {(needsPay || payNow[sub.business_id]) ? (
+                    {(needsPay || payNow[sub.business_id] || paidChange) ? (
                       <TouchableOpacity
-                        style={[needsPay ? styles.buyBtn : styles.restoreBtn, (busy || Boolean(draft?.error)) && styles.btnDisabled]}
+                        style={[needsPay || paidChange ? styles.buyBtn : styles.restoreBtn, (busy || Boolean(draft?.error)) && styles.btnDisabled]}
                         disabled={busy || Boolean(draft?.error)}
                         onPress={() => void onCheckout(sub)}
                       >
-                        <Text style={needsPay ? styles.buyBtnText : styles.restoreBtnText}>Zapłać za {sub.business_name}</Text>
+                        <Text style={needsPay || paidChange ? styles.buyBtnText : styles.restoreBtnText}>
+                          {paidChange && !needsPay
+                            ? `Ustaw od ${formatDate(sub.current_period_end)}`
+                            : `Zapłać za ${sub.business_name}`}
+                        </Text>
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -430,8 +482,8 @@ export default function BusinessSubscriptionScreen() {
                   <>
                     <Text style={styles.meta}>
                       {sub.status === 'trialing' && sub.trial_ends_at
-                        ? subscriptionVariantA(sub.business_name, formatDate(sub.trial_ends_at), storePrices[sub.business_id] || price || 'cena ze sklepu')
-                        : subscriptionVariantB(sub.business_name, storePrices[sub.business_id] || price || 'cena ze sklepu')}
+                        ? subscriptionVariantA(sub.business_name, formatDate(sub.trial_ends_at), storePrices[`${sub.business_id}:${selected}`] || selectedCopy.periodGross)
+                        : subscriptionVariantB(sub.business_name, storePrices[`${sub.business_id}:${selected}`] || selectedCopy.periodGross)}
                     </Text>
                     {Platform.OS === 'web' ? null : (
                       <Text style={styles.meta}>{Platform.OS === 'android' ? SUBSCRIPTION_ANDROID : SUBSCRIPTION_IOS}</Text>
@@ -467,7 +519,7 @@ export default function BusinessSubscriptionScreen() {
 
                 {offerCode && Platform.OS !== 'web' ? (
                   <View style={styles.actions}>
-                    {needsPay || sub.status === 'trialing' ? (
+                    {needsPay || sub.status === 'trialing' || paidChange ? (
                       <TouchableOpacity
                         style={[styles.buyBtn, (!storeReady || busy) && styles.btnDisabled]}
                         disabled={!storeReady || busy}
@@ -477,7 +529,9 @@ export default function BusinessSubscriptionScreen() {
                           <ActivityIndicator color="#fff" />
                         ) : (
                           <Text style={styles.buyBtnText}>
-                            {subscribeButton(storePrices[sub.business_id] || '125,00 zł netto / 153,75 zł brutto')}
+                            {paidChange && !needsPay
+                              ? `Ustaw od ${formatDate(sub.current_period_end)}`
+                              : subscribeButton(storePrices[`${sub.business_id}:${selected}`] || selectedCopy.periodGross)}
                           </Text>
                         )}
                       </TouchableOpacity>

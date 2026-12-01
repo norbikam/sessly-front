@@ -2,6 +2,7 @@ import { Linking, Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 import apiClient from '../api/client';
+import { isBillingPlan, storeProductId, type BillingPlanId } from './billingPlans';
 import { missingProductMessage, purchaseOutcome, selectStorePackage } from './purchasePolicy';
 
 type PurchasesModule = typeof import('react-native-purchases');
@@ -50,7 +51,7 @@ async function loadPurchases(): Promise<PurchasesModule['default'] | null> {
 }
 
 /** Log into RevenueCat as loc_<businessId> for 1:1 location billing. */
-export async function prepareLocationPurchase(businessId: string): Promise<{
+export async function prepareLocationPurchase(businessId: string, plan?: BillingPlanId): Promise<{
   appUserId: string;
   productId: string;
   priceString: string | null;
@@ -62,7 +63,10 @@ export async function prepareLocationPurchase(businessId: string): Promise<{
   );
   const offer = data?.data || data;
   const appUserId: string = offer.revenuecat_app_user_id;
-  const productId: string = offer.product_id;
+  const offered = typeof offer.product_id === 'string' ? offer.product_id : '';
+  const productId = plan
+    ? storeProductId(plan)
+    : (isBillingPlan(offered) ? storeProductId(offered) : offered || storeProductId('monthly'));
 
   const RC = await loadPurchases();
   const key = apiKeyForPlatform();
@@ -111,7 +115,7 @@ export async function prepareLocationPurchase(businessId: string): Promise<{
   };
 }
 
-export async function purchaseLocationSubscription(businessId: string): Promise<{
+export async function purchaseLocationSubscription(businessId: string, plan: BillingPlanId = 'monthly'): Promise<{
   ok: boolean;
   pending?: boolean;
   message: string;
@@ -123,7 +127,7 @@ export async function purchaseLocationSubscription(businessId: string): Promise<
     };
   }
 
-  const prepared = await prepareLocationPurchase(businessId);
+  const prepared = await prepareLocationPurchase(businessId, plan);
   const RC = await loadPurchases();
   if (!RC || !prepared.packageToBuy) {
     return {

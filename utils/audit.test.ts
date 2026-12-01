@@ -96,6 +96,7 @@ test('store purchase succeeds only with the named product and an active entitlem
   assert.equal(selectStorePackage(packages, 'missing'), null);
   assert.equal(selectStorePackage(packages, '')?.identifier, undefined);
   assert.equal(selectStorePackage(packages, 'sessly_location_monthly')?.identifier, 'custom');
+  assert.equal(selectStorePackage(packages, 'com.sessly.app.location.monthly')?.identifier, 'custom');
   assert.match(missingProductMessage('sessly_location_monthly'), /sessly_location_monthly/);
   assert.equal(purchaseOutcome(true).ok, true);
   assert.equal(purchaseOutcome(false).ok, false);

@@ -2,19 +2,27 @@ import React, { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { validateDiscountCode } from '../../api/payments';
 import { formatApiError } from '../../api/errors';
-import { discountPresentation, type DiscountQuote } from '../../utils/discountQuote';
+import { type BillingPlanId } from '../../utils/billingPlans';
+import { discountPresentation, formatMoneyAmount, type DiscountQuote } from '../../utils/discountQuote';
 
 type Props = {
   businessId: string;
   placeName: string;
+  plan: BillingPlanId;
   onChange: (code: string, quote: DiscountQuote | null, error: string | null) => void;
 };
 
-export function DiscountCodeField({ businessId, placeName, onChange }: Props) {
+export function DiscountCodeField({ businessId, placeName, plan, onChange }: Props) {
   const [code, setCode] = useState('');
   const [checking, setChecking] = useState(false);
   const [quote, setQuote] = useState<DiscountQuote | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [seenPlan, setSeenPlan] = useState(plan);
+  if (seenPlan !== plan) {
+    setSeenPlan(plan);
+    setQuote(null);
+    setError(code.trim() ? 'Sprawdź kod ponownie — dotyczy wybranego planu.' : null);
+  }
 
   const apply = async () => {
     const trimmed = code.trim().toUpperCase();
@@ -27,7 +35,7 @@ export function DiscountCodeField({ businessId, placeName, onChange }: Props) {
     try {
       setChecking(true);
       setError(null);
-      const next = await validateDiscountCode(trimmed, businessId);
+      const next = await validateDiscountCode(trimmed, businessId, plan);
       setQuote(next);
       onChange(trimmed, next, null);
     } catch (err) {
@@ -67,7 +75,11 @@ export function DiscountCodeField({ businessId, placeName, onChange }: Props) {
       {view ? (
         <View style={styles.quote}>
           {quote?.description ? <Text style={styles.quoteTitle}>{quote.description}</Text> : null}
-          <Text style={styles.quoteLine}>{view.now}</Text>
+          <Text style={styles.quoteLine}>
+            {quote?.period_discounted?.gross
+              ? `${formatMoneyAmount(quote.period_discounted.net)} netto, ${formatMoneyAmount(quote.period_discounted.gross)} brutto za cały okres`
+              : view.now}
+          </Text>
           <Text style={styles.quoteLine}>{view.duration}</Text>
           {view.after ? <Text style={styles.quoteLine}>{view.after}</Text> : null}
           {quote?.extra_trial_days ? (

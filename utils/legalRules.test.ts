@@ -59,5 +59,8 @@ test('review authors follow medical and deleted-account labels', () => {
 
 test('published pricing is the delivered cennik, not a placeholder', () => {
   assert.match(PRICING_BODY, /125,00 zł netto/);
+  assert.match(PRICING_BODY, /110,00 zł netto \/ miesiąc/);
+  assert.match(PRICING_BODY, /811,80 zł brutto/);
+  assert.match(PRICING_BODY, /1461,24 zł brutto/);
   assert.equal(/Tu wstawimy/.test(PRICING_BODY), false);
 });
