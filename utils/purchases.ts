@@ -3,13 +3,26 @@ import Constants from 'expo-constants';
 
 import apiClient from '../api/client';
 import { isBillingPlan, storeProductId, type BillingPlanId } from './billingPlans';
-import { missingProductMessage, purchaseOutcome, selectStorePackage } from './purchasePolicy';
+import { missingProductMessage, selectStorePackage } from './purchasePolicy';
+import { accessDecision } from './securityPolicy';
 
 type PurchasesModule = typeof import('react-native-purchases');
 
 let Purchases: PurchasesModule['default'] | null = null;
 let sdkConfigured = false;
 let loggedInAs: string | null = null;
+
+async function locationAccessAllowed(businessId: string): Promise<boolean> {
+  try {
+    const response = await apiClient.get<any>(
+      `/payments/location-subscriptions/${businessId}/`,
+    );
+    const data = response.data?.data || response.data;
+    return data?.access_allowed === true;
+  } catch {
+    return false;
+  }
+}
 
 function apiKeyForPlatform(): string {
   const extra = (Constants.expoConfig?.extra || {}) as Record<string, string | undefined>;
@@ -137,11 +150,10 @@ export async function purchaseLocationSubscription(businessId: string, plan: Bil
   }
 
   try {
-    const { customerInfo } = await RC.purchasePackage(prepared.packageToBuy);
-    const entitlementId =
-      process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID || 'location_access';
-    const active = Boolean(customerInfo.entitlements.active[entitlementId]);
-    return purchaseOutcome(active);
+    await RC.purchasePackage(prepared.packageToBuy);
+    // The client picks the store product. Access is granted only after the API
+    // reports access_allowed (RevenueCat webhook), not from the local receipt.
+    return accessDecision(await locationAccessAllowed(businessId));
   } catch (e: any) {
     if (e?.userCancelled) {
       return { ok: false, message: 'Anulowano.' };
@@ -166,14 +178,12 @@ export async function restoreLocationPurchases(businessId: string): Promise<{
     return { ok: false, message: prepared.offeringError || 'SDK niedostępne.' };
   }
   try {
-    const info = await RC.restorePurchases();
-    const entitlementId =
-      process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID || 'location_access';
-    const active = Boolean(info.entitlements.active[entitlementId]);
+    await RC.restorePurchases();
+    const allowed = await locationAccessAllowed(businessId);
     return {
-      ok: active,
-      message: active
-        ? 'Przywrócono zakup.'
+      ok: allowed,
+      message: allowed
+        ? 'Serwer potwierdził przywrócony dostęp.'
         : 'Nie znaleziono aktywnej subskrypcji dla tej lokalizacji.',
     };
   } catch (e: any) {

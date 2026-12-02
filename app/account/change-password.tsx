@@ -59,12 +59,9 @@ export default function ChangePasswordScreen() {
 
     try {
       setLoading(true);
-      console.log('📤 [ChangePassword] Changing password...');
 
       // Call backend API
       await changePassword(oldPassword, newPassword, confirmPassword);
-
-      console.log('✅ [ChangePassword] Password changed successfully');
 
       notify('Sukces', 'Hasło zostało zmienione', () => goBackToApp(router, '/(tabs)/account'));
     } catch (error: unknown) {

@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
+import { pickLibraryImage } from '../../utils/pickImage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Calendar } from 'react-native-calendars';
 import {
@@ -183,21 +183,14 @@ export default function ServiceFormScreen() {
   };
 
   const handlePickImage = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      notify('Brak dostępu', 'Zezwól aplikacji na dostęp do zdjęć.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+    const asset = await pickLibraryImage({
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.85,
     });
-    if (!result.canceled) {
-      setImageBroken(false);
-      setImageAsset(result.assets[0]);
-    }
+    if (!asset) return;
+    setImageBroken(false);
+    setImageAsset(asset);
   };
 
   const webDropProps = useMemo(() => {

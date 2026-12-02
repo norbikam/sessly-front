@@ -5,7 +5,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
-import * as ImagePicker from 'expo-image-picker';
+import { pickLibraryImage } from '../../utils/pickImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addBusinessStaff, getBusinessStaff, removeBusinessStaff, UploadAsset } from '../../api/business';
@@ -45,18 +45,12 @@ export default function StaffScreen() {
   }, [load]);
 
   const pickAvatar = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      notify('Brak dostępu', 'Zezwól aplikacji na dostęp do zdjęć.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+    const asset = await pickLibraryImage({
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.85,
     });
-    if (!result.canceled) setAvatar(result.assets[0]);
+    if (asset) setAvatar(asset);
   };
 
   const add = async () => {

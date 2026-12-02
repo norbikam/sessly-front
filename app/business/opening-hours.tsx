@@ -60,8 +60,8 @@ export default function OpeningHoursScreen() {
           })
         );
       }
-    } catch (e) {
-      console.log('Nie udało się pobrać godzin (może to pierwszy raz)', e);
+    } catch {
+      console.log('Nie udało się pobrać godzin (może to pierwszy raz)');
     } finally {
       setLoading(false);
     }

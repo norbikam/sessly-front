@@ -58,13 +58,27 @@ function mapHtml() {
     }).addTo(map);
     const layer = L.layerGroup().addTo(map);
     let userLayer = null;
+    function textOnly(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function parentOrigin() {
+      if (window.location && window.location.origin && window.location.origin !== 'null') {
+        return window.location.origin;
+      }
+      return 'https://sessly.pl';
+    }
     function post(id) {
       const msg = JSON.stringify({ type: 'marker', id: id });
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
         window.ReactNativeWebView.postMessage(msg);
       }
       if (window.parent && window.parent !== window) {
-        window.parent.postMessage(msg, '*');
+        window.parent.postMessage(msg, parentOrigin());
       }
     }
     function render(data) {
@@ -79,7 +93,7 @@ function mapHtml() {
           iconAnchor: [22, 22],
         });
         const marker = L.marker([m.latitude, m.longitude], { icon: icon }).addTo(layer);
-        if (m.title) marker.bindTooltip(m.title, { direction: 'top', offset: [0, -16] });
+        if (m.title) marker.bindTooltip(textOnly(m.title), { direction: 'top', offset: [0, -16] });
         marker.on('click', function () { post(m.id); });
       });
       if (userLayer) { map.removeLayer(userLayer); userLayer = null; }
@@ -103,7 +117,7 @@ function mapHtml() {
       window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'ready' }));
     }
     if (window.parent && window.parent !== window) {
-      window.parent.postMessage(JSON.stringify({ type: 'ready' }), '*');
+      window.parent.postMessage(JSON.stringify({ type: 'ready' }), parentOrigin());
     }
   </script>
 </body>
@@ -139,7 +153,10 @@ export function OsmMapView({
   const publish = (frame: MapFrame) => {
     const message = JSON.stringify({ type: 'sessly-map', ...frame });
     if (Platform.OS === 'web') {
-      frameRef.current?.contentWindow?.postMessage(message, '*');
+      const target = typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : '*';
+      frameRef.current?.contentWindow?.postMessage(message, target);
       return;
     }
     webRef.current?.postMessage(message);
@@ -167,6 +184,9 @@ export function OsmMapView({
     if (Platform.OS !== 'web') return undefined;
     const onWindowMessage = (event: MessageEvent) => {
       if (typeof event.data !== 'string') return;
+      const frameWindow = frameRef.current?.contentWindow;
+      if (frameWindow && event.source !== frameWindow) return;
+      if (event.origin !== window.location.origin && event.origin !== 'null') return;
       handleRaw(event.data);
     };
     window.addEventListener('message', onWindowMessage);

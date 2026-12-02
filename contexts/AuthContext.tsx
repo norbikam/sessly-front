@@ -7,6 +7,8 @@ import {
   logout as apiLogout,
   getCurrentUser,
 } from '../api/auth';
+import { restoreSession } from '../api/client';
+import { redactError } from '../utils/securityPolicy';
 import { RegisterRequest, User } from '../types/api';
 import {
   clearUserProfile,
@@ -51,7 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function loadStoredUser() {
     try {
       const storedUserStr = await getStoredUserProfile();
-      const accessToken = await getToken();
+      let accessToken = await getToken();
+      if (!accessToken) accessToken = await restoreSession();
 
       if (storedUserStr && accessToken) {
         setUser(JSON.parse(storedUserStr));
@@ -72,12 +75,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           return;
         } catch (refreshError) {
-          console.error('Failed to refresh stored user from API:', refreshError);
+          console.error('Failed to refresh stored user from API:', redactError(refreshError));
         }
       }
       setSavedAccounts(await getSavedAccounts());
     } catch (error) {
-      console.error('Failed to load stored user:', error);
+      console.error('Failed to load stored user:', redactError(error));
     } finally {
       setIsLoading(false);
     }
@@ -117,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setUser(userData);
     } catch (error: any) {
-      console.error('❌ [AuthContext] Login error:', error);
+      console.error('Login error:', redactError(error));
       throw error;
     }
   };
@@ -165,7 +168,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await login({ username, password }, true);
       return;
     }
-    if (!account.refreshToken) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
+    if (!account.accessToken || !account.refreshToken) {
+      throw new Error('Sesja wygasła. Zaloguj się ponownie.');
+    }
     await saveToken(account.accessToken, account.refreshToken);
     setIsPersistentSession(true);
     await persistUser(account.user, true);
@@ -207,7 +212,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(userData);
       await syncSavedAccountProfile(userData);
     } catch (error) {
-      console.error('❌ [AuthContext] Failed to refresh user from API:', error);
+      console.error('Failed to refresh user from API:', redactError(error));
     }
   };
 

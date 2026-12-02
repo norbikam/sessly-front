@@ -65,5 +65,8 @@
     "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "brace-expansion@1": "1.1.22"
+  }
 }

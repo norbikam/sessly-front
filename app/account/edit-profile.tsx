@@ -12,8 +12,8 @@ import {
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
 import { goBackToApp } from '../../utils/navigation';
+import { pickLibraryImage } from '../../utils/pickImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { updateCurrentUser } from '../../api/auth';
 import Colors from '../../constants/Colors';
@@ -38,21 +38,14 @@ export default function EditProfileScreen() {
   const initial = (firstName || user?.username || '?').trim().charAt(0).toUpperCase();
 
   const handlePickAvatar = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      notify('Brak dostępu', 'Zezwól aplikacji na dostęp do zdjęć.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+    const asset = await pickLibraryImage({
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.85,
     });
-    if (!result.canceled) {
-      setAvatarBroken(false);
-      setAvatarAsset(result.assets[0]);
-    }
+    if (!asset) return;
+    setAvatarBroken(false);
+    setAvatarAsset(asset);
   };
 
   const handleSave = async () => {

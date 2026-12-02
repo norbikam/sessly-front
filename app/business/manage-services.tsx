@@ -171,8 +171,8 @@ export default function ManageServicesScreen() {
       ]);
       setCategories(categoryData);
       setServices(Array.isArray(data) ? data : []);
-    } catch (e: any) {
-      console.error('Błąd ładowania usług:', e?.response?.data || e.message);
+    } catch {
+      console.error('Błąd ładowania usług');
       notify('Błąd', 'Nie udało się wczytać cennika.');
     } finally {
       setLoading(false);

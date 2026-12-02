@@ -1,12 +1,24 @@
 // utils/storage.ts — tokens: SecureStore (native) / session|localStorage (web)
+//
+// Web cannot move JWTs into HttpOnly cookies without an API change.
+// Access tokens are tab-scoped (sessionStorage). Remember-me persists only
+// the refresh token in localStorage. Saved browser accounts keep a profile
+// label, never a token. Native tokens stay in SecureStore; a SecureStore
+// failure drops the value instead of copying it into AsyncStorage.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { User } from '../types/api';
+import {
+  ACCESS_TOKEN_KEY,
+  readWebToken,
+  REFRESH_TOKEN_KEY,
+  stripWebAccountSecrets,
+  writeWebToken,
+} from './securityPolicy';
 
-const TOKEN_KEY = 'access_token';
-const REFRESH_TOKEN_KEY = 'refresh_token';
+const TOKEN_KEY = ACCESS_TOKEN_KEY;
 const USER_KEY = 'user';
 const SAVED_ACCOUNTS_KEY = 'sessly_saved_accounts';
 
@@ -56,35 +68,17 @@ async function nativeDelete(key: string): Promise<void> {
   await AsyncStorage.removeItem(key);
 }
 
-function webTokenStore(persist: boolean): Storage {
-  if (typeof window === 'undefined') {
-    throw new Error('Web storage unavailable');
-  }
-  // Remember-me → localStorage; otherwise sessionStorage (clears with tab).
-  return persist ? window.localStorage : window.sessionStorage;
-}
-
-function webReadToken(key: string): string | null {
+function webStores() {
   if (typeof window === 'undefined') return null;
-  return (
-    window.sessionStorage.getItem(key) ||
-    window.localStorage.getItem(key)
-  );
-}
-
-function webWriteToken(key: string, value: string, persist: boolean): void {
-  const store = webTokenStore(persist);
-  store.setItem(key, value);
-  // Avoid leaving copies in the other store.
-  const other = persist ? window.sessionStorage : window.localStorage;
-  other.removeItem(key);
+  return { session: window.sessionStorage, local: window.localStorage };
 }
 
 function webClearTokens(): void {
-  if (typeof window === 'undefined') return;
+  const stores = webStores();
+  if (!stores) return;
   for (const key of [TOKEN_KEY, REFRESH_TOKEN_KEY]) {
-    window.sessionStorage.removeItem(key);
-    window.localStorage.removeItem(key);
+    stores.session.removeItem(key);
+    stores.local.removeItem(key);
   }
 }
 
@@ -104,20 +98,12 @@ const writeSavedAccountsValue = async (value: string): Promise<void> => {
   await nativeSet(SAVED_ACCOUNTS_KEY, value);
 };
 
-function withoutWebSecrets(accounts: SavedAccount[]): SavedAccount[] {
-  return accounts.map((account) => ({
-    ...account,
-    accessToken: '',
-    refreshToken: '',
-  }));
-}
-
 export const getSavedAccounts = async (): Promise<SavedAccount[]> => {
   try {
     const raw = await readSavedAccountsValue();
     const accounts: SavedAccount[] = raw ? JSON.parse(raw) : [];
     if (Platform.OS !== 'web') return accounts;
-    const stripped = withoutWebSecrets(accounts);
+    const stripped = stripWebAccountSecrets(accounts);
     const hadSecrets = accounts.some((account) => account.accessToken || account.refreshToken);
     if (hadSecrets) await writeSavedAccountsValue(JSON.stringify(stripped));
     return stripped;
@@ -158,8 +144,11 @@ export const saveToken = async (
   if (!persist) {
     if (Platform.OS === 'web') {
       webClearTokens();
-      webWriteToken(TOKEN_KEY, accessToken, false);
-      webWriteToken(REFRESH_TOKEN_KEY, refreshToken, false);
+      const stores = webStores();
+      if (stores) {
+        writeWebToken(stores, TOKEN_KEY, accessToken, false);
+        writeWebToken(stores, REFRESH_TOKEN_KEY, refreshToken, false);
+      }
     } else {
       await nativeDelete(TOKEN_KEY);
       await nativeDelete(REFRESH_TOKEN_KEY);
@@ -168,8 +157,10 @@ export const saveToken = async (
   }
 
   if (Platform.OS === 'web') {
-    webWriteToken(TOKEN_KEY, accessToken, true);
-    webWriteToken(REFRESH_TOKEN_KEY, refreshToken, true);
+    const stores = webStores();
+    if (!stores) return;
+    writeWebToken(stores, TOKEN_KEY, accessToken, true);
+    writeWebToken(stores, REFRESH_TOKEN_KEY, refreshToken, true);
   } else {
     await nativeSet(TOKEN_KEY, accessToken);
     await nativeSet(REFRESH_TOKEN_KEY, refreshToken);
@@ -179,8 +170,10 @@ export const saveToken = async (
 export const getToken = async (): Promise<string | null> => {
   try {
     if (memoryAccessToken) return memoryAccessToken;
-    const token =
-      Platform.OS === 'web' ? webReadToken(TOKEN_KEY) : await nativeGet(TOKEN_KEY);
+    const stores = webStores();
+    const token = Platform.OS === 'web'
+      ? (stores ? readWebToken(stores, TOKEN_KEY) : null)
+      : await nativeGet(TOKEN_KEY);
     memoryAccessToken = token;
     return token;
   } catch {
@@ -191,10 +184,10 @@ export const getToken = async (): Promise<string | null> => {
 export const getRefreshToken = async (): Promise<string | null> => {
   try {
     if (memoryRefreshToken) return memoryRefreshToken;
-    const token =
-      Platform.OS === 'web'
-        ? webReadToken(REFRESH_TOKEN_KEY)
-        : await nativeGet(REFRESH_TOKEN_KEY);
+    const stores = webStores();
+    const token = Platform.OS === 'web'
+      ? (stores ? readWebToken(stores, REFRESH_TOKEN_KEY) : null)
+      : await nativeGet(REFRESH_TOKEN_KEY);
     memoryRefreshToken = token;
     return token;
   } catch {
@@ -204,17 +197,13 @@ export const getRefreshToken = async (): Promise<string | null> => {
 
 export const updateAccessToken = async (accessToken: string): Promise<void> => {
   memoryAccessToken = accessToken;
-  if (sessionOnly) {
-    if (Platform.OS === 'web') {
-      webWriteToken(TOKEN_KEY, accessToken, false);
-    }
+  if (Platform.OS === 'web') {
+    const stores = webStores();
+    if (stores) writeWebToken(stores, TOKEN_KEY, accessToken, false);
     return;
   }
-  if (Platform.OS === 'web') {
-    webWriteToken(TOKEN_KEY, accessToken, true);
-  } else {
-    await nativeSet(TOKEN_KEY, accessToken);
-  }
+  if (sessionOnly) return;
+  await nativeSet(TOKEN_KEY, accessToken);
 };
 
 export const removeToken = async (): Promise<void> => {
@@ -223,8 +212,10 @@ export const removeToken = async (): Promise<void> => {
   sessionOnly = false;
   if (Platform.OS === 'web') {
     webClearTokens();
-    window.localStorage.removeItem(USER_KEY);
-    window.sessionStorage.removeItem(USER_KEY);
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(USER_KEY);
+      window.sessionStorage.removeItem(USER_KEY);
+    }
   } else {
     await nativeDelete(TOKEN_KEY);
     await nativeDelete(REFRESH_TOKEN_KEY);
@@ -253,6 +244,7 @@ export const saveUserProfile = async (user: User, persist = true): Promise<void>
 
 export const getStoredUserProfile = async (): Promise<string | null> => {
   if (Platform.OS === 'web') {
+    if (typeof window === 'undefined') return null;
     return (
       window.sessionStorage.getItem(USER_KEY) ||
       window.localStorage.getItem(USER_KEY)
@@ -263,6 +255,7 @@ export const getStoredUserProfile = async (): Promise<string | null> => {
 
 export const clearUserProfile = async (): Promise<void> => {
   if (Platform.OS === 'web') {
+    if (typeof window === 'undefined') return;
     window.localStorage.removeItem(USER_KEY);
     window.sessionStorage.removeItem(USER_KEY);
   } else {

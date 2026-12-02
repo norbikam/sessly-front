@@ -79,13 +79,13 @@ export const getUserAppointments = async (
     } else if (response.data?.data && Array.isArray(response.data.data)) {
       appointments = response.data.data;
     } else {
-      console.warn('⚠️ [getUserAppointments] Unexpected format:', response.data);
+      console.warn('getUserAppointments: unexpected format');
       return [];
     }
 
     return appointments;
   } catch (error: any) {
-    console.error('❌ [getUserAppointments] Error:', error);
+    console.error('❌ [getUserAppointments] Error:');
 
     // Jeśli endpoint nie istnieje (404), zwróć pustą tablicę
     if (error?.response?.status === 404) {
@@ -114,7 +114,7 @@ export const getAppointmentDetail = async (
     );
     return response.data;
   } catch (error) {
-    console.error('❌ [getAppointmentDetail] Error:', error);
+    console.error('❌ [getAppointmentDetail] Error:');
     throw error;
   }
 };
@@ -139,7 +139,7 @@ export const cancelAppointment = async (
     }
     return response.data as Appointment;
   } catch (error) {
-    console.error('❌ [cancelAppointment] Error:', error);
+    console.error('❌ [cancelAppointment] Error:');
     throw error;
   }
 };
@@ -167,7 +167,7 @@ export const rescheduleAppointment = async (
     }
     return response.data as Appointment;
   } catch (error) {
-    console.error('❌ [rescheduleAppointment] Error:', error);
+    console.error('❌ [rescheduleAppointment] Error:');
     throw error;
   }
 };
@@ -189,7 +189,7 @@ export const createAppointment = async (
     );
     return response.data;
   } catch (error: any) {
-    console.error('❌ [createAppointment] Error:', error);
+    console.error('❌ [createAppointment] Error:');
 
     const payload = error?.response?.data;
     const errorMessage =
@@ -239,7 +239,7 @@ export const getAvailability = async (
     
     return response.data;
   } catch (error) {
-    console.error('❌ [getAvailability] Error:', error);
+    console.error('❌ [getAvailability] Error:');
     throw error;
   }
 };
@@ -253,7 +253,7 @@ export const deleteAppointment = async (appointmentId: string): Promise<void> =>
   try {
     await apiClient.delete(`/users/appointments/${appointmentId}/`);
   } catch (error) {
-    console.error('❌ [deleteAppointment] Error:', error);
+    console.error('❌ [deleteAppointment] Error:');
     throw error;
   }
 };
@@ -309,7 +309,7 @@ export const getBusinessAppointments = async (
 
     return [];
   } catch (error) {
-    console.error('❌ [getBusinessAppointments] Error:', error);
+    console.error('❌ [getBusinessAppointments] Error:');
     throw error;
   }
 };
@@ -335,7 +335,7 @@ export const confirmAppointment = async (
     );
     return response.data;
   } catch (error) {
-    console.error('❌ [confirmAppointment] Error:', error);
+    console.error('❌ [confirmAppointment] Error:');
     throw error;
   }
 };
@@ -416,7 +416,7 @@ export const cancelBusinessAppointment = async (
     );
     return response.data;
   } catch (error) {
-    console.error('❌ [cancelBusinessAppointment] Error:', error);
+    console.error('❌ [cancelBusinessAppointment] Error:');
     throw error;
   }
 };
@@ -434,7 +434,7 @@ export const deleteBusinessAppointment = async (
   try {
     await apiClient.delete(`/businesses/${businessSlug}/appointments/${appointmentId}/`);
   } catch (error) {
-    console.error('❌ [deleteBusinessAppointment] Error:', error);
+    console.error('❌ [deleteBusinessAppointment] Error:');
     throw error;
   }
 };

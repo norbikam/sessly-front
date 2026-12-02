@@ -13,9 +13,7 @@
       "buildNumber": "1",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Sessly używa lokalizacji, aby pokazać salony w Twojej okolicy na mapie.",
-        "NSCameraUsageDescription": "Sessly potrzebuje aparatu, aby dodać zdjęcie profilu, logo lub galerię salonu.",
-        "NSPhotoLibraryUsageDescription": "Sessly potrzebuje dostępu do zdjęć, aby ustawić avatar, logo lub zdjęcia usług.",
-        "NSPhotoLibraryAddUsageDescription": "Sessly może zapisać wybrane zdjęcia w Twojej galerii.",
+        "NSPhotoLibraryUsageDescription": "Sessly używa systemowego wyboru zdjęcia, aby ustawić avatar, logo lub zdjęcie usługi. Nie przegląda całej galerii.",
         "NSUserNotificationsUsageDescription": "Sessly wysyła powiadomienia o rezerwacjach i przypomnieniach o wizytach.",
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
@@ -63,12 +61,19 @@
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
-        "CAMERA",
-        "READ_MEDIA_IMAGES",
-        "READ_EXTERNAL_STORAGE",
         "POST_NOTIFICATIONS",
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
@@ -108,10 +113,10 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Sessly potrzebuje dostępu do zdjęć, aby ustawić avatar, logo lub galerię.",
-          "cameraPermission": "Sessly potrzebuje aparatu, aby dodać zdjęcie profilu lub salonu."
+          "photosPermission": "Sessly używa systemowego wyboru zdjęcia, aby ustawić avatar, logo lub zdjęcie usługi."
         }
       ],
+      "./plugins/withAndroidHardening.js",
       [
         "expo-location",
         {

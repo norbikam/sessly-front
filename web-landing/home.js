@@ -322,7 +322,7 @@
       points.forEach((point) => {
         L.marker([Number(point.lat), Number(point.lng)], { icon, alt: point.name })
           .addTo(mapInstance)
-          .bindTooltip(point.name, { permanent: points.length === 1, direction: 'top', offset: [0, -32] });
+          .bindTooltip(escapeHtml(point.name), { permanent: points.length === 1, direction: 'top', offset: [0, -32] });
         bounds.push([Number(point.lat), Number(point.lng)]);
       });
       if (bounds.length === 1) mapInstance.setView(bounds[0], 14);

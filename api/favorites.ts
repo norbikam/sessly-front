@@ -15,7 +15,7 @@ export const getFavorites = async (): Promise<Business[]> => {
     }
     return Array.isArray(data) ? data : [];
   } catch (error) {
-    console.error('❌ [getFavorites API] Error:', error);
+    console.error('❌ [getFavorites API] Error:');
     return [];
   }
 };
@@ -28,7 +28,7 @@ export const toggleFavoriteApi = async (businessId: string): Promise<{detail: st
     const response = await apiClient.post(`/users/favorites/${businessId}/`);
     return response.data;
   } catch (error) {
-    console.error('❌ [toggleFavoriteApi] Error:', error);
+    console.error('❌ [toggleFavoriteApi] Error:');
     throw error;
   }
 };

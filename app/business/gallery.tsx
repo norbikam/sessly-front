@@ -13,7 +13,7 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
-import * as ImagePicker from 'expo-image-picker';
+import { pickLibraryImage } from '../../utils/pickImage';
 
 import {
   deleteBusinessImage,
@@ -74,17 +74,11 @@ export default function BusinessGalleryScreen() {
   };
 
   const handlePick = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      notify('Brak dostępu', 'Zezwól aplikacji na dostęp do zdjęć.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+    const asset = await pickLibraryImage({
       allowsEditing: true,
       quality: 0.85,
     });
-    if (!result.canceled) setAsset(result.assets[0]);
+    if (asset) setAsset(asset);
   };
 
   const handleDelete = async (image: BusinessImage) => {

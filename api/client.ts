@@ -118,8 +118,8 @@ apiClient.interceptors.request.use(
           config.url = qs ? `${path}/?${qs}` : `${path}/`;
         }
       }
-    } catch (e) {
-      console.error('Request interceptor error:', e);
+    } catch {
+      // Never log the interceptor error: it can carry the Authorization header.
     }
     return config;
   },
@@ -156,6 +156,7 @@ apiClient.interceptors.response.use(
         return apiClient(originalRequest);
       }
 
+      // Do not replay the call without Authorization. A stale session logs out.
       const hadSession = Boolean(
         originalRequest.headers?.Authorization
         || originalRequest.headers?.authorization,
@@ -168,6 +169,18 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+/** Restore an access token from memory/session, or rotate the refresh token. */
+export async function restoreSession(): Promise<string | null> {
+  const existing = await getToken();
+  if (existing) return existing;
+  try {
+    return await refreshAccessToken();
+  } catch {
+    await removeToken();
+    return null;
+  }
+}
 
 export default apiClient;
 export const api = apiClient;

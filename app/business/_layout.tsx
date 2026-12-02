@@ -1,46 +1,26 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { RequireAuth } from '../../components/RequireAuth';
 import Colors from '../../constants/Colors';
 import { Breakpoints } from '../../constants/designTokens';
 import { useViewportWidth } from '../../hooks/useResponsive';
-
-/** Owner tool routes under /business/* (not public /business/[slug]). */
-const OWNER_SEGMENTS = new Set([
-  'edit-profile',
-  'manage-services',
-  'service-form',
-  'categories',
-  'opening-hours',
-  'gallery',
-  'schedule',
-  'staff',
-  'staff-hours',
-  'staff-stats',
-  'staff-home',
-  'locations',
-  'add-location',
-  'subscription',
-  'onboarding',
-]);
+import { isOwnerBusinessPath } from '../../utils/securityPolicy';
 
 export default function BusinessLayout() {
   const pathname = usePathname();
   const router = useRouter();
   const desktop = useViewportWidth() >= Breakpoints.desktop;
 
-  const showEscape = useMemo(() => {
-    if (Platform.OS !== 'web') return false;
-    const parts = pathname.split('/').filter(Boolean);
-    if (parts[0] !== 'business') return false;
-    if (parts.length === 1) return true;
-    return OWNER_SEGMENTS.has(parts[1]);
-  }, [pathname]);
+  const guarded = isOwnerBusinessPath(pathname);
+  const showEscape = Platform.OS === 'web' && guarded;
 
   return (
     <View style={styles.root}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <RequireAuth enabled={guarded} teamOnly>
+        <Stack screenOptions={{ headerShown: false }} />
+      </RequireAuth>
       {showEscape ? (
         <View style={[styles.escapeBar, desktop && styles.escapeBarDesktop]}>
           <TouchableOpacity

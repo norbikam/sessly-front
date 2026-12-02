@@ -37,6 +37,7 @@ import { buildServiceGroups, filterServiceGroups } from '../../utils/serviceGrou
 import { StarRating } from '../../components/ui/StarRating';
 import { LoginRequiredModal } from '../../components/ui/LoginRequiredModal';
 import { Seo } from '../../components/Seo';
+import { isAllowedWebsiteUrl, safeMapsUrl, safeTelUrl } from '../../utils/safeUrl';
 
 type CartItem = { service: Service; option?: ServiceOption };
 
@@ -537,8 +538,8 @@ export default function BusinessDetailScreen() {
                 <Text style={styles.actionBtnText} numberOfLines={1}>{following ? t('business.following') : t('business.follow')}</Text>
               </TouchableOpacity>
             ) : null}
-            {business.phone_number && (
-              <TouchableOpacity style={[styles.actionBtn, isDesktop && styles.actionBtnDesktop]} onPress={() => Linking.openURL(`tel:${business.phone_number}`)}>
+            {business.phone_number && safeTelUrl(business.phone_number) && (
+              <TouchableOpacity style={[styles.actionBtn, isDesktop && styles.actionBtnDesktop]} onPress={() => Linking.openURL(safeTelUrl(business.phone_number) as string)}>
                 <Ionicons name="call-outline" size={18} color="#fff" />
                 <Text style={styles.actionBtnText} numberOfLines={1}>{t('business.call')}</Text>
               </TouchableOpacity>
@@ -555,7 +556,7 @@ export default function BusinessDetailScreen() {
             {isAllowedWebsiteUrl((business as { website_url?: string }).website_url) && (
               <TouchableOpacity
                 style={[styles.actionBtn, styles.actionBtnSecondary, isDesktop && styles.actionBtnDesktop]}
-                onPress={() => Linking.openURL((business as { website_url?: string }).website_url as string)}
+                onPress={() => Linking.openURL(String((business as { website_url?: string }).website_url).trim())}
               >
                 <Ionicons name="globe-outline" size={18} color={Colors.light.accent} />
                 <Text style={[styles.actionBtnText, { color: Colors.light.accent }]} numberOfLines={1}>WWW</Text>

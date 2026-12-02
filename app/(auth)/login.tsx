@@ -4,7 +4,7 @@ import {
   Platform, TouchableOpacity, Switch, ActivityIndicator,
   Keyboard,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { goBackToApp } from '../../utils/navigation';
 import { useAuth } from '../../contexts/AuthContext';
@@ -19,6 +19,7 @@ import { useResponsive } from '../../hooks/useResponsive';
 import { getApiErrorPayload } from '../../api/errors';
 import { askPassword } from '../../utils/feedback';
 import { Seo } from '../../components/Seo';
+import { sanitizeInternalPath } from '../../utils/safeUrl';
 
 export default function LoginScreen() {
   const [username, setUsername] = useState('');
@@ -35,7 +36,10 @@ export default function LoginScreen() {
   const { login, savedAccounts, switchAccount, removeSavedAccount } = useAuth();
   const { t } = useLocale();
   const router = useRouter();
+  const params = useLocalSearchParams<{ next?: string | string[] }>();
   const { isDesktopUp: isDesktop } = useResponsive();
+  const nextRaw = Array.isArray(params.next) ? params.next[0] : params.next;
+  const afterLogin = sanitizeInternalPath(nextRaw) || '/(tabs)';
 
   const handleLogin = async () => {
     if (!username.trim() || !password) {
@@ -50,7 +54,7 @@ export default function LoginScreen() {
 
     try {
       await login({ username: username.trim(), password }, rememberLogin);
-      router.replace('/(tabs)');
+      router.replace(afterLogin as never);
     } catch (error: any) {
       const payload = getApiErrorPayload(error);
       let errorMessage = payload.message || error?.message || 'Nieprawidłowa nazwa użytkownika lub hasło';
@@ -83,7 +87,7 @@ export default function LoginScreen() {
         password = entered;
       }
       await switchAccount(accountId, password);
-      router.replace('/(tabs)');
+      router.replace(afterLogin as never);
     } catch (error: any) {
       setLoginError(error?.message || 'Nie udało się przełączyć konta.');
     } finally {
