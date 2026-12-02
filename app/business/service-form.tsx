@@ -4,7 +4,7 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import { pickLibraryImage } from '../../utils/pickImage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Calendar } from 'react-native-calendars';

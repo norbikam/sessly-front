@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Image, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
 import { pickLibraryImage } from '../../utils/pickImage';
+import { RemoteImage } from '../../components/RemoteImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addBusinessStaff, getBusinessStaff, removeBusinessStaff, UploadAsset } from '../../api/business';
@@ -130,7 +131,7 @@ export default function StaffScreen() {
         </Text>
         <TouchableOpacity style={styles.avatarPicker} onPress={pickAvatar}>
           {avatar?.uri ? (
-            <Image source={{ uri: avatar.uri }} style={styles.avatarPreview} />
+            <RemoteImage source={{ uri: avatar.uri }} style={styles.avatarPreview} />
           ) : (
             <Ionicons name="camera-outline" size={22} color={Colors.light.accent} />
           )}
@@ -187,7 +188,7 @@ export default function StaffScreen() {
             >
               <View style={styles.avatar}>
                 {item.avatar_url ? (
-                  <Image source={{ uri: item.avatar_url }} style={styles.memberPhoto} />
+                  <RemoteImage source={{ uri: item.avatar_url }} style={styles.memberPhoto} />
                 ) : (
                   <Text style={styles.avatarText}>{(item.first_name || item.username).slice(0, 1).toUpperCase()}</Text>
                 )}

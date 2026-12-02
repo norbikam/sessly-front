@@ -8,7 +8,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import Colors from '../../constants/Colors';
 import { addBusinessReview, getBusinessDetail, getBusinessReviews, updateBusinessReview } from '../../api/business';
 import { createAppointment } from '../../api/appointments';
@@ -791,7 +791,6 @@ export default function BusinessDetailScreen() {
                   {reviewAuthor({
                     medical: isMedicalCategory(business.category),
                     firstName: review.customer_first_name,
-                    username: review.customer_username,
                   })}
                 </Text>
                 <StarRating rating={review.rating} size={15} />

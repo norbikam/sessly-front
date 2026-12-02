@@ -12,7 +12,7 @@ import {
   Animated,
   Modal,
 } from 'react-native';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useAuth } from '../../contexts/AuthContext';
 import { useFavorites } from '../../contexts/FavoritesContext';

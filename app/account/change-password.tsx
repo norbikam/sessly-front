@@ -18,9 +18,11 @@ import { notify } from '../../utils/notify';
 import { formatApiError } from '../../api/errors';
 import { getPasswordValidationError } from '../../utils/password';
 import { Seo } from '../../components/Seo';
+import { useAuth } from '../../contexts/AuthContext';
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
+  const { logout } = useAuth();
 
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -63,7 +65,12 @@ export default function ChangePasswordScreen() {
       // Call backend API
       await changePassword(oldPassword, newPassword, confirmPassword);
 
-      notify('Sukces', 'Hasło zostało zmienione', () => goBackToApp(router, '/(tabs)/account'));
+      await logout();
+      notify(
+        'Hasło zmienione',
+        'Zaloguj się ponownie — poprzednie sesje wygasły.',
+        () => router.replace('/(auth)/login'),
+      );
     } catch (error: unknown) {
       notify('Błąd', formatApiError(error, 'Nie udało się zmienić hasła'));
     } finally {

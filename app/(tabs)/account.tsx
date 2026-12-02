@@ -1,10 +1,11 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Platform, ActivityIndicator } from 'react-native';
-import { Image } from 'expo-image';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Platform, ActivityIndicator, Share } from 'react-native';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useFavorites } from '../../contexts/FavoritesContext';
 import { getUserAppointments } from '../../api/appointments';
+import { exportMyData } from '../../api/auth';
 import { Appointment } from '../../types/api';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -56,6 +57,7 @@ export default function AccountScreen() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [switchingAccount, setSwitchingAccount] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const fetchAppointments = useCallback(async () => {
     if (!isLoggedIn) return;
@@ -92,6 +94,30 @@ export default function AccountScreen() {
       </View>
     );
   }
+
+  const exportData = async () => {
+    try {
+      setExporting(true);
+      const data = await exportMyData();
+      const json = JSON.stringify(data, null, 2);
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'sessly-moje-dane.json';
+        link.click();
+        URL.revokeObjectURL(url);
+        notify('Eksport gotowy', 'Plik z Twoimi danymi został pobrany.');
+        return;
+      }
+      await Share.share({ title: 'Moje dane Sessly', message: json });
+    } catch {
+      notify('Eksport', 'Nie udało się pobrać kopii danych. Spróbuj ponownie.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const upcomingCount = appointments.filter(apt => apt.start && apt.status !== 'cancelled' && new Date(apt.start) > new Date()).length;
   const otherAccounts = savedAccounts.filter((account) => account.id !== String(user?.id));
@@ -329,6 +355,12 @@ export default function AccountScreen() {
               <TouchableOpacity style={styles.menuItem} onPress={() => router.push({ pathname: '/account/legal', params: { doc: 'privacy' } })}>
                 <View style={styles.menuIconBox}><Ionicons name="shield-checkmark-outline" size={20} color="#4B5563" /></View>
                 <Text style={styles.menuItemText}>Polityka prywatności</Text>
+                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+              </TouchableOpacity>
+              <View style={styles.menuDivider} />
+              <TouchableOpacity style={styles.menuItem} onPress={exportData} disabled={exporting}>
+                <View style={styles.menuIconBox}><Ionicons name="download-outline" size={20} color="#4B5563" /></View>
+                <Text style={styles.menuItemText}>{exporting ? 'Przygotowuję plik…' : 'Pobierz moje dane'}</Text>
                 <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
               </TouchableOpacity>
               <View style={styles.menuDivider} />

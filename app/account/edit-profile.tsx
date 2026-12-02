@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   Platform,
 } from 'react-native';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';

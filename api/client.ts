@@ -1,9 +1,15 @@
-import axios, { create as createAxios, AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios, { create as createAxios, AxiosError, InternalAxiosRequestConfig, isAxiosError } from 'axios';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { getApiLanguage } from '../i18n/languageStore';
-import { getRefreshToken, getToken, removeToken, updateAccessToken } from '../utils/storage';
+import { getRefreshToken, getToken, removeToken, rotateSessionTokens } from '../utils/storage';
 import { notifySessionExpired } from '../utils/session';
+import {
+  createRefreshGate,
+  nextRefreshToken,
+  readTokenPair,
+  refreshFailureAction,
+} from '../utils/sessionRefresh';
 
 const DEV_PORT = '8000';
 
@@ -63,26 +69,40 @@ const apiClient = createAxios({
   headers: { 'Content-Type': 'application/json' },
 });
 
-let refreshPromise: Promise<string | null> | null = null;
+type RefreshResult = { access: string | null; loggedOut: boolean };
 
-async function refreshAccessToken(): Promise<string | null> {
-  if (!refreshPromise) {
-    refreshPromise = (async () => {
-      const refreshToken = await getRefreshToken();
-      if (!refreshToken) return null;
+const refreshGate = createRefreshGate<RefreshResult>();
 
-      const response = await axios.post(`${BASE_URL}/users/token/refresh/`, {
-        refresh: refreshToken,
-      });
-      const access = response.data?.access as string | undefined;
-      if (!access) return null;
-      await updateAccessToken(access);
-      return access;
-    })().finally(() => {
-      refreshPromise = null;
+async function performRefresh(): Promise<RefreshResult> {
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) return { access: null, loggedOut: false };
+
+  try {
+    const response = await axios.post(`${BASE_URL}/users/token/refresh/`, {
+      refresh: refreshToken,
     });
+    const pair = readTokenPair(response.data);
+    if (!pair) return { access: null, loggedOut: false };
+    // Save the new refresh before anyone else can spend the blacklisted one.
+    await rotateSessionTokens(
+      refreshToken,
+      pair.access,
+      nextRefreshToken(refreshToken, pair.refresh),
+    );
+    return { access: pair.access, loggedOut: false };
+  } catch (error) {
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    if (refreshFailureAction(status) === 'logout') {
+      await removeToken();
+      notifySessionExpired();
+      return { access: null, loggedOut: true };
+    }
+    return { access: null, loggedOut: false };
   }
-  return refreshPromise;
+}
+
+function refreshAccessToken(): Promise<RefreshResult> {
+  return refreshGate(performRefresh);
 }
 
 apiClient.interceptors.request.use(
@@ -143,27 +163,24 @@ apiClient.interceptors.response.use(
     ) {
       originalRequest._retry = true;
 
-      let access: string | null = null;
-      try {
-        access = await refreshAccessToken();
-      } catch {
-        access = null;
-      }
-
-      if (access) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed.access) {
         originalRequest.headers = originalRequest.headers || {};
-        originalRequest.headers.Authorization = `Bearer ${access}`;
+        originalRequest.headers.Authorization = `Bearer ${refreshed.access}`;
         return apiClient(originalRequest);
       }
 
-      // Do not replay the call without Authorization. A stale session logs out.
-      const hadSession = Boolean(
-        originalRequest.headers?.Authorization
-        || originalRequest.headers?.authorization,
-      );
-      await removeToken();
-      if (hadSession) notifySessionExpired();
-      return Promise.reject(error);
+      // 401/400 on refresh already cleared the session. A network miss keeps it.
+      if (!refreshed.loggedOut) {
+        const hadSession = Boolean(
+          originalRequest.headers?.Authorization
+          || originalRequest.headers?.authorization,
+        );
+        if (hadSession && !await getRefreshToken()) {
+          await removeToken();
+          notifySessionExpired();
+        }
+      }
     }
 
     return Promise.reject(error);
@@ -174,12 +191,8 @@ apiClient.interceptors.response.use(
 export async function restoreSession(): Promise<string | null> {
   const existing = await getToken();
   if (existing) return existing;
-  try {
-    return await refreshAccessToken();
-  } catch {
-    await removeToken();
-    return null;
-  }
+  const refreshed = await refreshAccessToken();
+  return refreshed.access;
 }
 
 export default apiClient;

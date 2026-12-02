@@ -5,7 +5,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import { goBackToApp } from '../../utils/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui/Button';

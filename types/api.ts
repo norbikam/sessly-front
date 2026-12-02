@@ -112,7 +112,8 @@ export interface Review {
   comment_i18n?: Record<string, string>;
   localized_comment?: string;
   customer_first_name?: string;
-  customer_username: string;
+  /** Always empty on the public review list. Do not render it. */
+  customer_username?: string;
   is_own: boolean;
   created_at: string;
   updated_at: string;
@@ -205,9 +206,11 @@ export interface BusinessOpeningHour {
 export interface BusinessStaff {
   id: string;
   user_id?: string;
-  username: string;
+  /** Present on the owner staff list. Absent on the public salon page. */
+  username?: string;
   first_name?: string;
   last_name?: string;
+  profession?: string | null;
   email?: string | null;
   avatar_url?: string;
   location_name?: string;

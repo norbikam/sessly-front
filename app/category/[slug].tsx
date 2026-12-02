@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

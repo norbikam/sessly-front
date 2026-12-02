@@ -206,6 +206,38 @@ export const updateAccessToken = async (accessToken: string): Promise<void> => {
   await nativeSet(TOKEN_KEY, accessToken);
 };
 
+/**
+ * Persist the access token and the rotated refresh token together.
+ * `previousRefresh` updates a native saved-account copy that still holds
+ * the refresh token the API just blacklisted.
+ */
+export const rotateSessionTokens = async (
+  previousRefresh: string,
+  accessToken: string,
+  refreshToken: string,
+): Promise<void> => {
+  memoryAccessToken = accessToken;
+  memoryRefreshToken = refreshToken;
+  if (Platform.OS === 'web') {
+    const stores = webStores();
+    if (!stores) return;
+    writeWebToken(stores, TOKEN_KEY, accessToken, false);
+    writeWebToken(stores, REFRESH_TOKEN_KEY, refreshToken, !sessionOnly);
+    return;
+  }
+  if (sessionOnly) return;
+  await nativeSet(TOKEN_KEY, accessToken);
+  await nativeSet(REFRESH_TOKEN_KEY, refreshToken);
+  const accounts = await getSavedAccounts();
+  let changed = false;
+  const next = accounts.map((account) => {
+    if (account.refreshToken !== previousRefresh) return account;
+    changed = true;
+    return { ...account, accessToken, refreshToken };
+  });
+  if (changed) await writeSavedAccountsValue(JSON.stringify(next));
+};
+
 export const removeToken = async (): Promise<void> => {
   memoryAccessToken = null;
   memoryRefreshToken = null;

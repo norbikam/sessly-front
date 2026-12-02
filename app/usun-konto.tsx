@@ -8,7 +8,7 @@ import {
   Platform,
   Linking,
 } from 'react-native';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../components/RemoteImage';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Seo } from '../components/Seo';

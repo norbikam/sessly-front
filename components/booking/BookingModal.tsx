@@ -33,6 +33,7 @@ import {
   MEDICAL_NOTES_PLACEHOLDER,
   notesCounter,
 } from '../../constants/legalUi';
+import { publicStaffName } from '../../utils/staffName';
 
 // Konfiguracja języka polskiego dla kalendarza
 LocaleConfig.locales['pl'] = {
@@ -274,7 +275,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
                     >
                       <Ionicons name="person-outline" size={20} color={selectedStaffId === staff.id ? '#fff' : Colors.accent} />
                       <Text style={[styles.staffText, selectedStaffId === staff.id && styles.staffTextActive]}>
-                        {staff.first_name || staff.username}
+                        {publicStaffName(staff)}
                       </Text>
                     </TouchableOpacity>
                   ))}

@@ -77,6 +77,12 @@ export const logout = async (): Promise<void> => {
   }
 };
 
+export const exportMyData = async (): Promise<unknown> => {
+  const response = await apiClient.get('/users/me/export/');
+  const body = response.data as { data?: unknown };
+  return body?.data ?? response.data;
+};
+
 export const getCurrentUser = async (): Promise<User> => {
   const response = await apiClient.get<User>("/users/me/");
   return response.data;
