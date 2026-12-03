@@ -70,11 +70,11 @@ export const bulkUpdateOpeningHours = async (
   businessSlug: string,
   hours: CreateOpeningHourRequest[]
 ): Promise<BusinessOpeningHour[]> => {
-  const promises = hours.map((hour) => {
-    const existingId = hour.day_of_week.toString(); // Możesz potrzebować mapowania
-    return updateOpeningHour(businessSlug, existingId, hour).catch(() =>
-      createOpeningHour(businessSlug, hour)
-    );
-  });
-  return Promise.all(promises);
+  const existing = await getOpeningHours(businessSlug).catch(() => [] as BusinessOpeningHour[]);
+  const list = Array.isArray(existing) ? existing : [];
+  return Promise.all(hours.map((hour) => {
+    const match = list.find((item) => item.day_of_week === hour.day_of_week) as (BusinessOpeningHour & { id?: string }) | undefined;
+    if (match?.id) return updateOpeningHour(businessSlug, String(match.id), hour);
+    return createOpeningHour(businessSlug, hour);
+  }));
 };

@@ -9,6 +9,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "test": "tsx --test utils/*.test.ts",
+    "typecheck": "tsc --noEmit",
     "brand:icons": "python3 scripts/export-brand-icons.py"
   },
   "dependencies": {
@@ -38,6 +40,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.0.8",
+    "leaflet": "^1.9.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
@@ -58,7 +61,12 @@
     "babel-plugin-transform-remove-console": "^6.9.4",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~58.0.4",
+    "playwright": "^1.65.1",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "brace-expansion@1": "1.1.22"
+  }
 }

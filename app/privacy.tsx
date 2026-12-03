@@ -7,6 +7,7 @@ export default function PrivacyPage() {
     <LegalDocumentScreen
       title={PRIVACY_TITLE}
       body={PRIVACY_BODY}
+      path="/privacy"
       showAccountDeletionLink
     />
   );

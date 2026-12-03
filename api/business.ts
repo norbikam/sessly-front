@@ -1,6 +1,7 @@
 import apiClient from './client';
 import { Appointment, Business, BusinessImage, BusinessStaff, Review, Service, ServiceCategory } from '../types/api';
 import { Platform } from 'react-native';
+import { collectPages, pageFromPayload } from '../utils/pagination';
 
 export type UploadAsset = { uri: string; fileName?: string | null; mimeType?: string | null };
 
@@ -42,37 +43,20 @@ const unwrapList = <T>(data: unknown): T[] => {
 
 // --- ISTNIEJĄCE FUNKCJE (ODCZYT) ---
 
+async function fetchAllBusinesses(params?: Record<string, unknown>): Promise<Business[]> {
+  return collectPages(async (url, isFirst) => {
+    const response = await apiClient.get(isFirst ? '/businesses/' : (url as string), isFirst ? { params } : undefined);
+    return pageFromPayload<Business>(response.data);
+  });
+}
+
 export const getBusinesses = async (params?: {
   search?: string;
   category?: string;
   lat?: number;
   lng?: number;
   radius_km?: number;
-}): Promise<Business[]> => {
-  const response = await apiClient.get<Business[]>('/businesses/', { params });
-  
-  // ✅ NORMALIZACJA: Backend może zwrócić tablicę LUB obiekt z results
-  let data = response.data;
-  
-  // Jeśli backend zwraca { results: [...] }
-  if (data && typeof data === 'object' && Array.isArray((data as any).results)) {
-    return (data as any).results;
-  }
-  
-  // Jeśli backend zwraca { data: [...] }
-  if (data && typeof data === 'object' && Array.isArray((data as any).data)) {
-    return (data as any).data;
-  }
-  
-  // Jeśli backend zwraca tablicę bezpośrednio
-  if (Array.isArray(data)) {
-    return data;
-  }
-  
-  // Nieoczekiwany format
-  console.error('❌ Unexpected API response format:', data);
-  return [];
-};
+}): Promise<Business[]> => fetchAllBusinesses(params as Record<string, unknown> | undefined);
 
 export const getBusinessDetail = async (slug: string): Promise<Business> => {
   const response = await apiClient.get<Business>(`/businesses/${slug}/`);
@@ -110,22 +94,7 @@ export const searchBusinesses = async (
   if (search && search.trim()) params.search = search.trim();
   if (category && category !== 'all') params.category = category;
   
-  const response = await apiClient.get<Business[]>('/businesses/', { params });
-  
-  // ✅ NORMALIZACJA (jak wyżej)
-  let data = response.data;
-  if (data && typeof data === 'object' && Array.isArray((data as any).results)) {
-    return (data as any).results;
-  }
-  if (data && typeof data === 'object' && Array.isArray((data as any).data)) {
-    return (data as any).data;
-  }
-  if (Array.isArray(data)) {
-    return data;
-  }
-  
-  console.error('❌ Unexpected searchBusinesses response:', data);
-  return [];
+  return fetchAllBusinesses(params);
 };
 
 // --- ✅ FUNKCJE DLA WŁAŚCICIELA BIZNESU ---

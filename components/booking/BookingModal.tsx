@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,8 @@ import {
   ScrollView,
   ActivityIndicator,
   Platform,
+  TextInput,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
@@ -15,8 +17,23 @@ import Colors from '../../constants/Colors';
 import { getAvailability } from '../../api/appointments';
 import { useLocale } from '../../contexts/LocaleContext';
 import type { Service, Business } from '../../types/api';
-import { formatServicePrice, isIndividuallyPriced } from '../../utils/currency';
+import { formatServicePrice, isIndividuallyPriced, PRICE_ON_REQUEST, serviceHasListedPrice } from '../../utils/currency';
+import { formatApiError } from '../../api/errors';
 import { localizedName } from '../../utils/localized';
+import { serviceAccusative } from '../../utils/plural';
+import { isCurrentAvailabilityRequest, parseSlotTimes } from '../../utils/slots';
+import { warsawDateIso } from '../../utils/warsawTime';
+import { isMedicalCategory, NOTES_MAX_LENGTH } from '../../constants/legalVersions';
+import {
+  bookingDisclosure,
+  healthCheckbox,
+  healthIntro,
+  healthValidation,
+  HEALTH_INTRO_TITLE,
+  MEDICAL_NOTES_PLACEHOLDER,
+  notesCounter,
+} from '../../constants/legalUi';
+import { publicStaffName } from '../../utils/staffName';
 
 // Konfiguracja języka polskiego dla kalendarza
 LocaleConfig.locales['pl'] = {
@@ -40,10 +57,19 @@ interface BookingModalProps {
   onClose: () => void;
   service: Service;
   serviceIds?: string[];
-  serviceOptionIds?: Array<string | null>;
+  serviceOptionIds?: (string | null)[];
   cartItems?: CartSummaryItem[];
   business: Business;
-  onConfirm: (date: string, time: string, staffId?: string) => void;
+  onConfirm: (
+    date: string,
+    time: string,
+    staffId?: string,
+    extra?: { notes?: string; healthConsent?: boolean },
+  ) => void;
+  submitting?: boolean;
+  cancellationNote?: string | null;
+  priceLabel?: string;
+  durationLabel?: string;
 }
 
 const BookingModal: React.FC<BookingModalProps> = ({
@@ -55,12 +81,22 @@ const BookingModal: React.FC<BookingModalProps> = ({
   cartItems,
   business,
   onConfirm,
+  submitting = false,
+  cancellationNote,
+  priceLabel,
+  durationLabel,
 }) => {
   const { currency, language, t } = useLocale();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
+  const [healthConsent, setHealthConsent] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [consentHint, setConsentHint] = useState<string | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [loading, setLoading] = useState(false);
+  const requestRef = useRef(0);
   const [selectedStaffId, setSelectedStaffId] = useState<string | undefined>();
   const multiItems = cartItems && cartItems.length > 1 ? cartItems : null;
   const totalMinutes = (cartItems || []).reduce(
@@ -76,53 +112,62 @@ const BookingModal: React.FC<BookingModalProps> = ({
         setSelectedTime(null);
         setAvailableSlots([]);
         setSelectedStaffId(undefined);
+        setHealthConsent(false);
+        setNotes('');
+        setConsentHint(null);
       });
     }
   }, [visible]);
 
-  const fetchAvailability = useCallback(async (date: string) => {
+  const fetchAvailability = useCallback(async (date: string, staffId?: string) => {
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
+    setLoading(true);
+    setSlotsError(null);
+    setAvailableSlots([]);
     try {
       const availability = await getAvailability(
         business.slug!,
         serviceIds?.length ? serviceIds : String(service.id),
         date,
-        selectedStaffId,
+        staffId,
         serviceOptionIds,
       );
-
-      let slots: string[] = [];
-      // Rzutowanie na any[], żeby ominąć błąd TS o typie `never`
-      const rawSlots = availability.slots as any[];
-      
-      if (Array.isArray(rawSlots) && rawSlots.length > 0) {
-        if (typeof rawSlots[0] === 'string') {
-          slots = rawSlots as string[];
-        } else if (rawSlots[0]?.time) {
-          slots = rawSlots.map((slot: any) => slot.time);
-        }
-      }
-      
-      setAvailableSlots(slots);
-    } catch (error: any) {
-      console.error('❌ [BookingModal] Error:', error);
+      if (!isCurrentAvailabilityRequest(requestId, requestRef.current)) return;
+      setAvailableSlots(parseSlotTimes(availability.slots));
+    } catch (error: unknown) {
+      if (!isCurrentAvailabilityRequest(requestId, requestRef.current)) return;
+      setSlotsError(formatApiError(error, 'Nie udało się sprawdzić wolnych godzin.'));
       setAvailableSlots([]);
     } finally {
-      setLoading(false);
+      if (isCurrentAvailabilityRequest(requestId, requestRef.current)) setLoading(false);
     }
-  }, [business.slug, selectedStaffId, service.id, serviceIds, serviceOptionIds]);
+  }, [business.slug, service.id, serviceIds, serviceOptionIds]);
 
-  // Pobieranie dostępności gdy wybierzemy datę
   useEffect(() => {
     if (selectedDate && business.slug) {
-      void Promise.resolve().then(() => fetchAvailability(selectedDate));
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void fetchAvailability(selectedDate, selectedStaffId);
     }
-  }, [business.slug, fetchAvailability, selectedDate]);
+  }, [business.slug, fetchAvailability, selectedDate, selectedStaffId]);
+
+  const medical = isMedicalCategory(business.category);
+  const placeName = business.name || 'placówka';
+  const serviceName = localizedName(service, language);
+  const whenLabel = selectedDate && selectedTime ? `${selectedDate} ${selectedTime}` : 'wybrany termin';
 
   const handleConfirm = () => {
-    if (selectedDate && selectedTime) {
-      onConfirm(selectedDate, selectedTime, selectedStaffId);
-      onClose();
+    if (submitting || !selectedDate || !selectedTime) return;
+    if (medical && !healthConsent) {
+      setConsentHint(healthValidation(business.phone_number));
+      requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+      return;
     }
+    if (notes.length > NOTES_MAX_LENGTH) return;
+    onConfirm(selectedDate, selectedTime, selectedStaffId, {
+      notes: notes.trim() || undefined,
+      healthConsent: medical ? true : undefined,
+    });
   };
 
   const handleClose = () => {
@@ -133,7 +178,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   // Ustawienie dzisiejszej daty, żeby zablokować kalendarz przed dzisiejszym dniem
-  const today = new Date().toISOString().split('T')[0];
+  const today = warsawDateIso();
 
   return (
     <Modal
@@ -148,9 +193,9 @@ const BookingModal: React.FC<BookingModalProps> = ({
           <View style={styles.header}>
             <View style={styles.headerLeft}>
               <Ionicons name="calendar" size={24} color={Colors.accent} />
-              <Text style={styles.title}>Wybierz termin</Text>
+              <Text style={styles.title}>{t('booking.pickDateTitle', 'Wybierz termin')}</Text>
             </View>
-            <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
+            <TouchableOpacity onPress={handleClose} style={styles.closeButton} disabled={submitting} hitSlop={8}>
               <Ionicons name="close" size={24} color="#666" />
             </TouchableOpacity>
           </View>
@@ -162,10 +207,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
                 <Text style={styles.serviceName}>
                   {t('business.bookServices', undefined, {
                     count: multiItems.length,
-                    label:
-                      multiItems.length === 1
-                        ? t('business.serviceSingular')
-                        : t('business.servicePlural'),
+                    label: serviceAccusative(multiItems.length, language),
                     minutes: totalMinutes || service.duration_minutes,
                   })}
                 </Text>
@@ -202,7 +244,9 @@ const BookingModal: React.FC<BookingModalProps> = ({
                     </Text>
                   </View>
                 </View>
-                {isIndividuallyPriced(service) ? (
+                {!serviceHasListedPrice(service, currency) ? (
+                  <Text style={styles.indicativeNote}>{t('booking.priceOnRequest', PRICE_ON_REQUEST)}</Text>
+                ) : isIndividuallyPriced(service) ? (
                   <Text style={styles.indicativeNote}>{t('booking.individuallyPricedNote')}</Text>
                 ) : service.price_is_indicative ? (
                   <Text style={styles.indicativeNote}>{t('booking.indicativePriceNote')}</Text>
@@ -211,7 +255,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
             )}
           </View>
 
-          <ScrollView style={styles.content} showsVerticalScrollIndicator={true}>
+          <ScrollView ref={scrollRef} style={styles.content} showsVerticalScrollIndicator={true}>
             {business.staff_members?.length ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>{t('booking.pickStaff')}</Text>
@@ -231,7 +275,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
                     >
                       <Ionicons name="person-outline" size={20} color={selectedStaffId === staff.id ? '#fff' : Colors.accent} />
                       <Text style={[styles.staffText, selectedStaffId === staff.id && styles.staffTextActive]}>
-                        {staff.first_name || staff.username}
+                        {publicStaffName(staff)}
                       </Text>
                     </TouchableOpacity>
                   ))}
@@ -287,7 +331,18 @@ const BookingModal: React.FC<BookingModalProps> = ({
                 {loading ? (
                   <View style={styles.loadingContainer}>
                     <ActivityIndicator size="large" color={Colors.accent} />
-                    <Text style={styles.loadingText}>Szukanie wolnych terminów...</Text>
+                    <Text style={styles.loadingText}>{t('booking.searchingSlots', 'Szukanie wolnych terminów...')}</Text>
+                  </View>
+                ) : slotsError ? (
+                  <View style={styles.emptyState}>
+                    <Ionicons name="cloud-offline-outline" size={48} color="#DC2626" />
+                    <Text style={styles.emptyText}>{slotsError}</Text>
+                    <TouchableOpacity
+                      style={styles.retryButton}
+                      onPress={() => selectedDate && void fetchAvailability(selectedDate, selectedStaffId)}
+                    >
+                      <Text style={styles.retryText}>{t('common.retry', 'Spróbuj ponownie')}</Text>
+                    </TouchableOpacity>
                   </View>
                 ) : availableSlots.length > 0 ? (
                   <View style={styles.slotsGrid}>
@@ -328,27 +383,88 @@ const BookingModal: React.FC<BookingModalProps> = ({
                 )}
               </View>
             )}
+            {cancellationNote ? <Text style={styles.policyNote}>{cancellationNote}</Text> : null}
+            <View style={styles.legalBox}>
+              <Text style={styles.legalText}>
+                {bookingDisclosure({
+                  salonName: placeName,
+                  price: priceLabel || 'cena z cennika salonu',
+                  duration: durationLabel || `${service.duration_minutes || 0} min`,
+                  hours: (business as { change_min_hours?: number }).change_min_hours ?? 24,
+                })}
+              </Text>
+              <Text
+                style={styles.legalLink}
+                onPress={() => Linking.openURL('https://sessly.pl/terms')}
+              >
+                Regulamin
+              </Text>
+            </View>
+            {medical ? (
+              <View style={styles.legalBox}>
+                <Text style={styles.legalTitle}>{HEALTH_INTRO_TITLE}</Text>
+                <Text style={styles.legalText}>{healthIntro(placeName)}</Text>
+                <Text
+                  style={styles.legalLink}
+                  onPress={() => Linking.openURL('https://sessly.pl/privacy#4a')}
+                >
+                  Więcej w Polityce prywatności (pkt 4a)
+                </Text>
+                <TouchableOpacity
+                  style={styles.consentRow}
+                  onPress={() => {
+                    setHealthConsent((value) => !value);
+                    setConsentHint(null);
+                  }}
+                >
+                  <View style={[styles.consentBox, healthConsent && styles.consentBoxOn]}>
+                    {healthConsent ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
+                  </View>
+                  <Text style={styles.legalText}>
+                    {healthCheckbox(placeName, serviceName, whenLabel)}
+                  </Text>
+                </TouchableOpacity>
+                <Text style={styles.sectionTitle}>Uwagi</Text>
+                <TextInput
+                  value={notes}
+                  onChangeText={(value) => setNotes(value.slice(0, NOTES_MAX_LENGTH))}
+                  placeholder={MEDICAL_NOTES_PLACEHOLDER}
+                  placeholderTextColor="#94A3B8"
+                  multiline
+                  maxLength={NOTES_MAX_LENGTH}
+                  style={styles.notesInput}
+                />
+                <Text style={styles.notesCount}>{notesCounter(notes.length)} — nie wpisuj informacji o zdrowiu.</Text>
+              </View>
+            ) : null}
             <View style={{height: 40}} />
           </ScrollView>
 
-          {/* Footer */}
+          {consentHint ? <Text style={styles.consentHint}>{consentHint}</Text> : null}
           <View style={styles.footer}>
             <TouchableOpacity
               style={styles.cancelButton}
               onPress={handleClose}
+              disabled={submitting}
             >
-              <Text style={styles.cancelButtonText}>Anuluj</Text>
+              <Text style={styles.cancelButtonText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.confirmButton,
-                (!selectedDate || !selectedTime) && styles.confirmButtonDisabled,
+                (!selectedDate || !selectedTime || submitting) && styles.confirmButtonDisabled,
               ]}
               onPress={handleConfirm}
-              disabled={!selectedDate || !selectedTime}
+              disabled={!selectedDate || !selectedTime || submitting}
             >
-              <Ionicons name="checkmark" size={20} color="#fff" />
-              <Text style={styles.confirmButtonText}>{t('booking.confirm')}</Text>
+              {submitting ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Ionicons name="checkmark" size={20} color="#fff" />
+              )}
+              <Text style={styles.confirmButtonText}>
+                {submitting ? t('booking.sending', 'Wysyłanie...') : t('booking.confirm')}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -375,7 +491,6 @@ const styles = StyleSheet.create({
         maxWidth: 560,
         width: '100%',
         maxHeight: 720,
-        height: 'auto' as any,
         minHeight: 520,
         borderRadius: 24,
         overflow: 'hidden',
@@ -418,7 +533,10 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   closeButton: {
-    padding: 4,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   serviceInfo: {
     padding: 16,
@@ -537,8 +655,72 @@ const styles = StyleSheet.create({
     color: '#666',
     marginTop: 4,
   },
+  retryButton: {
+    marginTop: 12,
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    backgroundColor: '#F5F3FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retryText: { color: Colors.accent, fontWeight: '800' },
+  policyNote: {
+    marginHorizontal: 16,
+    marginTop: 4,
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  legalBox: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 8,
+  },
+  legalTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  legalText: { flex: 1, fontSize: 13, lineHeight: 19, color: '#334155' },
+  legalLink: { color: '#7C3AED', fontWeight: '800', fontSize: 13, minHeight: 44 },
+  consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  consentBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+  },
+  consentBoxOn: { backgroundColor: '#7C3AED', borderColor: '#7C3AED' },
+  notesInput: {
+    minHeight: 88,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 12,
+    fontSize: 15,
+    color: '#0F172A',
+    backgroundColor: '#fff',
+    textAlignVertical: 'top',
+  },
+  notesCount: { fontSize: 12, color: '#64748B', fontWeight: '700' },
+  consentHint: {
+    color: '#B91C1C',
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+  },
   footer: {
     flexDirection: 'row',
+    alignItems: 'center',
     padding: 16,
     gap: 12,
     borderTopWidth: 1,

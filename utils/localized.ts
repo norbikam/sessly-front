@@ -19,18 +19,23 @@ type LocalizedEntity = {
   category_label?: string;
 };
 
-function fromMap(map: Record<string, string> | undefined, language: AppLanguage, fallback = '') {
-  if (!map) return fallback;
-  return map[language] || (language !== 'pl' ? map.en : '') || map.pl || fallback;
+function asLanguage(language: string): AppLanguage {
+  return language === 'en' || language === 'de' ? language : 'pl';
 }
 
-export function localizedName(entity: LocalizedEntity | null | undefined, language: AppLanguage) {
+function fromMap(map: Record<string, string> | undefined, language: string, fallback = '') {
+  const lang = asLanguage(language);
+  if (!map) return fallback;
+  return map[lang] || (lang !== 'pl' ? map.en : '') || map.pl || fallback;
+}
+
+export function localizedName(entity: LocalizedEntity | null | undefined, language: string) {
   if (!entity) return '';
   return entity.localized_name
     || fromMap(entity.name_i18n, language, entity.name || '');
 }
 
-export function localizedDescription(entity: LocalizedEntity | null | undefined, language: AppLanguage) {
+export function localizedDescription(entity: LocalizedEntity | null | undefined, language: string) {
   if (!entity) return '';
   return entity.localized_description
     || fromMap(entity.description_i18n, language, entity.description || '');

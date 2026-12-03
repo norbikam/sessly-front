@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * After `expo export --platform web`, replace the root shell with a real
- * company landing (needed for Apple Developer enrollment) and publish
- * crawler-friendly /privacy, /terms and /usun-konto pages.
+ * After `expo export --platform web`, publish the marketplace homepage,
+ * /dla-firm, and crawler-friendly /privacy, /terms and /usun-konto pages.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { publishMarketplace } from './marketplace-page.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -59,7 +59,7 @@ function escapeHtml(value) {
 
 function formatInline(value) {
   return escapeHtml(value)
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+|\/(?!\/)[^\s)]+)\)/g, '<a href="$2" rel="noopener noreferrer">$1</a>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
 
@@ -74,11 +74,32 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
       if (/^\*\*Ostatnia aktualizacja:/.test(trimmed) || /^Ostatnia aktualizacja:/.test(trimmed)) {
         return `<p class="meta">${escapeHtml(trimmed.replace(/\*\*/g, ''))}</p>`;
       }
+      if (/^###\s+/.test(trimmed)) {
+        const text = trimmed.replace(/^###\s+/, '');
+        const id = /§\s*37\b/.test(text) ? 'paragraf-37' : '';
+        return `<h3${id ? ` id="${id}"` : ''}>${escapeHtml(text)}</h3>`;
+      }
       if (/^##\s+/.test(trimmed)) {
-        return `<h2>${escapeHtml(trimmed.replace(/^##\s+/, ''))}</h2>`;
+        const text = trimmed.replace(/^##\s+/, '');
+        const id = /^4a\b/.test(text) ? '4a' : (/^11\b/.test(text) ? '11' : '');
+        return `<h2${id ? ` id="${id}"` : ''}>${escapeHtml(text)}</h2>`;
+      }
+      if (trimmed === '---' || trimmed === '***') return '<hr />';
+      if (/^(?:\s*(?:[-*]|\d+\.)\s+)/m.test(trimmed)) {
+        const items = trimmed.split('\n').map((line) => {
+          const match = line.match(/^(\s*)(?:[-*]|\d+\.)\s+(.*)$/);
+          if (!match) return `<p>${formatInline(line)}</p>`;
+          const depth = Math.floor(match[1].length / 2);
+          return `<li style="margin-left:${depth * 1.25}rem">${formatInline(match[2])}</li>`;
+        }).join('\n');
+        return `<ul>${items}</ul>`;
       }
       if (/^\|/.test(trimmed)) {
-        return `<pre>${escapeHtml(trimmed)}</pre>`;
+        const rows = trimmed.split('\n').filter((line) => line.trim() && !/^\|\s*-/.test(line.trim()));
+        return rows.map((line) => {
+          const cells = line.split('|').map((cell) => cell.trim()).filter(Boolean);
+          return `<p>${formatInline(cells.join(' — '))}</p>`;
+        }).join('\n');
       }
       return `<p>${formatInline(trimmed).replace(/\n/g, '<br />')}</p>`;
     })
@@ -106,20 +127,22 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
   <meta name="twitter:image" content="${escapeHtml(OG_IMAGE)}" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Manrope:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marketplace/fonts.css" />
   <style>
-    body { margin:0; font-family: Manrope, sans-serif; background:#f7f2ff; color:#1a1030; }
+    body { margin:0; font-family: Manrope, "Segoe UI", system-ui, sans-serif; background:#f7f2ff; color:#1a1030; }
     .wrap { width:min(820px, calc(100% - 2rem)); margin:0 auto; padding:2rem 0 4rem; }
     a { color:#6d28d9; }
-    .back { display:inline-block; margin-bottom:1.5rem; font-weight:700; text-decoration:none; }
-    h1 { font-family: Fraunces, Georgia, serif; font-size:clamp(1.8rem,4vw,2.4rem); margin:0 0 1rem; }
-    h2 { font-family: Fraunces, Georgia, serif; margin:2rem 0 0.75rem; font-size:1.35rem; }
-    p, pre { line-height:1.65; color:#4b4260; font-weight:500; }
+    .back { display:inline-block; margin-bottom:1.5rem; font-weight:700; text-decoration:none; min-height:44px; }
+    h1 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; font-size:clamp(1.8rem,4vw,2.4rem); font-weight:800; margin:0 0 1rem; }
+    h2, h3 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; margin:2rem 0 0.75rem; font-size:1.35rem; font-weight:800; }
+    h3 { font-size:1.12rem; }
+    p, li, pre { line-height:1.65; color:#3f3a4c; font-weight:500; }
+    hr { border:0; border-top:1px solid rgba(76,29,149,.16); margin:1.5rem 0; }
+    ul { padding-left:1.2rem; }
     .meta { color:#6d28d9; font-weight:700; }
     pre { white-space:pre-wrap; background:#fff; padding:1rem; border-radius:12px; border:1px solid rgba(76,29,149,.12); }
     footer { margin-top:3rem; padding-top:1.25rem; border-top:1px solid rgba(76,29,149,.12); color:#5b5270; font-size:.92rem; }
+    .legal-links { display:flex; flex-wrap:wrap; gap:.55rem 1rem; margin-top:.85rem; }
   </style>
 </head>
 <body>
@@ -130,7 +153,16 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
     <footer>
       SESSLY sp. z o.o. · ul. Wileńska 39 Box 99, 76-200 Słupsk · NIP 8393264130 ·
       <a href="mailto:support@sessly.pl">support@sessly.pl</a>
-      ${extraFooter}
+      <nav class="legal-links" aria-label="Dokumenty">
+        <a href="/">Strona główna</a>
+        <a href="/privacy">Prywatność</a>
+        <a href="/terms">Regulamin</a>
+        <a href="/cennik">Cennik</a>
+        <a href="/umowa-powierzenia">Umowa powierzenia</a>
+        <a href="/ranking">Kolejność wyników</a>
+        <a href="/usun-konto">Usunięcie konta</a>
+        <a href="/dla-firm">Dla firm</a>
+      </nav>
     </footer>
   </div>
 </body>
@@ -154,8 +186,15 @@ function writeLegal(slug, title, description, mdFile, extraFooter = '') {
 
 mustExist(dist, 'expo dist');
 mustExist(path.join(landingDir, 'index.html'), 'landing index.html');
-mustExist(path.join(legalDir, 'PRIVACY.pl.md'), 'privacy markdown');
-mustExist(path.join(legalDir, 'TERMS.pl.md'), 'terms markdown');
+mustExist(path.join(landingDir, 'dla-firm.html'), 'dla-firm page');
+mustExist(path.join(landingDir, 'home.css'), 'marketplace css');
+mustExist(path.join(landingDir, 'home.js'), 'marketplace script');
+mustExist(path.join(landingDir, 'menu.js'), 'menu script');
+mustExist(path.join(landingDir, 'fonts.css'), 'self-hosted fonts');
+mustExist(path.join(legalDir, 'polityka-prywatnosci.md'), 'privacy markdown');
+mustExist(path.join(legalDir, 'regulamin.md'), 'terms markdown');
+mustExist(path.join(legalDir, 'cennik.md'), 'pricing markdown');
+mustExist(path.join(legalDir, 'umowa-powierzenia.md'), 'dpa markdown');
 mustExist(path.join(landingDir, 'usun-konto.html'), 'account deletion page');
 
 // Keep a copy of the Expo root shell for debugging, then replace with landing.
@@ -194,10 +233,9 @@ writeLegal(
   'privacy',
   'Polityka prywatności Sessly',
   'Polityka prywatności SESSLY sp. z o.o.',
-  'PRIVACY.pl.md',
-  '<br /><a href="/usun-konto">Usunięcie konta</a>',
+  'polityka-prywatnosci.md',
 );
-writeLegal('terms', 'Regulamin Aplikacji Sessly dla Klientów', 'Regulamin Aplikacji Sessly dla Klientów', 'TERMS.pl.md');
+writeLegal('terms', 'Regulamin serwisu i aplikacji Sessly', 'Regulamin serwisu i aplikacji Sessly', 'regulamin.md');
 
 function publishStaticPage(slug, sourceName) {
   const html = fs.readFileSync(path.join(landingDir, sourceName), 'utf8');
@@ -210,6 +248,43 @@ function publishStaticPage(slug, sourceName) {
 publishStaticPage('usun-konto', 'usun-konto.html');
 publishStaticPage('delete-account', 'usun-konto.html');
 
+function readTsTemplate(name) {
+  const source = fs.readFileSync(path.join(root, 'constants', 'legalVersions.ts'), 'utf8');
+  const match = source.match(new RegExp(`export const ${name} = \`([\\s\\S]*?)\`;`));
+  if (!match) throw new Error(`Missing legal template ${name}`);
+  return match[1];
+}
+
+function publishGeneratedPage(slug, title, description, body) {
+  const html = mdToHtmlDocument({
+    title,
+    description,
+    slug,
+    markdown: body,
+  });
+  fs.writeFileSync(path.join(dist, `${slug}.html`), html);
+  const nested = path.join(dist, slug);
+  fs.mkdirSync(nested, { recursive: true });
+  fs.writeFileSync(path.join(nested, 'index.html'), html);
+}
+
+publishGeneratedPage('cennik', 'Cennik Sessly dla Salonów', 'Cennik Sessly dla salonów.', fs.readFileSync(path.join(root, 'docs/legal/cennik.md'), 'utf8'));
+publishGeneratedPage('umowa-powierzenia', 'Umowa powierzenia', 'Umowa powierzenia przetwarzania danych Sessly.', fs.readFileSync(path.join(root, 'docs/legal/umowa-powierzenia.md'), 'utf8'));
+publishGeneratedPage('ranking', 'Jak działa kolejność wyników', 'Kolejność salonów w Sessly.', readTsTemplate('RANKING_BODY'));
+
+const fontsDir = path.join(landingDir, 'fonts');
+const fontsOut = path.join(dist, 'fonts');
+if (fs.existsSync(fontsDir)) {
+  fs.mkdirSync(fontsOut, { recursive: true });
+  for (const file of fs.readdirSync(fontsDir)) {
+    fs.copyFileSync(path.join(fontsDir, file), path.join(fontsOut, file));
+  }
+}
+const fontsCss = path.join(landingDir, 'fonts.css');
+if (fs.existsSync(fontsCss)) {
+  fs.copyFileSync(fontsCss, path.join(dist, 'fonts.css'));
+}
+
 function verificationTag() {
   if (!GSC_TOKEN) return '';
   return `\n  <meta name="google-site-verification" content="${escapeHtml(GSC_TOKEN)}" />`;
@@ -221,7 +296,116 @@ function injectVerification(html) {
   return html.replace(/<\/head>/i, `${tag}\n</head>`);
 }
 
+const ROUTE_TITLES = {
+  '(tabs)': 'Salony',
+  login: 'Zaloguj się',
+  register: 'Załóż konto',
+  'forgot-password': 'Odzyskaj hasło',
+  'verify-email': 'Potwierdź e-mail',
+  'verify-phone': 'Potwierdź telefon',
+  map: 'Mapa',
+  favorites: 'Ulubione',
+  appointments: 'Wizyty',
+  account: 'Konto',
+  'account/support': 'Pomoc i kontakt',
+  'account/preferences': 'Ustawienia',
+  'account/edit-profile': 'Edytuj profil',
+  'account/notifications': 'Powiadomienia',
+  'account/following': 'Obserwowane',
+  'account/legal': 'Dokumenty',
+  'account/privacy': 'Prywatność',
+  'account/change-password': 'Zmiana hasła',
+  'account/delete-account': 'Usuń konto',
+  ranking: 'Jak działa kolejność wyników',
+  cennik: 'Cennik',
+  terms: 'Regulamin',
+  privacy: 'Polityka prywatności',
+  'umowa-powierzenia': 'Umowa powierzenia',
+  'business/subscription': 'Subskrypcja',
+  'business/locations': 'Miejsca',
+  'business/add-location': 'Nowe miejsce',
+  'business/medical-credentials': 'Uprawnienia medyczne',
+  'business/schedule': 'Grafik',
+  'business/staff': 'Zespół',
+  'business/gallery': 'Galeria',
+  'business/manage-services': 'Usługi',
+  'business/service-form': 'Usługa',
+  'business/opening-hours': 'Godziny',
+  'business/edit-profile': 'Profil salonu',
+  'business/onboarding': 'Start salonu',
+  'business/categories': 'Kategorie',
+  'business/staff-home': 'Panel pracownika',
+  'business/staff-hours': 'Godziny pracownika',
+  'business/staff-stats': 'Statystyki',
+};
+
+function titleForRoute(key) {
+  if (ROUTE_TITLES[key]) return `${ROUTE_TITLES[key]} | Sessly`;
+  if (key.startsWith('business/')) return 'Salon | Sessly';
+  if (key.startsWith('appointment/')) return 'Wizyta | Sessly';
+  if (key.startsWith('category/')) return 'Kategoria | Sessly';
+  return '';
+}
+
+function stampRouteTitle(html, title) {
+  if (!title) return html;
+  const tag = `<title>${escapeHtml(title)}</title>`;
+  if (/<title>[^<]*<\/title>/i.test(html)) {
+    const current = html.match(/<title>([^<]*)<\/title>/i)?.[1] || '';
+    if (current.includes('|')) return html;
+    return html.replace(/<title>[^<]*<\/title>/i, tag);
+  }
+  return html.replace(/<\/head>/i, `  ${tag}\n</head>`);
+}
+
+function stampExportedTitles(dir, prefix = '') {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('_') || entry.name === 'assets' || entry.name === 'marketplace') continue;
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      stampExportedTitles(full, rel);
+      continue;
+    }
+    if (!entry.name.endsWith('.html') || rel === 'index.html') continue;
+    const key = rel.replace(/\/index\.html$/, '').replace(/\.html$/, '');
+    const title = titleForRoute(key);
+    if (!title) continue;
+    fs.writeFileSync(full, stampRouteTitle(fs.readFileSync(full, 'utf8'), title));
+  }
+}
+
+function copyDynamicShell(fromRelative, toRelative) {
+  const from = path.join(dist, fromRelative);
+  const to = path.join(dist, toRelative);
+  if (!fs.existsSync(from)) return;
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.copyFileSync(from, to);
+}
+copyDynamicShell('business/[id].html', 'business/profile.html');
+copyDynamicShell('category/[slug].html', 'category/profile.html');
+stampExportedTitles(dist);
+
 function ensureAppShellMeta(html) {
+  if (!/name="sessly-page"/i.test(html)) {
+    html = html.replace(/<\/head>/i, '\n  <meta name="sessly-page" content="app-shell" />\n</head>');
+  }
+  if (!/<title>[^<]*<\/title>/i.test(html)) {
+    html = html.replace(/<\/head>/i, '  <title>Sessly</title>\n</head>');
+  }
+  if (!html.includes('sessly-route-title')) {
+    const titles = JSON.stringify(ROUTE_TITLES);
+    html = html.replace(/<\/head>/i, `  <script id="sessly-route-title">
+  (function () {
+    var exact = ${titles};
+    var path = location.pathname.replace(/\\/+$/, '') || '/';
+    var key = path.replace(/^\\//, '');
+    var name = exact[key] || (key.indexOf('business/') === 0 ? 'Salon' : key.indexOf('appointment/') === 0 ? 'Wizyta' : key.indexOf('category/') === 0 ? 'Kategoria' : key ? 'Sessly' : 'Salony');
+    document.title = /\\|\\s*Sessly\\s*$/.test(name) ? name : name + ' | Sessly';
+  })();
+  </script>\n</head>`);
+  }
   if (!/name="description"/i.test(html)) {
     const tags = `
   <meta name="description" content="Sessly — platforma rezerwacji wizyt dla salonów beauty i wellness." />
@@ -312,6 +496,8 @@ function robotsTxt() {
   return lines.join('\n');
 }
 
+await publishMarketplace(dist, landingDir);
+
 const landingHtml = injectVerification(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'));
 fs.writeFileSync(path.join(dist, 'index.html'), landingHtml);
 
@@ -324,6 +510,8 @@ for (const relative of [
   'usun-konto/index.html',
   'delete-account.html',
   'delete-account/index.html',
+  'dla-firm.html',
+  'dla-firm/index.html',
   'app-shell.html',
 ]) {
   const filePath = path.join(dist, relative);
@@ -336,9 +524,13 @@ for (const relative of [
 const catalogPaths = await publicCatalogPaths();
 const sitemapPaths = [
   { path: '/', changefreq: 'weekly', priority: '1.0' },
+  { path: '/dla-firm', changefreq: 'monthly', priority: '0.6' },
   { path: '/privacy', changefreq: 'yearly', priority: '0.3' },
   { path: '/usun-konto', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms', changefreq: 'yearly', priority: '0.3' },
+  { path: '/cennik', changefreq: 'yearly', priority: '0.4' },
+  { path: '/umowa-powierzenia', changefreq: 'yearly', priority: '0.3' },
+  { path: '/ranking', changefreq: 'yearly', priority: '0.4' },
   { path: '/login', changefreq: 'monthly', priority: '0.5' },
   { path: '/register', changefreq: 'monthly', priority: '0.4' },
   ...catalogPaths.map((entry) => ({

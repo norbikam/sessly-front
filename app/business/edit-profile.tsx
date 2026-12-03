@@ -4,8 +4,8 @@ import {
   TextInput, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
+import { RemoteImage as Image } from '../../components/RemoteImage';
+import { pickLibraryImage } from '../../utils/pickImage';
 import { router } from 'expo-router';
 import apiClient from '../../api/client';
 import Colors from '../../constants/Colors';
@@ -18,6 +18,7 @@ import {
   UploadAsset,
 } from '../../api/business';
 import { goBackToApp } from '../../utils/navigation';
+import { normalizeWebsiteUrl } from '../../utils/safeUrl';
 import { formatApiError, notify } from '../../utils/notify';
 import { useLocation } from '../../contexts/LocationContext';
 
@@ -57,6 +58,8 @@ export default function EditBusinessProfileScreen() {
   const [postalCode, setPostalCode] = useState('');
   const [depositPercent, setDepositPercent] = useState('0');
 
+  // Profil salonu: setState po odpowiedzi API, nie w renderze.
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const loadProfile = useCallback(async () => {
     try {
       setLoading(true);
@@ -100,7 +103,7 @@ export default function EditBusinessProfileScreen() {
       
     } catch (e) {
       console.error('Błąd pobierania wizytówki:', e);
-      Alert.alert('Błąd', 'Nie udało się pobrać aktualnych danych salonu z serwera.');
+      notify('Błąd', 'Nie udało się pobrać aktualnych danych salonu z serwera.');
     } finally {
       setLoading(false);
     }
@@ -144,21 +147,14 @@ export default function EditBusinessProfileScreen() {
   };
 
   const handlePickLogo = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      notify('Brak dostępu', 'Zezwól aplikacji na dostęp do zdjęć.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+    const asset = await pickLibraryImage({
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.9,
     });
-    if (!result.canceled) {
-      setLogoBroken(false);
-      setLogoAsset(result.assets[0]);
-    }
+    if (!asset) return;
+    setLogoBroken(false);
+    setLogoAsset(asset);
   };
 
   const applyBannerFile = (file: File) => {
@@ -175,21 +171,14 @@ export default function EditBusinessProfileScreen() {
   };
 
   const handlePickBanner = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      notify('Brak dostępu', 'Zezwól aplikacji na dostęp do zdjęć.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+    const asset = await pickLibraryImage({
       allowsEditing: true,
       aspect: [16, 9],
       quality: 0.85,
     });
-    if (!result.canceled) {
-      setBannerBroken(false);
-      setBannerAsset(result.assets[0]);
-    }
+    if (!asset) return;
+    setBannerBroken(false);
+    setBannerAsset(asset);
   };
 
   const logoPreviewUri = logoAsset?.uri || logoUrl || null;
@@ -220,19 +209,19 @@ export default function EditBusinessProfileScreen() {
 
   const handleSave = async () => {
     if (!name || !phone || !address || !city) {
-      Alert.alert('Brak danych', 'Uzupełnij wymagane pola (Nazwa, Telefon, Ulica, Miasto).');
+      notify('Brak danych', 'Uzupełnij wymagane pola (Nazwa, Telefon, Ulica, Miasto).');
       return;
     }
     
     if (!businessId) {
-      Alert.alert('Błąd krytyczny', 'Brakuje identyfikatora biznesu. Odśwież stronę.');
+      notify('Błąd krytyczny', 'Brakuje identyfikatora biznesu. Odśwież stronę.');
       return;
     }
 
-    // Bezpieczeństwo dla URL (Django rzuca błędem, gdy brakuje http/https)
-    let safeWebsite = website.trim();
-    if (safeWebsite && !safeWebsite.startsWith('http://') && !safeWebsite.startsWith('https://')) {
-      safeWebsite = 'https://' + safeWebsite;
+    const safeWebsite = normalizeWebsiteUrl(website);
+    if (safeWebsite == null) {
+      Alert.alert('Adres WWW', 'Podaj adres zaczynający się od https://. Linki javascript: i http:// nie są zapisywane.');
+      return;
     }
 
     try {
@@ -282,7 +271,7 @@ export default function EditBusinessProfileScreen() {
       notify('Sukces!', 'Wizytówka Twojego salonu została pomyślnie zaktualizowana.');
       goBackToApp(router);
     } catch (e: any) {
-      console.error('Błąd zapisu:', e?.response?.data || e);
+      console.error('Błąd zapisu');
       notify('Błąd zapisu', formatApiError(e));
     } finally {
       setSaving(false);

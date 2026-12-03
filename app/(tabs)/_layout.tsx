@@ -1,9 +1,9 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useWindowDimensions } from 'react-native';
 import Colors from '../../constants/Colors';
 import { Breakpoints } from '../../constants/designTokens';
 import { useColorScheme } from '../../hooks/useColorScheme';
+import { useViewportWidth } from '../../hooks/useResponsive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocale } from '../../contexts/LocaleContext';
@@ -11,7 +11,7 @@ export default function TabsLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const palette = Colors[scheme];
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useViewportWidth();
   const desktopNav = width >= Breakpoints.desktop;
   const { user } = useAuth();
   const { t } = useLocale();
@@ -25,10 +25,10 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarHideOnKeyboard: true,
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 13,
           fontWeight: '700',
-          marginTop: 1,
-          lineHeight: 14,
+          marginTop: 2,
+          lineHeight: 16,
         },
         tabBarItemStyle: {
           paddingTop: 0,
@@ -68,7 +68,7 @@ export default function TabsLayout() {
           title: isTeamAccount
             ? (user?.role === 'staff' ? t('tabs.mySchedule') : t('tabs.dashboard'))
             : t('tabs.home'),
-          tabBarIcon: ({ color, size }) => <Ionicons name={isTeamAccount ? 'grid' : 'home'} size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name={isTeamAccount ? 'grid' : 'home'} size={size} color={typeof color === 'string' ? color : '#64748B'} />,
         }}
       />
       <Tabs.Screen
@@ -76,7 +76,7 @@ export default function TabsLayout() {
         options={{
           title: t('tabs.favorites'),
           href: isTeamAccount ? null : undefined,
-          tabBarIcon: ({ color, size }) => <Ionicons name="heart" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="heart" size={size} color={typeof color === 'string' ? color : '#64748B'} />,
         }}
       />
       <Tabs.Screen
@@ -84,7 +84,7 @@ export default function TabsLayout() {
         options={{
           title: t('tabs.appointments'),
           href: isTeamAccount ? null : undefined,
-          tabBarIcon: ({ color, size }) => <Ionicons name="calendar" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="calendar" size={size} color={typeof color === 'string' ? color : '#64748B'} />,
         }}
       />
       <Tabs.Screen
@@ -92,14 +92,14 @@ export default function TabsLayout() {
         options={{
           title: t('tabs.map'),
           href: isTeamAccount ? null : undefined,
-          tabBarIcon: ({ color, size }) => <Ionicons name="map" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="map" size={size} color={typeof color === 'string' ? color : '#64748B'} />,
         }}
       />
       <Tabs.Screen
         name="account"
         options={{
           title: t('tabs.account'),
-          tabBarIcon: ({ color, size }) => <Ionicons name="person" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="person" size={size} color={typeof color === 'string' ? color : '#64748B'} />,
         }}
       />
     </Tabs>

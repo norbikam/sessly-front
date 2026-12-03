@@ -9,11 +9,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
-import * as ImagePicker from 'expo-image-picker';
+import { pickLibraryImage } from '../../utils/pickImage';
 
 import {
   deleteBusinessImage,
@@ -25,7 +25,7 @@ import {
 import Colors from '../../constants/Colors';
 import { useLocation } from '../../contexts/LocationContext';
 import { BusinessImage } from '../../types/api';
-import { notify } from '../../utils/notify';
+import { confirm, notify } from '../../utils/notify';
 
 export default function BusinessGalleryScreen() {
   const { activeLocation } = useLocation();
@@ -74,20 +74,21 @@ export default function BusinessGalleryScreen() {
   };
 
   const handlePick = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      notify('Brak dostępu', 'Zezwól aplikacji na dostęp do zdjęć.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+    const asset = await pickLibraryImage({
       allowsEditing: true,
       quality: 0.85,
     });
-    if (!result.canceled) setAsset(result.assets[0]);
+    if (asset) setAsset(asset);
   };
 
   const handleDelete = async (image: BusinessImage) => {
+    const accepted = await confirm({
+      title: 'Usunąć zdjęcie?',
+      message: 'Zdjęcie zniknie z galerii salonu.',
+      confirmText: 'Usuń',
+      destructive: true,
+    });
+    if (!accepted) return;
     if (!activeLocation?.slug) return;
     try {
       await deleteBusinessImage(activeLocation.slug, image.id);

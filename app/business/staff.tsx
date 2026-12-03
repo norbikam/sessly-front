@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, Image, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
-import * as ImagePicker from 'expo-image-picker';
+import { pickLibraryImage } from '../../utils/pickImage';
+import { RemoteImage } from '../../components/RemoteImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addBusinessStaff, getBusinessStaff, removeBusinessStaff, UploadAsset } from '../../api/business';
@@ -13,7 +14,9 @@ import Colors from '../../constants/Colors';
 import { useLocation } from '../../contexts/LocationContext';
 import { useColorScheme } from '../../hooks/useColorScheme';
 import { BusinessStaff } from '../../types/api';
-import { notify } from '../../utils/notify';
+import { notify, confirm } from '../../utils/notify';
+import { getPasswordValidationError } from '../../utils/password';
+import { formatApiError } from '../../api/errors';
 
 export default function StaffScreen() {
   const { activeLocation } = useLocation();
@@ -43,23 +46,22 @@ export default function StaffScreen() {
   }, [load]);
 
   const pickAvatar = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Brak dostępu', 'Zezwól aplikacji na dostęp do zdjęć.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+    const asset = await pickLibraryImage({
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.85,
     });
-    if (!result.canceled) setAvatar(result.assets[0]);
+    if (asset) setAvatar(asset);
   };
 
   const add = async () => {
     if (!activeLocation?.slug || !username.trim() || !password || !firstName.trim()) {
       notify('Uzupełnij dane', 'Podaj login, hasło i imię pracownika.');
+      return;
+    }
+    const passwordError = getPasswordValidationError(password);
+    if (passwordError) {
+      notify('Hasło', passwordError);
       return;
     }
     try {
@@ -91,17 +93,21 @@ export default function StaffScreen() {
 
   const remove = (member: BusinessStaff) => {
     if (!activeLocation?.slug) return;
-    Alert.alert('Usuń pracownika?', 'Utraci dostęp do grafiku tego miejsca.', [
-      { text: 'Anuluj', style: 'cancel' },
-      {
-        text: 'Usuń',
-        style: 'destructive',
-        onPress: async () => {
-          await removeBusinessStaff(activeLocation.slug, member.id);
-          setStaff((current) => current.filter((item) => item.id !== member.id));
-        },
-      },
-    ]);
+    void (async () => {
+      const accepted = await confirm({
+        title: 'Usuń pracownika?',
+        message: 'Utraci dostęp do grafiku tego miejsca.',
+        confirmText: 'Usuń',
+        destructive: true,
+      });
+      if (!accepted) return;
+      try {
+        await removeBusinessStaff(activeLocation.slug, member.id);
+        setStaff((current) => current.filter((item) => item.id !== member.id));
+      } catch (error) {
+        notify('Nie udało się usunąć', formatApiError(error, 'Spróbuj ponownie.'));
+      }
+    })();
   };
 
   return (
@@ -125,7 +131,7 @@ export default function StaffScreen() {
         </Text>
         <TouchableOpacity style={styles.avatarPicker} onPress={pickAvatar}>
           {avatar?.uri ? (
-            <Image source={{ uri: avatar.uri }} style={styles.avatarPreview} />
+            <RemoteImage source={{ uri: avatar.uri }} style={styles.avatarPreview} />
           ) : (
             <Ionicons name="camera-outline" size={22} color={Colors.light.accent} />
           )}
@@ -182,9 +188,9 @@ export default function StaffScreen() {
             >
               <View style={styles.avatar}>
                 {item.avatar_url ? (
-                  <Image source={{ uri: item.avatar_url }} style={styles.memberPhoto} />
+                  <RemoteImage source={{ uri: item.avatar_url }} style={styles.memberPhoto} />
                 ) : (
-                  <Text style={styles.avatarText}>{(item.first_name || item.username).slice(0, 1).toUpperCase()}</Text>
+                  <Text style={styles.avatarText}>{(item.first_name || item.username || '?').slice(0, 1).toUpperCase()}</Text>
                 )}
               </View>
               <View style={styles.memberInfo}>

@@ -1,17 +1,22 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { 
   View, Text, StyleSheet, ScrollView, ActivityIndicator, 
-  TouchableOpacity, Platform, Linking, Alert, Share,
+  TouchableOpacity, Platform, Linking, Share,
   Animated, Pressable, TextInput, Modal,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import Colors from '../../constants/Colors';
 import { addBusinessReview, getBusinessDetail, getBusinessReviews, updateBusinessReview } from '../../api/business';
-import { createAppointment } from '../../api/appointments'; 
+import { createAppointment } from '../../api/appointments';
+import { healthConsentFields } from '../../api/compliance';
+import { formatApiError } from '../../api/errors';
+import { isMedicalCategory } from '../../constants/legalVersions';
+import { MEDICAL_REVIEW_HINT, reviewAuthor } from '../../constants/legalUi';
+import { ContentReportModal } from '../../components/legal/ContentReportModal'; 
 import { useAuth } from '../../contexts/AuthContext';
 import { useFavorites } from '../../contexts/FavoritesContext';
 import { useLocale } from '../../contexts/LocaleContext';
@@ -22,12 +27,16 @@ import OpeningHoursCard from '../../components/business/OpeningHoursCard';
 import { Business, Review, Service, ServiceOption } from '../../types/api';
 import { formatMoney, formatServicePrice, getServicePrice, isIndividuallyPriced } from '../../utils/currency';
 import { localizedDescription, localizedName } from '../../utils/localized';
-import { notify } from '../../utils/notify';
+import { notify, showAlert } from '../../utils/notify';
+import { bookedServicesLabel } from '../../utils/cartCopy';
+import { serviceAccusative } from '../../utils/plural';
+import { googleCalendarUrl } from '../../utils/calendarLink';
 import { getFollowing, toggleFollowing } from '../../api/following';
 import { buildServiceGroups, filterServiceGroups } from '../../utils/serviceGroups';
 import { StarRating } from '../../components/ui/StarRating';
 import { LoginRequiredModal } from '../../components/ui/LoginRequiredModal';
 import { Seo } from '../../components/Seo';
+import { isAllowedWebsiteUrl, safeTelUrl } from '../../utils/safeUrl';
 
 type CartItem = { service: Service; option?: ServiceOption };
 
@@ -99,10 +108,24 @@ export default function BusinessDetailScreen() {
       ),
     [cart],
   );
+  const cartPriceLabel = useMemo(() => {
+    const amounts = cart.map((item) => (
+      item.option ? getServicePrice(item.option, currency) : getServicePrice(item.service, currency)
+    ));
+    if (!amounts.length || amounts.some((amount) => amount == null)) {
+      return 'cena z cennika salonu';
+    }
+    const total = amounts.reduce((sum, amount) => (sum || 0) + (amount || 0), 0);
+    return formatMoney(total, currency);
+  }, [cart, currency]);
   const [showBookingModal, setShowBookingModal] = useState(false);
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const bookingLock = useRef(false);
   const [cartExpanded, setCartExpanded] = useState(false);
   const [optionPickerService, setOptionPickerService] = useState<Service | null>(null);
   const [loginPromptVisible, setLoginPromptVisible] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{ type: 'business' | 'review' | 'image'; id: string; label: string } | null>(null);
+  const [previewImage, setPreviewImage] = useState<{ id: string; url: string } | null>(null);
   const [serviceQuery, setServiceQuery] = useState('');
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
   // Preview shows customer UI for owners; real booking stays for customers/guests.
@@ -175,7 +198,7 @@ export default function BusinessDetailScreen() {
     } catch (error: any) {
       notify(
         'Nie udało się zapisać opinii',
-        error?.response?.data?.error?.message || error?.response?.data?.detail || error?.message
+        formatApiError(error, 'Nie udało się zapisać opinii.')
       );
     } finally {
       setSubmittingReview(false);
@@ -245,58 +268,92 @@ export default function BusinessDetailScreen() {
   };
 
   // ✅ PODPIĘTE PRAWDZIWE API REZERWACJI
-  const handleBookingConfirm = async (date: string, time: string, staffId?: string) => {
-    if (!business || !selectedService) return;
+  const handleBookingConfirm = async (
+    date: string,
+    time: string,
+    staffId?: string,
+    extra?: { notes?: string; healthConsent?: boolean },
+  ) => {
+    if (!business || !selectedService || bookingLock.current) return;
+    bookingLock.current = true;
+    setBookingSubmitting(true);
+    const booked = cart.length;
+    const minutes = cart.reduce((sum, item) => (
+      sum + (item.option?.effective_duration_minutes || item.option?.duration_minutes || item.service.duration_minutes || 0)
+    ), 0);
 
     try {
       const businessSlug = business.slug || String(business.id);
-      
-      // Wysyłamy prośbę o rezerwację do Django
-      await createAppointment(businessSlug, {
+      const medical = isMedicalCategory(business.category);
+      const created = await createAppointment(businessSlug, {
         service_ids: cart.map((item) => String(item.service.id)),
         service_option_ids: cartOptionIds,
-        date: date,
+        date,
         start_time: time,
         staff_id: staffId,
+        notes: extra?.notes,
+        ...(medical && extra?.healthConsent ? healthConsentFields() : {}),
       });
+      const appointmentId = (created as { id?: string; data?: { id?: string } })?.id
+        || (created as { data?: { id?: string } })?.data?.id;
 
-      // Zamykamy modal przed wyskoczeniem alertu, żeby się nie zablokował
       setShowBookingModal(false);
       setCart([]);
-
-      // Dodajemy małe opóźnienie na Alert, by Modal zdążył zniknąć (głównie dla iOS)
-      setTimeout(() => {
-        Alert.alert(
-          'Rezerwacja wysłana',
-          `Wizyta (${cart.length || 1} usług) została zapisana na ${date} o ${time}. Czeka na zatwierdzenie.`
-        );
-      }, 300);
-
+      const summary = `Wizyta (${bookedServicesLabel(booked || 1, language)}) została zapisana na ${date} o ${time}. Czeka na zatwierdzenie.`;
+      const calendarUrl = googleCalendarUrl({
+        title: business.name,
+        date,
+        time,
+        minutes: minutes || selectedService.duration_minutes || 60,
+        details: summary,
+        location: [business.address_line1, business.city].filter(Boolean).join(', '),
+      });
+      await showAlert({
+        title: 'Rezerwacja wysłana',
+        message: summary,
+        tone: 'success',
+        actions: [
+          {
+            label: 'Dodaj do kalendarza',
+            style: 'primary',
+            onPress: () => { void Linking.openURL(calendarUrl); },
+          },
+          ...(appointmentId
+            ? [{
+              label: 'Zobacz wizytę',
+              style: 'cancel' as const,
+              onPress: () => router.push(`/appointment/${appointmentId}` as never),
+            }]
+            : []),
+          { label: 'OK', style: 'cancel' },
+        ],
+      });
     } catch (error: any) {
-      setShowBookingModal(false);
       const code = error?.response?.data?.error?.code || error?.code;
-      const message = error?.message || 'Nie udało się zarezerwować wizyty. Spróbuj ponownie.';
-      setTimeout(() => {
-        if (code === 'EMAIL_NOT_VERIFIED') {
-          Alert.alert(
-            'Potwierdź e-mail',
-            'Żeby umówić wizytę, potwierdź adres e-mail (link w wiadomości).',
-            [
-              { text: 'Anuluj', style: 'cancel' },
-              {
-                text: 'Potwierdź teraz',
-                onPress: () =>
-                  router.push({
-                    pathname: '/(auth)/verify-email',
-                    params: { email: user?.email || '' },
-                  } as any),
-              },
-            ],
-          );
-          return;
-        }
-        Alert.alert('Błąd', message);
-      }, 300);
+      const message = formatApiError(error, 'Nie udało się zarezerwować wizyty. Spróbuj ponownie.');
+      if (code === 'EMAIL_NOT_VERIFIED') {
+        await showAlert({
+          title: 'Potwierdź e-mail',
+          message: 'Żeby umówić wizytę, potwierdź adres e-mail (link w wiadomości).',
+          tone: 'error',
+          actions: [
+            { label: 'Anuluj', style: 'cancel' },
+            {
+              label: 'Potwierdź teraz',
+              style: 'primary',
+              onPress: () => router.push({
+                pathname: '/(auth)/verify-email',
+                params: { email: user?.email || '' },
+              } as never),
+            },
+          ],
+        });
+      } else {
+        await showAlert({ title: 'Błąd', message, tone: 'error' });
+      }
+    } finally {
+      bookingLock.current = false;
+      setBookingSubmitting(false);
     }
   };
 
@@ -312,7 +369,10 @@ export default function BusinessDetailScreen() {
     }
   };
 
-  const services = ((business as any)?.services || []) as Service[];
+  const services = useMemo(
+    () => ((business as { services?: Service[] } | null)?.services || []) as Service[],
+    [business],
+  );
   const serviceGroups = useMemo(() => {
     const categories = Array.from(
       new Map(
@@ -444,6 +504,12 @@ export default function BusinessDetailScreen() {
               </View>
             )}
             <Text style={styles.title}>{business.name}</Text>
+            <TouchableOpacity
+              onPress={() => setReportTarget({ type: 'business', id: String(business.id), label: business.name })}
+              style={styles.reportProfile}
+            >
+              <Text style={styles.reportProfileText}>Zgłoś</Text>
+            </TouchableOpacity>
           </View>
           {address ? (
             <View style={styles.infoRow}>
@@ -471,8 +537,8 @@ export default function BusinessDetailScreen() {
                 <Text style={styles.actionBtnText} numberOfLines={1}>{following ? t('business.following') : t('business.follow')}</Text>
               </TouchableOpacity>
             ) : null}
-            {business.phone_number && (
-              <TouchableOpacity style={[styles.actionBtn, isDesktop && styles.actionBtnDesktop]} onPress={() => Linking.openURL(`tel:${business.phone_number}`)}>
+            {business.phone_number && safeTelUrl(business.phone_number) && (
+              <TouchableOpacity style={[styles.actionBtn, isDesktop && styles.actionBtnDesktop]} onPress={() => Linking.openURL(safeTelUrl(business.phone_number) as string)}>
                 <Ionicons name="call-outline" size={18} color="#fff" />
                 <Text style={styles.actionBtnText} numberOfLines={1}>{t('business.call')}</Text>
               </TouchableOpacity>
@@ -480,16 +546,16 @@ export default function BusinessDetailScreen() {
             
             <TouchableOpacity 
               style={[styles.actionBtn, styles.actionBtnSecondary, isDesktop && styles.actionBtnDesktop]} 
-              onPress={() => Linking.openURL(`http://maps.apple.com/?q=${encodeURIComponent(address || business.name)}`)}
+              onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || business.name)}`)}
             >
               <Ionicons name="map-outline" size={18} color={Colors.light.accent} />
               <Text style={[styles.actionBtnText, { color: Colors.light.accent }]} numberOfLines={1}>{t('business.directions')}</Text>
             </TouchableOpacity>
 
-            {(business as any).website_url && (
-              <TouchableOpacity 
-                style={[styles.actionBtn, styles.actionBtnSecondary, isDesktop && styles.actionBtnDesktop]} 
-                onPress={() => Linking.openURL((business as any).website_url)}
+            {isAllowedWebsiteUrl((business as { website_url?: string }).website_url) && (
+              <TouchableOpacity
+                style={[styles.actionBtn, styles.actionBtnSecondary, isDesktop && styles.actionBtnDesktop]}
+                onPress={() => Linking.openURL(String((business as { website_url?: string }).website_url).trim())}
               >
                 <Ionicons name="globe-outline" size={18} color={Colors.light.accent} />
                 <Text style={[styles.actionBtnText, { color: Colors.light.accent }]} numberOfLines={1}>WWW</Text>
@@ -514,7 +580,13 @@ export default function BusinessDetailScreen() {
               <Text style={[styles.sectionTitle, { paddingHorizontal: isDesktop ? 0 : 24 }]}>{t('business.gallery')}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryRow}>
                 {galleryImages.map((image) => (
-                  <Image key={image.id} source={{ uri: image.url }} style={styles.galleryImage} contentFit="cover" />
+                  <TouchableOpacity
+                    key={image.id}
+                    onPress={() => setPreviewImage({ id: String(image.id), url: image.url })}
+                    accessibilityLabel="Powiększ zdjęcie"
+                  >
+                    <Image source={{ uri: image.url }} style={styles.galleryImage} contentFit="cover" />
+                  </TouchableOpacity>
                 ))}
               </ScrollView>
             </View>
@@ -620,7 +692,7 @@ export default function BusinessDetailScreen() {
                               </View>
                             ) : null}
                             <View style={styles.serviceDetails}>
-                              <Text style={styles.serviceName} numberOfLines={isDesktop ? 2 : undefined}>
+                              <Text style={styles.serviceName} numberOfLines={2}>
                                 {localizedName(service, language)}
                               </Text>
                               {localizedDescription(service, language) ? (
@@ -637,6 +709,7 @@ export default function BusinessDetailScreen() {
                                 <Text style={styles.servicePrice}>
                                   {formatServicePrice(service, currency, {
                                     individuallyPricedLabel: t('booking.individuallyPriced'),
+                                    priceOnRequestLabel: t('booking.priceOnRequest', 'Cena ustalana indywidualnie'),
                                   })}
                                   {service.price_is_indicative && !isIndividuallyPriced(service) ? '*' : ''}
                                 </Text>
@@ -682,6 +755,7 @@ export default function BusinessDetailScreen() {
 
         <View style={[styles.reviewsSection, isDesktop && styles.webCard]}>
           <Text style={styles.sectionTitle}>{t('business.reviewsCount', undefined, { count: reviews.length })}</Text>
+          {isMedicalCategory(business.category) ? <Text style={styles.indicativeNote}>{MEDICAL_REVIEW_HINT}</Text> : null}
           {(business.can_review && isLoggedIn) || editingReview ? (
             <View style={styles.reviewForm}>
               <Text style={styles.reviewFormTitle}>{editingReview ? t('business.editReview') : t('business.addReview')}</Text>
@@ -712,12 +786,20 @@ export default function BusinessDetailScreen() {
           {reviews.length ? reviews.map((review) => (
             <View key={review.id} style={styles.reviewItem}>
               <View style={styles.reviewHeader}>
-                <Text style={styles.reviewAuthor}>{review.customer_first_name || review.customer_username}</Text>
+                <Text style={styles.reviewAuthor}>
+                  {reviewAuthor({
+                    medical: isMedicalCategory(business.category),
+                    firstName: review.customer_first_name,
+                  })}
+                </Text>
                 <StarRating rating={review.rating} size={15} />
               </View>
               {(review.localized_comment || review.comment) ? (
                 <Text style={styles.reviewText}>{review.localized_comment || review.comment}</Text>
               ) : null}
+              <TouchableOpacity onPress={() => setReportTarget({ type: 'review', id: String(review.id), label: `${business.name} · opinia` })}>
+                <Text style={{ color: '#64748B', fontWeight: '700', marginTop: 6 }}>Zgłoś</Text>
+              </TouchableOpacity>
               {review.is_own ? (
                 <TouchableOpacity
                   style={styles.editReviewBtn}
@@ -802,10 +884,7 @@ export default function BusinessDetailScreen() {
                 <Text style={styles.cartBarText}>
                   {t('business.bookServices', undefined, {
                     count: cart.length,
-                    label:
-                      cart.length === 1
-                        ? t('business.serviceSingular')
-                        : t('business.servicePlural'),
+                    label: serviceAccusative(cart.length, language),
                     minutes: cartMinutes,
                   })}
                 </Text>
@@ -843,6 +922,14 @@ export default function BusinessDetailScreen() {
             };
           })}
           business={business as any}
+          submitting={bookingSubmitting}
+          priceLabel={cartPriceLabel}
+          durationLabel={`${cartMinutes} min`}
+          cancellationNote={
+            typeof (business as { change_min_hours?: number }).change_min_hours === 'number'
+              ? `Zmiana i odwołanie możliwe do ${(business as { change_min_hours?: number }).change_min_hours} godz. przed wizytą.`
+              : 'Zasady odwołania potwierdza salon. Limit godzin zobaczysz przy wizycie.'
+          }
           onConfirm={handleBookingConfirm}
         />
       )}
@@ -855,6 +942,36 @@ export default function BusinessDetailScreen() {
         confirmLabel={t('booking.loginCta')}
         onCancel={() => setLoginPromptVisible(false)}
         onConfirm={goToLogin}
+      />
+
+      <Modal visible={Boolean(previewImage)} transparent animationType="fade" onRequestClose={() => setPreviewImage(null)}>
+        <View style={styles.photoOverlay}>
+          <TouchableOpacity style={styles.photoClose} onPress={() => setPreviewImage(null)}>
+            <Text style={styles.photoCloseText}>Zamknij</Text>
+          </TouchableOpacity>
+          {previewImage ? (
+            <Image source={{ uri: previewImage.url }} style={styles.photoFull} contentFit="contain" />
+          ) : null}
+          <TouchableOpacity
+            style={styles.photoReport}
+            onPress={() => {
+              if (!previewImage || !business) return;
+              setReportTarget({ type: 'image', id: previewImage.id, label: `${business.name} · zdjęcie` });
+              setPreviewImage(null);
+            }}
+          >
+            <Text style={styles.photoReportText}>Zgłoś</Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
+
+      <ContentReportModal
+        visible={Boolean(reportTarget)}
+        targetType={reportTarget?.type || 'business'}
+        targetId={reportTarget?.id || ''}
+        targetLabel={reportTarget?.label || business?.name || 'treść'}
+        defaultEmail={user?.email || ''}
+        onClose={() => setReportTarget(null)}
       />
 
       {optionPickerService ? (
@@ -1094,7 +1211,6 @@ const styles = StyleSheet.create({
   serviceDetails: { flex: 1, minWidth: 0 },
   serviceName: {
     fontSize: 17, fontWeight: '800', color: Colors.light.text, marginBottom: 6,
-    ...(Platform.OS === 'web' ? ({ overflowWrap: 'anywhere' } as object) : null),
   },
   serviceDesc: { fontSize: 13, color: Colors.light.textSecondary, marginBottom: 10, lineHeight: 18 },
   serviceMeta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
@@ -1131,15 +1247,31 @@ const styles = StyleSheet.create({
   optionMeta: { marginTop: 3, fontSize: 13, color: '#64748B', fontWeight: '600' },
   optionCancel: { alignItems: 'center', paddingTop: 8 },
   optionCancelText: { color: '#64748B', fontWeight: '800' },
+  reportProfile: { marginLeft: 'auto', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  reportProfileText: { color: '#6D28D9', fontWeight: '800' },
+  photoOverlay: {
+    flex: 1, backgroundColor: 'rgba(15,23,42,0.92)', justifyContent: 'center', alignItems: 'center', padding: 16,
+  },
+  photoFull: { width: '100%', height: '70%' },
+  photoClose: { position: 'absolute', top: 24, right: 16, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  photoCloseText: { color: '#fff', fontWeight: '800' },
+  photoReport: {
+    marginTop: 16, minHeight: 44, paddingHorizontal: 18, borderRadius: 20,
+    backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center',
+  },
+  photoReportText: { color: '#6D28D9', fontWeight: '800' },
   bookBtn: {
     alignSelf: 'flex-end',
+    marginTop: 8,
+    marginRight: 4,
+    marginBottom: 4,
     minHeight: 44,
     justifyContent: 'center',
     backgroundColor: '#F5F3FF', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20,
     borderWidth: 1, borderColor: '#EDE9FE',
   },
   bookBtnText: { color: Colors.light.accent, fontWeight: '800', fontSize: 14 },
-  serviceItemActive: { backgroundColor: '#F5F3FF', marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 12 },
+  serviceItemActive: { backgroundColor: '#F5F3FF', borderRadius: 12 },
   bookBtnActive: { backgroundColor: Colors.light.accent, borderColor: Colors.light.accent },
   reviewsSection: { backgroundColor: '#fff', marginTop: 12, padding: 24, ...Colors.shadows.sm },
   reviewForm: { padding: 16, borderRadius: 16, backgroundColor: '#FAF8FF', marginBottom: 20 },

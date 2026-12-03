@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   Platform,
-  Alert,
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
@@ -17,6 +16,10 @@ import Colors from '../../constants/Colors';
 import apiClient from '../../api/client';
 import { useAuth } from '../../contexts/AuthContext';
 import { SUPPORT_EMAIL } from '../../constants/config';
+import { Seo } from '../../components/Seo';
+import { confirm, notify } from '../../utils/notify';
+import { DELETE_MEDICAL_NOTE, DELETE_OWNER_NOTE } from '../../constants/legalUi';
+import { isMedicalCategory } from '../../constants/legalVersions';
 
 export default function DeleteAccountScreen() {
   const { user, logout } = useAuth();
@@ -27,16 +30,14 @@ export default function DeleteAccountScreen() {
 
   const confirmDelete = () => {
     if (!password.trim()) {
-      const msg = 'Podaj hasło, aby potwierdzić usunięcie konta.';
-      if (Platform.OS === 'web') window.alert(msg);
-      else Alert.alert('Hasło wymagane', msg);
+      notify('Hasło wymagane', 'Podaj hasło, aby potwierdzić usunięcie konta.');
       return;
     }
     if (isOwner && !confirmBusiness) {
-      const msg =
-        'Zaznacz potwierdzenie usunięcia firmy i lokalizacji — bez tego nie usuniemy konta właściciela.';
-      if (Platform.OS === 'web') window.alert(msg);
-      else Alert.alert('Potwierdzenie wymagane', msg);
+      notify(
+        'Potwierdzenie wymagane',
+        'Zaznacz potwierdzenie usunięcia firmy i lokalizacji — bez tego nie usuniemy konta właściciela.',
+      );
       return;
     }
 
@@ -45,14 +46,14 @@ export default function DeleteAccountScreen() {
       ? 'Usuniemy konto właściciela oraz powiązane lokale, usługi, grafik i dane firmy. Klienci stracą historię wizyt w tych lokalach. Tej operacji nie da się cofnąć.'
       : 'Usuniemy Twoje dane logowania. Historia wizyt u salonów może zostać zanonimizowana. Tej operacji nie da się cofnąć.';
 
-    if (Platform.OS === 'web') {
-      if (window.confirm(`${title}\n\n${body}`)) void performDelete();
-      return;
-    }
-    Alert.alert(title, body, [
-      { text: 'Anuluj', style: 'cancel' },
-      { text: 'Usuń konto', style: 'destructive', onPress: () => void performDelete() },
-    ]);
+    void confirm({
+      title,
+      message: body,
+      confirmText: 'Usuń konto',
+      destructive: true,
+    }).then((accepted) => {
+      if (accepted) void performDelete();
+    });
   };
 
   const performDelete = async () => {
@@ -72,8 +73,7 @@ export default function DeleteAccountScreen() {
         e?.response?.data?.message ||
         e?.message ||
         `Nie udało się usunąć konta. Napisz na ${SUPPORT_EMAIL}.`;
-      if (Platform.OS === 'web') window.alert(msg);
-      else Alert.alert('Błąd', msg);
+      notify('Błąd', msg);
     } finally {
       setSubmitting(false);
     }
@@ -81,6 +81,7 @@ export default function DeleteAccountScreen() {
 
   return (
     <View style={styles.container}>
+      <Seo title="Usuń konto" description="Trwałe usunięcie konta Sessly." path="/account/delete-account" noindex />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => goBackToApp(router, '/(tabs)/account')} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color={Colors.light.text} />
@@ -97,6 +98,11 @@ export default function DeleteAccountScreen() {
             usunięciu nie zalogujesz się tym samym adresem e-mail bez ponownej rejestracji.
           </Text>
 
+          {isOwner ? (
+            <Text style={styles.copy}>
+              {DELETE_OWNER_NOTE}{isMedicalCategory(user?.business?.category) ? ` ${DELETE_MEDICAL_NOTE}` : ''}
+            </Text>
+          ) : null}
           {isOwner ? (
             <TouchableOpacity
               style={styles.confirmRow}

@@ -10,6 +10,8 @@ import Colors from '../../constants/Colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocation } from '../../contexts/LocationContext';
 import { notify } from '../../utils/notify';
+import { isMedicalCategory } from '../../constants/legalVersions';
+import { getMyLocationSubscriptions } from '../../api/payments';
 
 type LocationRow = {
   id: string;
@@ -59,6 +61,18 @@ export default function LocationsScreen() {
   const toggleActive = async (location: LocationRow, next: boolean) => {
     try {
       setTogglingId(location.id);
+      if (next) {
+        const subs = await getMyLocationSubscriptions().catch(() => []);
+        const sub = subs.find((item) => item.business_id === location.id);
+        if (sub && sub.access_allowed === false) {
+          notify(
+            'Subskrypcja',
+            'To miejsce nie ma aktywnego dostępu. Wykup subskrypcję, żeby pokazać je klientom.',
+          );
+          router.push('/business/subscription' as never);
+          return;
+        }
+      }
       await apiClient.patch(`/businesses/my-business/${location.id}/`, { is_active: next });
       setRows((current) => current.map((row) => (
         row.id === location.id ? { ...row, is_active: next } : row
@@ -112,6 +126,16 @@ export default function LocationsScreen() {
                     </Text>
                   </View>
                 </TouchableOpacity>
+                {isMedicalCategory(location.category) ? (
+                  <TouchableOpacity
+                    onPress={() => router.push({
+                      pathname: '/business/medical-credentials',
+                      params: { id: location.id, category: location.category, name: location.name, slug: location.slug || '' },
+                    } as never)}
+                  >
+                    <Text style={styles.city}>Uprawnienia medyczne</Text>
+                  </TouchableOpacity>
+                ) : null}
                 <View style={styles.switchCol}>
                   {togglingId === location.id ? (
                     <ActivityIndicator color={Colors.light.accent} />

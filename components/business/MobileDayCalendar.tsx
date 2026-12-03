@@ -113,7 +113,7 @@ export function MobileDayCalendar({
 }: Props) {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const palette = Colors[scheme];
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>(null);
   const [gridWidth, setGridWidth] = useState(0);
   const today = useMemo(() => startOfDay(new Date()), []);
   const weekStart = useMemo(() => mondayOf(selectedDate), [selectedDate]);
@@ -226,7 +226,7 @@ export function MobileDayCalendar({
       ) : null}
 
       {showTimeline ? <ScrollView
-        ref={scrollRef}
+        ref={scrollRef as never}
         style={styles.timeline}
         contentContainerStyle={{ height: gridHeight + 40, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}

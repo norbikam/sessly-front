@@ -1,13 +1,28 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 import apiClient from '../api/client';
+import { isBillingPlan, storeProductId, type BillingPlanId } from './billingPlans';
+import { missingProductMessage, selectStorePackage } from './purchasePolicy';
+import { accessDecision } from './securityPolicy';
 
 type PurchasesModule = typeof import('react-native-purchases');
 
 let Purchases: PurchasesModule['default'] | null = null;
 let sdkConfigured = false;
 let loggedInAs: string | null = null;
+
+async function locationAccessAllowed(businessId: string): Promise<boolean> {
+  try {
+    const response = await apiClient.get<any>(
+      `/payments/location-subscriptions/${businessId}/`,
+    );
+    const data = response.data?.data || response.data;
+    return data?.access_allowed === true;
+  } catch {
+    return false;
+  }
+}
 
 function apiKeyForPlatform(): string {
   const extra = (Constants.expoConfig?.extra || {}) as Record<string, string | undefined>;
@@ -49,9 +64,10 @@ async function loadPurchases(): Promise<PurchasesModule['default'] | null> {
 }
 
 /** Log into RevenueCat as loc_<businessId> for 1:1 location billing. */
-export async function prepareLocationPurchase(businessId: string): Promise<{
+export async function prepareLocationPurchase(businessId: string, plan?: BillingPlanId): Promise<{
   appUserId: string;
   productId: string;
+  priceString: string | null;
   packageToBuy: import('react-native-purchases').PurchasesPackage | null;
   offeringError?: string;
 }> {
@@ -60,7 +76,10 @@ export async function prepareLocationPurchase(businessId: string): Promise<{
   );
   const offer = data?.data || data;
   const appUserId: string = offer.revenuecat_app_user_id;
-  const productId: string = offer.product_id;
+  const offered = typeof offer.product_id === 'string' ? offer.product_id : '';
+  const productId = plan
+    ? storeProductId(plan)
+    : (isBillingPlan(offered) ? storeProductId(offered) : offered || storeProductId('monthly'));
 
   const RC = await loadPurchases();
   const key = apiKeyForPlatform();
@@ -68,6 +87,7 @@ export async function prepareLocationPurchase(businessId: string): Promise<{
     return {
       appUserId,
       productId,
+      priceString: null,
       packageToBuy: null,
       offeringError: 'Brak klucza RevenueCat w buildzie (EXPO_PUBLIC_REVENUECAT_*_KEY).',
     };
@@ -90,28 +110,27 @@ export async function prepareLocationPurchase(businessId: string): Promise<{
 
   const offerings = await RC.getOfferings();
   const current = offerings.current;
-  let packageToBuy =
-    current?.availablePackages.find(
-      (p) => p.product.identifier === productId
-    ) || null;
-  if (!packageToBuy && current?.availablePackages?.length) {
-    packageToBuy =
-      current.availablePackages.find((p) => p.identifier === '$rc_monthly') ||
-      current.availablePackages[0];
-  }
+  const packageToBuy = selectStorePackage(
+    (current?.availablePackages || []).map((item) => ({
+      identifier: item.identifier,
+      productIdentifier: item.product.identifier,
+      pack: item,
+    })),
+    productId,
+  )?.pack || null;
 
   return {
     appUserId,
     productId,
+    priceString: packageToBuy?.product.priceString || null,
     packageToBuy,
-    offeringError: packageToBuy
-      ? undefined
-      : `Brak pakietu w RevenueCat Offering (szukano product_id=${productId}).`,
+    offeringError: packageToBuy ? undefined : missingProductMessage(productId),
   };
 }
 
-export async function purchaseLocationSubscription(businessId: string): Promise<{
+export async function purchaseLocationSubscription(businessId: string, plan: BillingPlanId = 'monthly'): Promise<{
   ok: boolean;
+  pending?: boolean;
   message: string;
 }> {
   if (!isStoreBillingAvailable()) {
@@ -121,7 +140,7 @@ export async function purchaseLocationSubscription(businessId: string): Promise<
     };
   }
 
-  const prepared = await prepareLocationPurchase(businessId);
+  const prepared = await prepareLocationPurchase(businessId, plan);
   const RC = await loadPurchases();
   if (!RC || !prepared.packageToBuy) {
     return {
@@ -131,16 +150,10 @@ export async function purchaseLocationSubscription(businessId: string): Promise<
   }
 
   try {
-    const { customerInfo } = await RC.purchasePackage(prepared.packageToBuy);
-    const entitlementId =
-      process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID || 'location_access';
-    const active = Boolean(customerInfo.entitlements.active[entitlementId]);
-    return {
-      ok: active || true,
-      message: active
-        ? 'Subskrypcja aktywna. Status zaktualizuje się za chwilę.'
-        : 'Zakup przyjęty. Status zaktualizuje webhook RevenueCat.',
-    };
+    await RC.purchasePackage(prepared.packageToBuy);
+    // The client picks the store product. Access is granted only after the API
+    // reports access_allowed (RevenueCat webhook), not from the local receipt.
+    return accessDecision(await locationAccessAllowed(businessId));
   } catch (e: any) {
     if (e?.userCancelled) {
       return { ok: false, message: 'Anulowano.' };
@@ -165,17 +178,48 @@ export async function restoreLocationPurchases(businessId: string): Promise<{
     return { ok: false, message: prepared.offeringError || 'SDK niedostępne.' };
   }
   try {
-    const info = await RC.restorePurchases();
-    const entitlementId =
-      process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID || 'location_access';
-    const active = Boolean(info.entitlements.active[entitlementId]);
+    await RC.restorePurchases();
+    const allowed = await locationAccessAllowed(businessId);
     return {
-      ok: active,
-      message: active
-        ? 'Przywrócono zakup.'
+      ok: allowed,
+      message: allowed
+        ? 'Serwer potwierdził przywrócony dostęp.'
         : 'Nie znaleziono aktywnej subskrypcji dla tej lokalizacji.',
     };
   } catch (e: any) {
     return { ok: false, message: e?.message || 'Restore nieudany.' };
+  }
+}
+
+const PLAY_REDEEM_URL = 'https://play.google.com/redeem';
+
+/** Store offer codes stay in App Store / Google Play. Never posted to the Sessly API. */
+export async function openStoreOfferCode(businessId?: string): Promise<{ ok: boolean; message: string }> {
+  try {
+    if (businessId) await prepareLocationPurchase(businessId);
+    if (Platform.OS === 'android') {
+      await Linking.openURL(PLAY_REDEEM_URL);
+      return {
+        ok: true,
+        message: 'Otworzyliśmy realizację kodu w Google Play. Kod nie trafia do Sessly.',
+      };
+    }
+    if (Platform.OS !== 'ios') {
+      return { ok: false, message: 'Kod sklepowy jest w aplikacji iOS i Android.' };
+    }
+    const RC = await loadPurchases();
+    const key = apiKeyForPlatform();
+    if (!RC || !key) {
+      return { ok: false, message: 'Brak klucza App Store w tym buildzie.' };
+    }
+    if (!sdkConfigured) {
+      RC.configure({ apiKey: key });
+      sdkConfigured = true;
+    }
+    await RC.presentCodeRedemptionSheet();
+    return { ok: true, message: 'Wpisz kod w arkuszu App Store. Sessly go nie zapisuje.' };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Nie udało się otworzyć kodu w sklepie.';
+    return { ok: false, message };
   }
 }

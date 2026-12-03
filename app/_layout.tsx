@@ -1,17 +1,25 @@
 import { useEffect } from 'react';
 import { Platform, Pressable, Text, View, StyleSheet } from 'react-native';
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { EmailVerificationBanner } from '../components/EmailVerificationBanner';
+import { RouteTitle } from '../components/RouteTitle';
+import { FeedbackHost } from '../components/ui/FeedbackHost';
 import { AuthProvider } from '../contexts/AuthContext';
 import { FavoritesProvider } from '../contexts/FavoritesContext';
 import { LocaleProvider } from '../contexts/LocaleContext';
 import { LocationProvider } from '../contexts/LocationContext';
 import { NotificationsProvider } from '../contexts/NotificationsContext';
+import { initErrorReporting, reportError } from '../utils/errorReporting';
+import { subscribeToNotificationOpens } from '../utils/push';
+import { onSessionExpired } from '../utils/session';
 
 SplashScreen.preventAutoHideAsync();
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    reportError(error);
+  }, [error]);
   return (
     <View style={styles.boundary}>
       <Text style={styles.boundaryTitle}>Coś poszło nie tak</Text>
@@ -56,9 +64,24 @@ const WEB_FOCUS_CSS = `
 }
 `;
 
+function SessionAndPushBridge() {
+  const router = useRouter();
+  useEffect(() => onSessionExpired(() => {
+    router.replace('/(auth)/login');
+  }), [router]);
+  useEffect(() => subscribeToNotificationOpens((data) => {
+    const appointmentId = data.appointment_id || data.appointmentId;
+    if (appointmentId) {
+      router.push(`/appointment/${String(appointmentId)}` as never);
+    }
+  }), [router]);
+  return null;
+}
+
 export default function RootLayout() {
   useEffect(() => {
     SplashScreen.hideAsync();
+    initErrorReporting();
   }, []);
 
   useEffect(() => {
@@ -78,6 +101,8 @@ export default function RootLayout() {
           <FavoritesProvider>
             <NotificationsProvider>
               <View style={styles.root}>
+                <RouteTitle />
+                <SessionAndPushBridge />
                 <EmailVerificationBanner />
                 <View style={styles.stack}>
                   <Stack screenOptions={{ headerShown: false }}>
@@ -85,6 +110,7 @@ export default function RootLayout() {
                     <Stack.Screen name="(auth)" options={{ headerShown: false }} />
                   </Stack>
                 </View>
+                <FeedbackHost />
               </View>
             </NotificationsProvider>
           </FavoritesProvider>

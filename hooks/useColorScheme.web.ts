@@ -1,21 +1,15 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { useColorScheme as useRNColorScheme } from 'react-native';
 
 /**
- * To support static rendering, this value needs to be re-calculated on the client side for web
+ * First paint matches the server (light). The device scheme is applied after mount.
  */
 export function useColorScheme() {
-  const hasHydrated = useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
-
+  const [hydrated, setHydrated] = useState(false);
   const colorScheme = useRNColorScheme();
-
-  if (hasHydrated) {
-    return colorScheme;
-  }
-
-  return 'light';
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+  if (!hydrated) return 'light';
+  return colorScheme;
 }

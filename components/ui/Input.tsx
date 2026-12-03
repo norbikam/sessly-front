@@ -18,7 +18,7 @@ interface InputProps extends TextInputProps {
   isPassword?: boolean;
 }
 
-export const Input = forwardRef<TextInput, InputProps>(function Input(
+export const Input = forwardRef<React.ComponentRef<typeof TextInput>, InputProps>(function Input(
   {
     label,
     error,

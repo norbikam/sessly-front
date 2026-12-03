@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import Colors from '../../constants/Colors';
 import { CUSTOMER_DEPOSITS_ENABLED } from '../../constants/config';
 import type { Appointment } from '../../types/api';
+import { appointmentChangeDecision } from '../../utils/appointmentRules';
+import { formatMoney } from '../../utils/currency';
 
 export const getStatusInfo = (status: string) => {
   switch (status) {
@@ -49,15 +51,10 @@ export default function AppointmentCard({
   const now = new Date();
   const isFuture = startDate ? startDate > now : false;
   const hasProposal = appointment.status === 'proposed' && Boolean(proposedDate);
-  const policyAllows =
-    typeof appointment.can_change === 'boolean'
-      ? appointment.can_change
-      : isFuture &&
-        (appointment.status === 'confirmed' || appointment.status === 'pending');
-
+  const decision = appointmentChangeDecision(appointment, now);
   const canChange =
-    (appointment.status === 'confirmed' || appointment.status === 'pending') &&
-    policyAllows;
+    (appointment.status === 'confirmed' || appointment.status === 'pending' || appointment.status === 'proposed')
+    && decision.allowed;
 
   const formattedDate = startDate
     ? startDate.toLocaleString('pl-PL', {
@@ -95,11 +92,7 @@ export default function AppointmentCard({
     0;
 
   const minHours = appointment.change_min_hours ?? 2;
-  const showPolicyHint =
-    isFuture &&
-    (appointment.status === 'confirmed' || appointment.status === 'pending') &&
-    !canChange &&
-    Boolean(appointment.change_blocked_reason);
+  const showPolicyHint = isFuture && !canChange && Boolean(decision.reason);
 
   const needsDeposit =
     CUSTOMER_DEPOSITS_ENABLED &&
@@ -108,7 +101,7 @@ export default function AppointmentCard({
     Number(appointment.deposit_amount) > 0;
 
   const depositLabel = needsDeposit
-    ? `Opłać zaliczkę ${appointment.deposit_amount} ${appointment.deposit_currency || 'PLN'}`
+    ? `Opłać zaliczkę ${formatMoney(appointment.deposit_amount, appointment.deposit_currency === 'EUR' ? 'EUR' : 'PLN')}`
     : '';
 
   return (
@@ -171,8 +164,9 @@ export default function AppointmentCard({
 
       {showPolicyHint ? (
         <Text style={styles.policyHint}>
-          {appointment.change_blocked_reason ||
-            `Zmiany możliwe najpóźniej ${minHours} h przed wizytą.`}
+          {decision.reason ||
+            appointment.change_blocked_reason ||
+            `Zmiany możliwe najpóźniej ${minHours} godz. przed wizytą.`}
         </Text>
       ) : null}
 

@@ -7,6 +7,7 @@ import {
 import { getRefreshToken, getToken, removeToken } from "../utils/storage";
 import apiClient from "./client";
 import { formatApiError } from "./errors";
+import { buildRegisterPayload, type RegisterPayloadInput } from "../utils/registerPayload";
 
 interface RegisterBusinessPayload {
   name: string;
@@ -20,17 +21,8 @@ interface RegisterBusinessPayload {
   nip?: string;
 }
 
-type RegisterWithRoleRequest = Omit<RegisterRequest, "role" | "business"> & {
-  role?: "customer" | "business_owner";
+type RegisterWithRoleRequest = RegisterPayloadInput & {
   business?: RegisterBusinessPayload;
-  organization_name?: string;
-  nip?: string;
-  phone?: string;
-  phone_number?: string;
-  legal_address_line1?: string;
-  legal_city?: string;
-  legal_postal_code?: string;
-  legal_country?: string;
 };
 
 // ============ PODSTAWOWA AUTORYZACJA ============
@@ -57,62 +49,7 @@ export const login = async (
 export const register = async (
   data: RegisterWithRoleRequest,
 ): Promise<LoginResponse> => {
-  // Wyślij TYLKO wypełnione pola
-  const payload: RegisterWithRoleRequest = {
-    username: data.username.trim(),
-    email: data.email.trim(),
-    password: data.password,
-    password2: data.password2,
-  };
-
-  // Dodaj opcjonalne pola TYLKO jeśli są wypełnione
-  if (data.first_name && data.first_name.trim()) {
-    payload.first_name = data.first_name.trim();
-  }
-
-  if (data.last_name && data.last_name.trim()) {
-    payload.last_name = data.last_name.trim();
-  }
-
-  if (data.phone && data.phone.trim()) {
-    payload.phone = data.phone.trim();
-  }
-
-  if (data.role) {
-    payload.role = data.role;
-  }
-
-  if (data.organization_name && data.organization_name.trim()) {
-    payload.organization_name = data.organization_name.trim();
-  }
-
-  if (data.nip && data.nip.trim()) {
-    payload.nip = data.nip.trim();
-  }
-
-  if (data.phone_number && data.phone_number.trim()) {
-    payload.phone_number = data.phone_number.trim();
-  }
-
-  if (data.legal_address_line1 && data.legal_address_line1.trim()) {
-    payload.legal_address_line1 = data.legal_address_line1.trim();
-  }
-
-  if (data.legal_city && data.legal_city.trim()) {
-    payload.legal_city = data.legal_city.trim();
-  }
-
-  if (data.legal_postal_code && data.legal_postal_code.trim()) {
-    payload.legal_postal_code = data.legal_postal_code.trim();
-  }
-
-  if (data.legal_country && data.legal_country.trim()) {
-    payload.legal_country = data.legal_country.trim();
-  }
-
-  if (data.business) {
-    payload.business = data.business;
-  }
+  const payload = buildRegisterPayload(data);
 
   try {
     const response = await apiClient.post<LoginResponse>(
@@ -140,6 +77,12 @@ export const logout = async (): Promise<void> => {
   }
 };
 
+export const exportMyData = async (): Promise<unknown> => {
+  const response = await apiClient.get('/users/me/export/');
+  const body = response.data as { data?: unknown };
+  return body?.data ?? response.data;
+};
+
 export const getCurrentUser = async (): Promise<User> => {
   const response = await apiClient.get<User>("/users/me/");
   return response.data;
@@ -154,6 +97,12 @@ export type UpdateCurrentUserData = {
   notify_email_reminders?: boolean;
   notify_push_reminders?: boolean;
   notify_promotions?: boolean;
+  notify_promotions_push?: boolean;
+  notify_promotions_email?: boolean;
+  promo_push_version?: string;
+  promo_email_version?: string;
+  consent_platform?: string;
+  consent_app_version?: string;
   avatar?: { uri: string; fileName?: string | null; mimeType?: string | null };
 };
 
@@ -194,68 +143,11 @@ export const updateCurrentUser = async (data: UpdateCurrentUserData): Promise<Us
 export const changePassword = async (
   oldPassword: string,
   newPassword: string,
+  newPassword2 = newPassword,
 ): Promise<void> => {
   await apiClient.post("/users/change-password/", {
     old_password: oldPassword,
     new_password: newPassword,
+    new_password2: newPassword2,
   });
-};
-
-// ============ REJESTRACJA BIZNESU ============
-
-export interface RegisterBusinessData {
-  // Dane użytkownika
-  username: string;
-  email: string;
-  password: string;
-  password2: string;
-  first_name?: string;
-  last_name?: string;
-
-  // Dane biznesu
-  business_name: string;
-  business_category:
-    | "hairdresser"
-    | "doctor"
-    | "beauty"
-    | "spa"
-    | "fitness"
-    | "other";
-  business_phone: string;
-  business_address_line1: string;
-  business_city: string;
-  business_postal_code: string;
-  business_description?: string;
-  business_nip?: string;
-}
-
-// Alias dla jasności
-export const registerAsCustomer = register;
-
-export const registerAsBusinessOwner = async (
-  data: RegisterBusinessData,
-): Promise<LoginResponse> => {
-  // Rejestracja atomowa: user + business w jednym requestcie.
-  const ownerRegistrationData: RegisterWithRoleRequest = {
-    username: data.username,
-    email: data.email,
-    password: data.password,
-    password2: data.password2,
-    first_name: data.first_name,
-    last_name: data.last_name,
-    role: "business_owner",
-    business: {
-      name: data.business_name,
-      category: data.business_category,
-      description: data.business_description || undefined,
-      phone_number: data.business_phone,
-      address_line1: data.business_address_line1,
-      city: data.business_city,
-      postal_code: data.business_postal_code,
-      country: "Polska",
-      nip: data.business_nip || undefined,
-    },
-  };
-
-  return register(ownerRegistrationData);
 };

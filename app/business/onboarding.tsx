@@ -7,7 +7,6 @@ import {
   ScrollView,
   Platform,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -16,6 +15,7 @@ import Colors from '../../constants/Colors';
 import apiClient from '../../api/client';
 import { useLocation } from '../../contexts/LocationContext';
 import { notify } from '../../utils/notify';
+import { formatApiError } from '../../api/errors';
 
 type Step = {
   id: string;
@@ -33,7 +33,9 @@ export default function BusinessOnboardingScreen() {
   const [hoursCount, setHoursCount] = useState(0);
   const [servicesCount, setServicesCount] = useState(0);
   const [imagesCount, setImagesCount] = useState(0);
+  const [staffCount, setStaffCount] = useState(0);
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const load = useCallback(async () => {
     if (!activeLocation?.id && !activeLocation?.slug) {
       setLoading(false);
@@ -57,10 +59,11 @@ export default function BusinessOnboardingScreen() {
       }
       setBusiness(biz);
       const slug = biz.slug;
-      const [hoursRes, servicesRes, galleryRes] = await Promise.all([
+      const [hoursRes, servicesRes, galleryRes, staffRes] = await Promise.all([
         apiClient.get(`/businesses/${slug}/opening-hours/`).catch(() => ({ data: [] })),
         apiClient.get(`/businesses/${slug}/services/`).catch(() => ({ data: [] })),
         apiClient.get(`/businesses/${slug}/gallery/`).catch(() => ({ data: [] })),
+        apiClient.get(`/businesses/${slug}/staff/`).catch(() => ({ data: [] })),
       ]);
       const hours = Array.isArray(hoursRes.data)
         ? hoursRes.data
@@ -74,6 +77,8 @@ export default function BusinessOnboardingScreen() {
       setHoursCount(hours.filter((h: any) => !h.is_closed).length);
       setServicesCount(services.filter((s: any) => s.is_active !== false).length);
       setImagesCount(images.length);
+      const staff = Array.isArray(staffRes.data) ? staffRes.data : staffRes.data?.results || [];
+      setStaffCount(staff.length);
     } catch (e) {
       console.error(e);
     } finally {
@@ -82,6 +87,7 @@ export default function BusinessOnboardingScreen() {
   }, [activeLocation?.id, activeLocation?.slug]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 
@@ -112,6 +118,13 @@ export default function BusinessOnboardingScreen() {
         done: servicesCount > 0,
       },
       {
+        id: 'staff',
+        title: 'Osoba do rezerwacji',
+        hint: 'Dodaj co najmniej jednego pracownika, inaczej wizyty zostaną bez przydziału',
+        route: '/business/staff',
+        done: staffCount > 0,
+      },
+      {
         id: 'gallery',
         title: 'Galeria (opcjonalnie)',
         hint: 'Logo lub zdjęcia salonu',
@@ -119,7 +132,7 @@ export default function BusinessOnboardingScreen() {
         done: imagesCount > 0 || Boolean(business?.logo_url) || Boolean(business?.logo_image),
       },
     ];
-  }, [business, hoursCount, servicesCount, imagesCount]);
+  }, [business, hoursCount, servicesCount, imagesCount, staffCount]);
 
   const requiredDone = steps.filter((s) => s.id !== 'gallery').every((s) => s.done);
   const isActive = Boolean(business?.is_active);
@@ -137,7 +150,7 @@ export default function BusinessOnboardingScreen() {
       notify('Gotowe', 'Lokal jest widoczny dla klientów.');
       router.replace('/(tabs)' as any);
     } catch (e: any) {
-      Alert.alert('Błąd', e?.response?.data?.detail || 'Nie udało się aktywować lokalu.');
+      notify('Błąd', formatApiError(e, 'Nie udało się aktywować lokalu.'));
     } finally {
       setActivating(false);
     }
@@ -147,6 +160,17 @@ export default function BusinessOnboardingScreen() {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={Colors.light.accent} size="large" />
+      </View>
+    );
+  }
+
+  if (!business) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.lead}>Najpierw dodaj miejsce.</Text>
+        <TouchableOpacity style={styles.activateBtn} onPress={() => router.push('/business/add-location' as never)}>
+          <Text style={styles.activateText}>Dodaj pierwsze miejsce</Text>
+        </TouchableOpacity>
       </View>
     );
   }

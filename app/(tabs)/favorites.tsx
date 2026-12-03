@@ -8,12 +8,14 @@ import {
   Platform,
   Animated,
 } from 'react-native';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useFavorites } from '../../contexts/FavoritesContext';
+import { Seo } from '../../components/Seo';
+import { placeWord, serviceWord } from '../../utils/plural';
 import { useResponsive } from '../../hooks/useResponsive';
 import Colors from '../../constants/Colors';
 import type { Business } from '../../types/api';
@@ -49,7 +51,7 @@ function AnimatedHeart({ isFavorite, onPress }: { isFavorite: boolean; onPress: 
 export default function FavoritesScreen() {
   const router = useRouter();
   const { isLoggedIn } = useAuth();
-  const { favoritesData, toggleFavorite } = useFavorites();
+  const { favoritesData, toggleFavorite, error, refreshFavorites } = useFavorites();
   const { isDesktopUp: isDesktop } = useResponsive();
 
   const handleBusinessPress = (business: Business) => {
@@ -138,7 +140,7 @@ export default function FavoritesScreen() {
               {item.services_count ? (
                 <View style={styles.metaItem}>
                   <Ionicons name="cut" size={14} color={Colors.accent} />
-                  <Text style={styles.metaText}>{item.services_count} usług</Text>
+                  <Text style={styles.metaText}>{item.services_count} {serviceWord(item.services_count || 0)}</Text>
                 </View>
               ) : null}
             </View>
@@ -172,11 +174,17 @@ export default function FavoritesScreen() {
 
   return (
     <View style={styles.container}>
+      <Seo title="Ulubione" description="Zapisane salony w Sessly." path="/favorites" noindex />
+      {error ? (
+        <TouchableOpacity style={styles.errorBanner} onPress={() => { void refreshFavorites(); }}>
+          <Text style={styles.errorBannerText}>{error} — spróbuj ponownie</Text>
+        </TouchableOpacity>
+      ) : null}
       <View style={[styles.shell, isDesktop && styles.shellDesktop]}>
         <View style={[styles.header, isDesktop && styles.headerDesktop]}>
           <Text style={styles.headerTitle}>Ulubione</Text>
           <Text style={styles.headerSubtitle}>
-            {favoritesData.length} {favoritesData.length === 1 ? 'zapisane miejsce' : 'zapisanych miejsc'}
+            {favoritesData.length} {placeWord(favoritesData.length)}
           </Text>
         </View>
 
@@ -222,6 +230,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FAF8FF',
   },
+  errorBanner: { margin: 16, padding: 12, borderRadius: 12, backgroundColor: '#FEF2F2' },
+  errorBannerText: { color: '#B91C1C', fontWeight: '700' },
   shell: {
     flex: 1,
     width: '100%',

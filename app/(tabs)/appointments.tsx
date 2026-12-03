@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   RefreshControl,
   Platform,
-  Alert,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,6 +26,11 @@ import Colors from '../../constants/Colors';
 import AppointmentCard from '../../components/appointments/AppointmentCard';
 import RescheduleModal from '../../components/appointments/RescheduleModal';
 import * as Linking from 'expo-linking';
+import { Seo } from '../../components/Seo';
+import { formatApiError } from '../../api/errors';
+import { confirm, notify } from '../../utils/notify';
+import { optionIdsFromAppointment, staffIdFromAppointment } from '../../utils/appointmentRules';
+import { pluralForm } from '../../utils/plural';
 
 type FilterType = 'all' | 'upcoming' | 'past' | 'cancelled';
 
@@ -50,6 +54,7 @@ export default function AppointmentsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<Appointment | null>(null);
   const [rescheduleSubmitting, setRescheduleSubmitting] = useState(false);
+  const [actionId, setActionId] = useState<string | null>(null);
 
   const fetchAppointments = useCallback(async () => {
     if (!isLoggedIn) {
@@ -75,15 +80,13 @@ export default function AppointmentsScreen() {
 
   useEffect(() => {
     if (!paymentParam) return;
+    // Odświeżenie listy po powrocie z płatności.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchAppointments();
     if (paymentParam === 'success') {
-      const msg = 'Dziękujemy — status zaliczki odświeżymy po potwierdzeniu Stripe.';
-      if (Platform.OS === 'web') window.alert(msg);
-      else Alert.alert('Płatność', msg);
+      notify('Płatność', 'Dziękujemy — status zaliczki odświeżymy po potwierdzeniu Stripe.');
     } else if (paymentParam === 'cancel') {
-      const msg = 'Płatność została anulowana.';
-      if (Platform.OS === 'web') window.alert(msg);
-      else Alert.alert('Płatność', msg);
+      notify('Płatność', 'Płatność została anulowana.');
     }
     router.replace('/(tabs)/appointments');
   }, [paymentParam, fetchAppointments, router]);
@@ -93,143 +96,111 @@ export default function AppointmentsScreen() {
     fetchAppointments();
   };
 
-  const handleCancelAppointment = (appointmentId: string | number) => {
-    const confirmMessage = 'Czy na pewno chcesz anulować tę wizytę?';
-
-    if (Platform.OS === 'web') {
-      if (window.confirm(confirmMessage)) {
-        performCancel(appointmentId);
-      }
-    } else {
-      Alert.alert('Anuluj wizytę', confirmMessage, [
-        { text: 'Nie', style: 'cancel' },
-        {
-          text: 'Tak, anuluj',
-          style: 'destructive',
-          onPress: () => performCancel(appointmentId),
-        },
-      ]);
+  const runLocked = async (id: string, work: () => Promise<void>) => {
+    if (actionId) return;
+    setActionId(id);
+    try {
+      await work();
+    } finally {
+      setActionId(null);
     }
   };
 
-  const apiErrorMessage = (e: any, fallback: string) =>
-    e?.response?.data?.message ||
-    e?.response?.data?.detail ||
-    e?.response?.data?.errors?.detail?.[0] ||
-    e?.message ||
-    fallback;
-
-  const performCancel = async (appointmentId: string | number) => {
-    try {
-      await cancelAppointment(String(appointmentId));
-      fetchAppointments();
-
-      if (Platform.OS === 'web') {
-        window.alert('Wizyta została anulowana');
-      } else {
-        Alert.alert('Sukces', 'Wizyta została anulowana');
-      }
-    } catch (e: any) {
-      const errorMessage = apiErrorMessage(e, 'Nie udało się anulować wizyty');
-      if (Platform.OS === 'web') {
-        window.alert(`Błąd: ${errorMessage}`);
-      } else {
-        Alert.alert('Błąd', errorMessage);
-      }
-    }
+  const handleCancelAppointment = (appointmentId: string | number) => {
+    const id = String(appointmentId);
+    if (actionId) return;
+    void (async () => {
+      const accepted = await confirm({
+        title: 'Anuluj wizytę',
+        message: 'Czy na pewno chcesz anulować tę wizytę?',
+        confirmText: 'Tak, anuluj',
+        cancelText: 'Nie',
+        destructive: true,
+      });
+      if (!accepted) return;
+      await runLocked(id, async () => {
+        try {
+          await cancelAppointment(id);
+          fetchAppointments();
+          notify('Sukces', 'Wizyta została anulowana');
+        } catch (error: unknown) {
+          notify('Błąd', formatApiError(error, 'Nie udało się anulować wizyty'));
+        }
+      });
+    })();
   };
 
   const handleRescheduleConfirm = async (date: string, time: string) => {
-    if (!rescheduleTarget) return;
+    if (!rescheduleTarget || rescheduleSubmitting) return;
     setRescheduleSubmitting(true);
     try {
       await rescheduleAppointment(String(rescheduleTarget.id), {
         date,
         start_time: time,
+        staff_id: staffIdFromAppointment(rescheduleTarget) || null,
+        service_option_ids: optionIdsFromAppointment(rescheduleTarget),
       });
       setRescheduleTarget(null);
       fetchAppointments();
-      const okMsg =
-        'Termin zmieniony. Salon musi ponownie potwierdzić wizytę.';
-      if (Platform.OS === 'web') {
-        window.alert(okMsg);
-      } else {
-        Alert.alert('Gotowe', okMsg);
-      }
-    } catch (e: any) {
-      const errorMessage = apiErrorMessage(e, 'Nie udało się zmienić terminu');
-      if (Platform.OS === 'web') {
-        window.alert(`Błąd: ${errorMessage}`);
-      } else {
-        Alert.alert('Błąd', errorMessage);
-      }
+      notify('Gotowe', 'Termin zmieniony. Salon musi ponownie potwierdzić wizytę.');
+    } catch (error: unknown) {
+      notify('Błąd', formatApiError(error, 'Nie udało się zmienić terminu'));
     } finally {
       setRescheduleSubmitting(false);
     }
   };
 
   const handleAcceptProposal = async (appointment: Appointment) => {
-    try {
-      await acceptAppointmentProposal(String(appointment.id));
-      fetchAppointments();
-      const okMsg = 'Zaakceptowano nowy termin — wizyta jest potwierdzona.';
-      if (Platform.OS === 'web') window.alert(okMsg);
-      else Alert.alert('Gotowe', okMsg);
-    } catch (e: any) {
-      const errorMessage = apiErrorMessage(e, 'Nie udało się zaakceptować propozycji');
-      if (Platform.OS === 'web') window.alert(`Błąd: ${errorMessage}`);
-      else Alert.alert('Błąd', errorMessage);
-    }
+    await runLocked(String(appointment.id), async () => {
+      try {
+        await acceptAppointmentProposal(String(appointment.id));
+        fetchAppointments();
+        notify('Gotowe', 'Zaakceptowano nowy termin — wizyta jest potwierdzona.');
+      } catch (error: unknown) {
+        notify('Błąd', formatApiError(error, 'Nie udało się zaakceptować propozycji'));
+      }
+    });
   };
 
   const handleDeclineProposal = async (appointment: Appointment) => {
-    const confirmMessage = 'Odrzucić propozycję salonu i wrócić do pierwotnego terminu?';
-    const run = async () => {
+    if (actionId) return;
+    const accepted = await confirm({
+      title: 'Odrzuć propozycję',
+      message: 'Odrzucić propozycję salonu i wrócić do pierwotnego terminu?',
+      confirmText: 'Odrzuć',
+      destructive: true,
+    });
+    if (!accepted) return;
+    await runLocked(String(appointment.id), async () => {
       try {
         await declineAppointmentProposal(String(appointment.id));
         fetchAppointments();
-        const okMsg = 'Propozycja odrzucona. Salon zobaczy ponownie oryginalny termin.';
-        if (Platform.OS === 'web') window.alert(okMsg);
-        else Alert.alert('Gotowe', okMsg);
-      } catch (e: any) {
-        const errorMessage = apiErrorMessage(e, 'Nie udało się odrzucić propozycji');
-        if (Platform.OS === 'web') window.alert(`Błąd: ${errorMessage}`);
-        else Alert.alert('Błąd', errorMessage);
+        notify('Gotowe', 'Propozycja odrzucona. Salon zobaczy ponownie oryginalny termin.');
+      } catch (error: unknown) {
+        notify('Błąd', formatApiError(error, 'Nie udało się odrzucić propozycji'));
       }
-    };
-    if (Platform.OS === 'web') {
-      if (window.confirm(confirmMessage)) void run();
-      return;
-    }
-    Alert.alert('Odrzuć propozycję', confirmMessage, [
-      { text: 'Anuluj', style: 'cancel' },
-      { text: 'Odrzuć', style: 'destructive', onPress: () => void run() },
-    ]);
+    });
   };
 
   const handlePayDeposit = async (appointment: Appointment) => {
-    try {
-      const payment = await payAppointmentDeposit(String(appointment.id));
-      if (payment.checkout_url) {
-        const { isAllowedCheckoutUrl } = await import('../../utils/safeUrl');
-        if (!isAllowedCheckoutUrl(payment.checkout_url)) {
-          const msg = 'Niebezpieczny adres płatności — przerwano.';
-          if (Platform.OS === 'web') window.alert(msg);
-          else Alert.alert('Błąd', msg);
-          return;
+    await runLocked(`pay-${appointment.id}`, async () => {
+      try {
+        const payment = await payAppointmentDeposit(String(appointment.id));
+        if (payment.checkout_url) {
+          const { isAllowedCheckoutUrl } = await import('../../utils/safeUrl');
+          if (!isAllowedCheckoutUrl(payment.checkout_url)) {
+            notify('Błąd', 'Niebezpieczny adres płatności — przerwano.');
+            return;
+          }
+          await Linking.openURL(payment.checkout_url);
+        } else if (payment.status === 'paid') {
+          notify('Gotowe', 'Zaliczka została opłacona.');
         }
-        await Linking.openURL(payment.checkout_url);
-      } else if (payment.status === 'paid') {
-        const msg = 'Zaliczka została opłacona.';
-        if (Platform.OS === 'web') window.alert(msg);
-        else Alert.alert('Gotowe', msg);
+        fetchAppointments();
+      } catch (error: unknown) {
+        notify('Błąd', formatApiError(error, 'Nie udało się rozpocząć płatności'));
       }
-      fetchAppointments();
-    } catch (e: any) {
-      const errorMessage = apiErrorMessage(e, 'Nie udało się rozpocząć płatności');
-      if (Platform.OS === 'web') window.alert(`Błąd: ${errorMessage}`);
-      else Alert.alert('Błąd', errorMessage);
-    }
+    });
   };
 
   const handleBusinessPress = (businessSlug: string) => {
@@ -265,6 +236,7 @@ export default function AppointmentsScreen() {
   if (!isLoggedIn) {
     return (
       <View style={styles.centerContainer}>
+        <Seo title="Wizyty" description="Twoje wizyty w Sessly." path="/appointments" noindex />
         <Ionicons name="log-in-outline" size={64} color={Colors.accent} />
         <Text style={styles.emptyText}>Zaloguj się, aby zobaczyć wizyty</Text>
         <TouchableOpacity
@@ -348,11 +320,13 @@ export default function AppointmentsScreen() {
 
   return (
     <View style={styles.container}>
+      <Seo title="Wizyty" description="Twoje wizyty w Sessly." path="/appointments" noindex />
       <View style={[styles.shell, isDesktop && styles.shellDesktop]}>
         <View style={[styles.header, isDesktop && styles.headerDesktop]}>
           <Text style={styles.headerTitle}>Twoje wizyty</Text>
           <Text style={styles.headerSubtitle}>
-            {filteredAppointments.length} {filteredAppointments.length === 1 ? 'wizyta' : 'wizyt'}
+            {filteredAppointments.length}{' '}
+            {pluralForm(filteredAppointments.length, { one: 'wizyta', few: 'wizyty', many: 'wizyt' })}
           </Text>
         </View>
 

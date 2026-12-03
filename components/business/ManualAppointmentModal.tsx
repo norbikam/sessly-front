@@ -79,6 +79,8 @@ export function ManualAppointmentModal({
 
   useEffect(() => {
     if (!visible) return;
+    // Formularz startuje od propsów w momencie otwarcia.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDate(initialDate || todayIso());
     const next = splitTime(initialTime);
     setHour(next.hour);

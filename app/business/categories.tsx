@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, TextInput, Alert,
+  View, Text, StyleSheet, TouchableOpacity, TextInput,
   ActivityIndicator, Platform, ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,27 +15,19 @@ import {
 import { ServiceCategory } from '../../types/api';
 import Colors from '../../constants/Colors';
 import { useLocation } from '../../contexts/LocationContext';
+import { confirm, notify } from '../../utils/notify';
 
 const COLORS = ['#8B5CF6', '#2563EB', '#059669', '#D97706', '#DC2626', '#DB2777'];
 
-const confirmAction = (title: string, message: string): Promise<boolean> => {
-  if (Platform.OS === 'web') {
-    return Promise.resolve(typeof window !== 'undefined' ? window.confirm(`${title}\n\n${message}`) : false);
-  }
-  return new Promise((resolve) => {
-    Alert.alert(title, message, [
-      { text: 'Anuluj', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Usuń', style: 'destructive', onPress: () => resolve(true) },
-    ]);
-  });
-};
+const confirmAction = (title: string, message: string) => confirm({
+  title,
+  message,
+  confirmText: 'Usuń',
+  destructive: true,
+});
 
 const showMessage = (title: string, message: string) => {
-  if (Platform.OS === 'web') {
-    window.alert(`${title}\n\n${message}`);
-    return;
-  }
-  Alert.alert(title, message);
+  notify(title, message);
 };
 
 export default function CategoriesScreen() {
@@ -58,6 +50,8 @@ export default function CategoriesScreen() {
   }, [businessSlug]);
 
   useEffect(() => {
+    // Lista kategorii ładuje się po zamontowaniu.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 

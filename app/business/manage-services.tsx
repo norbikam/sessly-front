@@ -1,9 +1,9 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform, Alert,
+  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import { router, useFocusEffect } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
@@ -26,7 +26,7 @@ import { useLocale } from '../../contexts/LocaleContext';
 import { useLocation } from '../../contexts/LocationContext';
 import { formatServicePrice, type AppCurrency } from '../../utils/currency';
 import { goBackToApp } from '../../utils/navigation';
-import { formatApiError, notify } from '../../utils/notify';
+import { confirm, formatApiError, notify } from '../../utils/notify';
 import { localizedName } from '../../utils/localized';
 import { buildServiceGroups } from '../../utils/serviceGroups';
 
@@ -171,8 +171,8 @@ export default function ManageServicesScreen() {
       ]);
       setCategories(categoryData);
       setServices(Array.isArray(data) ? data : []);
-    } catch (e: any) {
-      console.error('Błąd ładowania usług:', e?.response?.data || e.message);
+    } catch {
+      console.error('Błąd ładowania usług');
       notify('Błąd', 'Nie udało się wczytać cennika.');
     } finally {
       setLoading(false);
@@ -202,16 +202,14 @@ export default function ManageServicesScreen() {
       }
     };
 
-    if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined' && window.confirm('Usunąć tę usługę z oferty?')) {
-        void run();
-      }
-      return;
-    }
-    Alert.alert('Usuwanie', 'Czy na pewno chcesz usunąć tę usługę ze swojej oferty?', [
-      { text: 'Anuluj', style: 'cancel' },
-      { text: 'Usuń', style: 'destructive', onPress: () => void run() },
-    ]);
+    void confirm({
+      title: 'Usuwanie',
+      message: 'Czy na pewno chcesz usunąć tę usługę ze swojej oferty?',
+      confirmText: 'Usuń',
+      destructive: true,
+    }).then((accepted) => {
+      if (accepted) void run();
+    });
   };
 
   const toggleActive = async (service: Service, nextActive: boolean) => {
@@ -280,7 +278,7 @@ export default function ManageServicesScreen() {
   };
 
   const renderService = (groupId: string, groupServices: Service[]) =>
-    ({ item, drag, isActive }: RenderItemParams<Service>) => {
+    function ServiceItem({ item, drag, isActive }: RenderItemParams<Service>) {
       const index = groupServices.findIndex((row) => String(row.id) === String(item.id));
       return (
         <ServiceRow

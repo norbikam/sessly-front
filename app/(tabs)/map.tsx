@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Linking,
   Platform,
@@ -20,6 +19,7 @@ import { useThemeColor } from '../../hooks/useThemeColor';
 import { useResponsive } from '../../hooks/useResponsive';
 import { Business } from '../../types/api';
 import { notify } from '../../utils/notify';
+import { Seo } from '../../components/Seo';
 import Colors from '../../constants/Colors';
 
 type Coordinates = { latitude: number; longitude: number };
@@ -80,8 +80,16 @@ export default function MapScreen() {
   const [position, setPosition] = useState<Coordinates | null>(null);
   const [loading, setLoading] = useState(true);
   const [locating, setLocating] = useState(false);
+  const [locationDenied, setLocationDenied] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [radiusKm, setRadiusKm] = useState(25);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    // FlatList and the spinner measure the window during render. Keep the
+    // first paint static so the server HTML matches the client.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
   const listRef = useRef<FlatList<NearbyRow>>(null);
 
   const loadBusinesses = useCallback(async (coords?: Coordinates | null, radius?: number) => {
@@ -109,9 +117,20 @@ export default function MapScreen() {
       setLocating(true);
       const permission = await Location.requestForegroundPermissionsAsync();
       if (permission.status !== 'granted') {
-        notify('Brak dostępu', 'Włącz lokalizację, aby zobaczyć firmy w okolicy.');
+        const blocked = locationDenied || permission.canAskAgain === false;
+        setLocationDenied(true);
+        notify(
+          'Brak dostępu',
+          blocked
+            ? 'Lokalizacja jest wyłączona. Otwórz ustawienia systemu i zezwól Sessly na lokalizację.'
+            : 'Włącz lokalizację, aby zobaczyć firmy w okolicy.',
+        );
+        if (blocked) {
+          await Linking.openSettings().catch(() => undefined);
+        }
         return;
       }
+      setLocationDenied(false);
       const current = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
@@ -153,7 +172,6 @@ export default function MapScreen() {
   };
 
   const selectFromMap = (id: string) => {
-    setSelectedId(id);
     const index = nearby.findIndex((row) => row.business.id === id);
     if (index >= 0) {
       try {
@@ -162,8 +180,12 @@ export default function MapScreen() {
         // ignore if list not ready
       }
     }
-    const match = businesses.find((item) => item.id === id);
-    if (match) openBusiness(match);
+    if (selectedId === id) {
+      const match = businesses.find((item) => item.id === id);
+      if (match) openBusiness(match);
+      return;
+    }
+    setSelectedId(id);
   };
 
   const mapCenter = position
@@ -227,21 +249,23 @@ export default function MapScreen() {
   );
 
   return (
+    <>
+    <Seo title="Mapa" description="Salony na mapie Sessly." path="/map" />
     <View style={[styles.container, { backgroundColor }]}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) + 8 }, isDesktop && styles.headerDesktop]}>
         <View style={styles.headerCopy}>
           <Text style={[styles.title, { color: textColor }]}>Mapa</Text>
           <Text style={[styles.subtitle, { color: muted }, isDesktop && styles.subtitleDesktop]}>
             {position
-              ? `W okolicy do ${radiusKm} km · kliknij pinezkę, żeby otworzyć salon`
-              : 'Kliknij pinezkę na mapie albo włącz lokalizację'}
+              ? `W okolicy do ${radiusKm} km · pierwsze kliknięcie zaznacza, drugie otwiera salon`
+              : 'Pierwsze kliknięcie pinezki zaznacza salon, drugie go otwiera'}
           </Text>
         </View>
         <TouchableOpacity style={styles.locationButton} onPress={locate} disabled={locating}>
-          {locating ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
+          {mounted && !locating ? (
             <Ionicons name="locate" size={22} color="#fff" />
+          ) : (
+            <View style={styles.locatePlaceholder} />
           )}
         </TouchableOpacity>
       </View>
@@ -275,9 +299,7 @@ export default function MapScreen() {
 
       <View style={[styles.body, isDesktop && styles.bodyDesktop]}>
         <View style={[styles.mapWrap, isDesktop && styles.mapWrapDesktop]}>
-          {loading ? (
-            <ActivityIndicator style={styles.mapLoader} color={Colors.accent} />
-          ) : (
+          {mounted && !loading ? (
             <OsmMapView
               style={styles.map}
               center={mapCenter}
@@ -286,11 +308,18 @@ export default function MapScreen() {
               userLocation={position}
               onMarkerPress={selectFromMap}
             />
+          ) : (
+            <View style={styles.map} />
           )}
         </View>
-        <View style={[styles.listPane, isDesktop && styles.listPaneDesktop]}>{list}</View>
+        <View style={[styles.listPane, isDesktop && styles.listPaneDesktop]}>
+          {mounted ? list : (
+            <Text style={[styles.empty, { color: muted }]}>Brak firm w tym obszarze.</Text>
+          )}
+        </View>
       </View>
     </View>
+    </>
   );
 }
 
@@ -314,6 +343,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 25, fontWeight: '900', marginBottom: 4 },
   subtitle: { fontSize: 13, lineHeight: 18, maxWidth: 320 },
   subtitleDesktop: { maxWidth: 520 },
+  locatePlaceholder: { width: 22, height: 22 },
   locationButton: {
     width: 48,
     height: 48,
@@ -335,10 +365,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
   },
   radiusChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 999,
     backgroundColor: '#F3F4F6',
+    justifyContent: 'center',
   },
   radiusChipActive: { backgroundColor: Colors.accent },
   radiusChipText: { fontSize: 13, fontWeight: '700', color: '#4B5563' },

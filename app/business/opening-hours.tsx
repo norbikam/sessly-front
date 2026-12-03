@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   View, Text, StyleSheet, TouchableOpacity, 
-  ActivityIndicator, ScrollView, Switch, TextInput, Alert, Platform
+  ActivityIndicator, ScrollView, Switch, TextInput, Platform
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -9,6 +9,8 @@ import { goBackToApp } from '../../utils/navigation';
 import apiClient from '../../api/client';
 import Colors from '../../constants/Colors';
 import { useLocation } from '../../contexts/LocationContext';
+import { notify } from '../../utils/notify';
+import { formatApiError } from '../../api/errors';
 
 const DAYS_OF_WEEK = [
   { id: 0, label: 'Poniedziałek' },
@@ -58,8 +60,8 @@ export default function OpeningHoursScreen() {
           })
         );
       }
-    } catch (e) {
-      console.log('Nie udało się pobrać godzin (może to pierwszy raz)', e);
+    } catch {
+      console.log('Nie udało się pobrać godzin (może to pierwszy raz)');
     } finally {
       setLoading(false);
     }
@@ -85,17 +87,17 @@ export default function OpeningHoursScreen() {
     const hasError = hours.some(h => !h.is_closed && (!timeRegex.test(h.open_time) || !timeRegex.test(h.close_time)));
     
     if (hasError) {
-      Alert.alert('Błąd', 'Podaj poprawny format godzin (np. 09:00, 17:30).');
+      notify('Błąd', 'Podaj poprawny format godzin (np. 09:00, 17:30).');
       return;
     }
 
     try {
       setSaving(true);
       await apiClient.post(`/businesses/${businessSlug}/opening-hours/bulk_update/`, hours);
-      Alert.alert('Sukces', 'Twój harmonogram pracy został zaktualizowany!');
+      notify('Sukces', 'Twój harmonogram pracy został zaktualizowany!');
       goBackToApp(router, '/(tabs)');
     } catch (e: any) {
-      Alert.alert('Błąd', e?.response?.data ? JSON.stringify(e.response.data) : 'Nie udało się zapisać.');
+      notify('Błąd', formatApiError(e, 'Nie udało się zapisać.'));
     } finally {
       setSaving(false);
     }
