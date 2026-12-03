@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Sessly">
+  <defs>
+    <linearGradient id="bg" x1="512.00" y1="0" x2="512.00" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#A199FD"/>
+      <stop offset="1" stop-color="#FD9272"/>
+    </linearGradient>
+    <clipPath id="disk"><circle cx="512.00" cy="512.00" r="349.80"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g fill="#fff">
+    <rect x="101.11" y="458.91" width="821.79" height="106.19" transform="rotate(45 512.00 512.00)" clip-path="url(#disk)"/>
+    <path d="M 857.54,457.55 A 349.80 349.80 0 0 0 302.57,231.83 L 387.97,317.23 A 230.91 230.91 0 0 1 736.40,457.55 Z"/>
+    <path d="M 857.54,457.55 A 349.80 349.80 0 0 0 302.57,231.83 L 387.97,317.23 A 230.91 230.91 0 0 1 736.40,457.55 Z" transform="rotate(180 512.00 512.00)"/>
+  </g>
+</svg>

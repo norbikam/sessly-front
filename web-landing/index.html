@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pl" data-sessly="marketplace">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sessly — umów wizytę w salonie beauty i wellness</title>
+  <meta name="description" content="Szukaj salonów beauty i wellness, przeglądaj usługi i rezerwuj wizyty online. Sessly — platforma SESSLY sp. z o.o." />
+  <meta name="robots" content="index,follow" />
+  <meta name="sessly-page" content="marketplace" />
+  <link rel="canonical" href="https://sessly.pl/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pl_PL" />
+  <meta property="og:site_name" content="Sessly" />
+  <meta property="og:title" content="Sessly — umów wizytę w salonie beauty i wellness" />
+  <meta property="og:description" content="Szukaj salonów beauty i wellness, przeglądaj usługi i rezerwuj wizyty online." />
+  <meta property="og:url" content="https://sessly.pl/" />
+  <meta property="og:image" content="https://sessly.pl/brand/sessly-mark.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Sessly — umów wizytę w salonie beauty i wellness" />
+  <meta name="twitter:description" content="Szukaj salonów beauty i wellness, przeglądaj usługi i rezerwuj wizyty online." />
+  <meta name="twitter:image" content="https://sessly.pl/brand/sessly-mark.png" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/marketplace/fonts.css" />
+  <link rel="stylesheet" href="/marketplace/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="/marketplace/home.css" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "SESSLY sp. z o.o.",
+      "url": "https://sessly.pl/",
+      "logo": "https://sessly.pl/brand/sessly-mark.png",
+      "email": "support@sessly.pl",
+      "taxID": "8393264130",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "ul. Wileńska 39 Box 99",
+        "postalCode": "76-200",
+        "addressLocality": "Słupsk",
+        "addressCountry": "PL"
+      }
+    }
+  </script>
+  @@ITEMLIST@@
+</head>
+<body>
+  <a class="skip" href="#wyniki">Przejdź do salonów</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <img src="/brand/sessly-mark.png" alt="" width="32" height="32" />
+        <span>Sessly</span>
+      </a>
+      <nav class="top-actions" aria-label="Główne">
+        <a class="nav-link wide-only" href="/map">Mapa</a>
+        <a class="nav-link wide-only" href="/dla-firm">Dla firm</a>
+        <span id="account-slot" class="account-slot">
+          <a class="nav-link" href="/login">Zaloguj się</a>
+        </span>
+        <a class="btn-solid wide-only" data-guest href="/register">Załóż konto</a>
+        <button type="button" class="menu-btn" data-menu aria-expanded="false" aria-controls="site-menu" aria-label="Otwórz menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </nav>
+    </div>
+    <div id="site-menu" class="site-menu" hidden>
+      <a href="/map">Mapa</a>
+      <a href="/dla-firm">Dla firm</a>
+      <a href="/register" data-guest>Załóż konto</a>
+      <a href="/appointments" data-user hidden>Wizyty</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-copy">
+          <h1>Umów wizytę</h1>
+          <p class="lede">Wybierz usługę i miasto. Porównaj salony beauty i wellness i zarezerwuj termin online.</p>
+        </div>
+        <form id="search-form" class="search" role="search" action="/" method="get">
+          <label class="field">
+            <span>Usługa lub salon</span>
+            <input id="q" name="usluga" type="search" enterkeyhint="search" autocomplete="off" placeholder="np. depilacja, laser, fryzjer" />
+          </label>
+          <label class="field">
+            <span>Miasto</span>
+            <input id="city" name="miasto" type="search" enterkeyhint="search" autocomplete="off" list="cities" placeholder="np. Słupsk" />
+          </label>
+          <div class="search-actions">
+            <button type="button" class="near" id="near" aria-label="Szukaj salonów w pobliżu">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.2"/></svg>
+              <span>W pobliżu</span>
+            </button>
+            <button class="go" type="submit">Szukaj</button>
+          </div>
+        </form>
+        <datalist id="cities">@@CITIES@@</datalist>
+        <p id="search-note" class="note" role="status"></p>
+        <noscript><p class="note">Salony i kategorie działają bez JavaScript. Pole wyszukiwania filtruje listę po jego włączeniu.</p></noscript>
+      </div>
+    </section>
+
+    <section class="wrap block" aria-labelledby="cat-title">
+      <div class="section-head">
+        <h2 id="cat-title">Kategorie</h2>
+      </div>
+      <nav id="categories" class="categories" aria-label="Kategorie">@@CATEGORIES@@</nav>
+    </section>
+
+    <section class="wrap block" id="wyniki" aria-labelledby="results-title">
+      <div class="section-head">
+        <div>
+          <h2 id="results-title">@@RESULTS_TITLE@@</h2>
+          <p id="results-count" class="results-count" aria-live="polite">@@RESULTS_COUNT@@</p>
+        </div>
+        <a class="text-link" href="#mapa-podglad">Pokaż na mapie</a>
+      </div>
+      <div id="results">@@RESULTS@@</div>
+    </section>
+
+    <section class="wrap block" id="mapa-podglad" aria-labelledby="map-title">
+      <div class="section-head">
+        <h2 id="map-title">Mapa</h2>
+        <a class="text-link" href="/map">Otwórz mapę</a>
+      </div>
+      <div id="map-slot">@@MAP@@</div>
+    </section>
+
+    <section class="wrap biz" aria-labelledby="biz-title">
+      <div>
+        <h2 id="biz-title">Prowadzisz salon?</h2>
+        <p>@@BIZ_TEXT@@</p>
+      </div>
+      <a class="btn" href="/dla-firm">Oferta dla firm</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap foot-grid">
+      <div>
+        <strong>SESSLY sp. z o.o.</strong>
+        <p>ul. Wileńska 39 Box 99, 76-200 Słupsk<br />NIP 8393264130 · REGON 544267740 · KRS 0001228185</p>
+      </div>
+      <nav class="foot-links" aria-label="Produkt">
+        <a href="/map">Mapa salonów</a>
+        <a href="/dla-firm">Dla firm</a>
+        <a href="/login">Zaloguj się</a>
+        <a href="/register">Załóż konto</a>
+      </nav>
+      <nav class="foot-links" aria-label="Informacje prawne">
+        <a href="/privacy">Polityka prywatności</a>
+        <a href="/terms">Regulamin</a>
+        <a href="/cennik">Cennik</a>
+        <a href="/umowa-powierzenia">Umowa powierzenia</a>
+        <a href="/ranking">Kolejność wyników</a>
+        <a href="/usun-konto">Usunięcie konta</a>
+        <a href="mailto:support@sessly.pl">support@sessly.pl</a>
+        <p class="foot-note">Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap. <a href="/privacy#11">Polityka prywatności</a></p>
+      </nav>
+    </div>
+  </footer>
+  <script type="application/json" id="sessly-catalog">@@CATALOG@@</script>
+  <script src="/marketplace/leaflet/leaflet.js"></script>
+  <script src="/marketplace/menu.js"></script>
+  <script src="/marketplace/home.js"></script>
+</body>
+</html>

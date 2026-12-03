@@ -6,16 +6,20 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   ScrollView,
-  Alert,
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { goBackToApp } from '../../utils/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../../constants/Colors';
 import { cancelAppointment, getUserAppointments, getAppointmentDetail } from '../../api/appointments';
 import type { Appointment } from '../../types/api';
+import { Seo } from '../../components/Seo';
+import { appointmentChangeDecision } from '../../utils/appointmentRules';
+import { confirm, notify } from '../../utils/notify';
+import { formatApiError } from '../../api/errors';
 
 export default function AppointmentDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -27,10 +31,7 @@ export default function AppointmentDetailScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchAppointmentDetail();
-  }, [id]);
-
-  const fetchAppointmentDetail = async () => {
+    const fetchAppointmentDetail = async () => {
     if (!id) {
       setError('Brak ID wizyty');
       setLoading(false);
@@ -49,7 +50,7 @@ export default function AppointmentDetailScreen() {
         setAppointment(apt);
         setLoading(false);
         return;
-      } catch (directError) {
+      } catch {
         console.log('[AppointmentDetail] Direct fetch failed, trying list approach');
       }
       
@@ -108,38 +109,28 @@ export default function AppointmentDetailScreen() {
     } finally {
       setLoading(false);
     }
-  };
+    };
 
-  const handleCancelAppointment = () => {
-    console.log('🔵 [Cancel] Button clicked!');
-    
-    if (!appointment) {
-      console.log('❌ [Cancel] No appointment!');
+    void fetchAppointmentDetail();
+  }, [id]);
+
+  const handleCancelAppointment = async () => {
+    if (!appointment || cancelling) return;
+    const decision = appointmentChangeDecision(appointment);
+    if (!decision.allowed) {
+      notify('Nie można anulować', decision.reason || 'Ta wizyta jest już zablokowana.');
       return;
     }
-
-    console.log('🔵 [Cancel] Showing confirmation for:', appointment.id);
-
-    // ✅ Obsługa web i mobile
-    if (Platform.OS === 'web') {
-      const confirmed = window.confirm('Czy na pewno chcesz anulować tę wizytę?');
-      if (confirmed) {
-        confirmCancelAppointment();
-      }
-    } else {
-      Alert.alert(
-        'Anulowanie wizyty',
-        'Czy na pewno chcesz anulować tę wizytę?',
-        [
-          { text: 'Nie', style: 'cancel' },
-          { 
-            text: 'Tak, anuluj', 
-            style: 'destructive',
-            onPress: confirmCancelAppointment 
-          }
-        ]
-      );
-    }
+    const accepted = await confirm({
+      title: 'Anulowanie wizyty',
+      message: decision.reason
+        ? `Czy na pewno chcesz anulować tę wizytę?\n\n${decision.reason}`
+        : 'Czy na pewno chcesz anulować tę wizytę?',
+      confirmText: 'Tak, anuluj',
+      cancelText: 'Nie',
+      destructive: true,
+    });
+    if (accepted) confirmCancelAppointment();
   };
 
   const confirmCancelAppointment = async () => {
@@ -168,37 +159,9 @@ export default function AppointmentDetailScreen() {
       }
 
       // ✅ Obsługa web i mobile
-      if (Platform.OS === 'web') {
-        window.alert('Wizyta została anulowana');
-      } else {
-        Alert.alert(
-          'Sukces',
-          'Wizyta została anulowana',
-          [{ text: 'OK' }]
-        );
-      }
-    } catch (e: any) {
-      console.error('❌ [Cancel] Error:', e);
-      console.error('❌ [Cancel] Error response:', e?.response?.data);
-      
-      let errorMessage = 'Nie udało się anulować wizyty';
-      
-      // ✅ Obsługa błędów z backendu (sprawdzaj różne formaty)
-      if (e?.response?.data) {
-        const errorData = e.response.data;
-        errorMessage = errorData.message || errorData.detail || errorData.error || errorMessage;
-      } else if (e?.message) {
-        errorMessage = e.message;
-      }
-
-      console.log('❌ [Cancel] Error message:', errorMessage);
-
-      // ✅ Obsługa web i mobile
-      if (Platform.OS === 'web') {
-        window.alert(`Błąd: ${errorMessage}`);
-      } else {
-        Alert.alert('Błąd', errorMessage);
-      }
+      notify('Sukces', 'Wizyta została anulowana');
+    } catch (e: unknown) {
+      notify('Błąd', formatApiError(e, 'Nie udało się anulować wizyty'));
     } finally {
       setCancelling(false);
       console.log('🔵 [Cancel] Finished');
@@ -224,7 +187,7 @@ export default function AppointmentDetailScreen() {
         <View style={styles.errorContainer}>
           <Ionicons name="alert-circle-outline" size={64} color="#b00020" />
           <Text style={styles.errorText}>{error || 'Nie znaleziono wizyty'}</Text>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <TouchableOpacity onPress={() => goBackToApp(router, '/(tabs)/appointments')} style={styles.backBtn}>
             <Ionicons name="arrow-back" size={20} color="#333" />
             <Text style={styles.backText}>Powrót</Text>
           </TouchableOpacity>
@@ -241,6 +204,12 @@ export default function AppointmentDetailScreen() {
       color: '#f59e0b', 
       icon: 'time-outline',
       bgColor: '#fef3c7'
+    },
+    proposed: {
+      label: 'Propozycja terminu',
+      color: '#4338CA',
+      icon: 'swap-horizontal-outline',
+      bgColor: '#E0E7FF',
     },
     confirmed: { 
       label: 'Potwierdzona', 
@@ -294,14 +263,16 @@ export default function AppointmentDetailScreen() {
     }
   };
 
-  const canCancel = status !== 'cancelled' && status !== 'completed';
+  const changeDecision = appointmentChangeDecision(appointment);
+  const canCancel = changeDecision.allowed;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <Seo title="Wizyta" description="Szczegóły wizyty w Sessly." noindex />
       <ScrollView style={styles.container}>
         {/* Header */}
         <LinearGradient colors={[Colors.gradientStart, Colors.gradientEnd]} style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity onPress={() => goBackToApp(router, '/(tabs)/appointments')} style={styles.backButton}>
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Szczegóły wizyty</Text>
@@ -395,6 +366,11 @@ export default function AppointmentDetailScreen() {
         )}
 
         {/* Cancel Button */}
+        {!canCancel && changeDecision.reason ? (
+          <View style={styles.section}>
+            <Text style={styles.infoLabel}>{changeDecision.reason}</Text>
+          </View>
+        ) : null}
         {canCancel && (
           <View style={styles.section}>
             <TouchableOpacity

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Usunięcie konta | Sessly</title>
+  <meta name="description" content="Jak usunąć konto Sessly: w aplikacji (Konto → Usuń konto, wymagane hasło) albo e-mailem na support@sessly.pl. Deweloper: SESSLY sp. z o.o." />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://sessly.pl/usun-konto" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pl_PL" />
+  <meta property="og:site_name" content="Sessly" />
+  <meta property="og:title" content="Usunięcie konta | Sessly" />
+  <meta property="og:description" content="Jak usunąć konto Sessly w aplikacji albo e-mailem. Deweloper: SESSLY sp. z o.o." />
+  <meta property="og:url" content="https://sessly.pl/usun-konto" />
+  <meta property="og:image" content="https://sessly.pl/brand/sessly-mark.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Usunięcie konta | Sessly" />
+  <meta name="twitter:description" content="Jak usunąć konto Sessly w aplikacji albo e-mailem. Deweloper: SESSLY sp. z o.o." />
+  <meta name="twitter:image" content="https://sessly.pl/brand/sessly-mark.png" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/marketplace/fonts.css" />
+  <style>
+    :root {
+      --ink: #1a1030;
+      --muted: #3f3a4c;
+      --paper: #f7f2ff;
+      --accent: #6d28d9;
+      --accent-deep: #4c1d95;
+      --line: rgba(76, 29, 149, 0.14);
+      --glow: rgba(139, 92, 246, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Manrope, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 85% -10%, rgba(167, 139, 250, 0.35), transparent 60%),
+        radial-gradient(900px 500px at -10% 20%, rgba(109, 40, 217, 0.18), transparent 55%),
+        linear-gradient(180deg, #efe7ff 0%, var(--paper) 42%, #fff 100%);
+      min-height: 100vh;
+    }
+    a { color: var(--accent); }
+    .wrap { width: min(820px, calc(100% - 2rem)); margin: 0 auto; padding: 1.25rem 0 3rem; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0 1.25rem; }
+    .brand { display: flex; align-items: center; gap: 0.75rem; color: inherit; text-decoration: none; font-weight: 800; letter-spacing: -0.03em; font-size: 1.35rem; }
+    .brand img { width: 48px; height: 48px; border-radius: 12px; display: block; }
+    nav { display: flex; flex-wrap: wrap; gap: 0.85rem 1.1rem; font-weight: 700; font-size: 0.95rem; }
+    nav a { color: var(--ink); text-decoration: none; }
+    nav a:hover { color: var(--accent); }
+    h1 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; font-size: clamp(2rem, 5vw, 2.6rem); font-weight: 800; letter-spacing: -0.03em; margin: 0 0 0.75rem; }
+    h2 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; font-size: 1.35rem; font-weight: 800; margin: 0 0 0.75rem; }
+    .lead { font-size: 1.05rem; line-height: 1.6; color: var(--muted); font-weight: 600; margin: 0 0 1.5rem; }
+    section {
+      background: rgba(255,255,255,0.78);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 1.25rem 1.3rem 1.35rem;
+      margin: 0 0 1rem;
+    }
+    p, li { color: var(--muted); line-height: 1.65; font-weight: 600; }
+    ol, ul { margin: 0.25rem 0 0; padding-left: 1.2rem; }
+    li + li { margin-top: 0.35rem; }
+    strong { color: var(--ink); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      margin-top: 1rem;
+      padding: 0.8rem 1.25rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+      color: #fff;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 12px 30px var(--glow);
+    }
+    .btn:hover { color: #fff; filter: brightness(1.05); }
+    footer {
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.6;
+    }
+    header a { min-height: 44px; display: inline-flex; align-items: center; }
+    @media (max-width: 480px) {
+      header { align-items: center; }
+      nav { gap: 0.4rem 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/">
+        <img src="/brand/sessly-mark.png" alt="Logo Sessly" width="48" height="48" />
+        <span>Sessly</span>
+      </a>
+      <nav aria-label="Główne">
+        <a href="/privacy">Prywatność</a>
+        <a href="/terms">Regulamin</a>
+        <a href="/login">Aplikacja</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Usunięcie konta</h1>
+      <p class="lead">
+        Aplikacja: <strong>Sessly</strong>. Deweloper i administrator danych: <strong>SESSLY sp. z o.o.</strong>
+        Ta instrukcja jest publiczna i nie wymaga logowania.
+      </p>
+
+      <section>
+        <h2>Usunięcie konta w aplikacji</h2>
+        <p>Konto usuwasz samodzielnie po zalogowaniu. Hasło jest wymagane, żeby potwierdzić, że to Twoja decyzja.</p>
+        <ol>
+          <li>Otwórz aplikację Sessly i zaloguj się.</li>
+          <li>Wejdź w <strong>Konto</strong>, a następnie wybierz <strong>Usuń konto</strong>.</li>
+          <li>Potwierdź operację hasłem do konta.</li>
+        </ol>
+        <p>Właściciel salonu przy usuwaniu konta usuwa też swoje lokale w Sessly (wizytówkę wraz z powiązanymi usługami, grafikiem i danymi firmy).</p>
+      </section>
+
+      <section>
+        <h2>Prośba bez aplikacji</h2>
+        <p>
+          Jeśli nie możesz skorzystać z aplikacji, wyślij wiadomość <strong>z adresu e-mail przypisanego do konta</strong>
+          na <a href="mailto:support@sessly.pl">support@sessly.pl</a>.
+          W temacie wpisz: <strong>Usunięcie konta</strong>.
+        </p>
+        <a class="btn" href="mailto:support@sessly.pl?subject=Usuni%C4%99cie%20konta">Napisz: Usunięcie konta</a>
+      </section>
+
+      <section>
+        <h2>Jakie dane usuwamy</h2>
+        <p>Wraz z kontem usuwamy:</p>
+        <ul>
+          <li>konto i profil,</li>
+          <li>imię i nazwisko,</li>
+          <li>adres e-mail,</li>
+          <li>numer telefonu,</li>
+          <li>avatar,</li>
+          <li>ulubione salony,</li>
+          <li>tokeny powiadomień push,</li>
+          <li>dla właściciela salonu — jego lokale w Sessly.</li>
+        </ul>
+        <p>Zgody marketingowe wygasają z chwilą usunięcia konta albo wcześniej, gdy je cofniesz.</p>
+      </section>
+
+      <section>
+        <h2>Co może zostać i na jak długo</h2>
+        <p>
+          Usunięcie konta nie zawsze oznacza natychmiastowe usunięcie wszystkich danych.
+          Zakres i terminy są takie same jak w <a href="/privacy">Polityce prywatności</a>:
+        </p>
+        <ul>
+          <li><strong>Rezerwacje i rozliczenia</strong> — przez okres wymagany przepisami, zwykle do 6 lat (roszczenia i obowiązki księgowe), potem ograniczenie lub anonimizacja.</li>
+          <li><strong>Logi techniczne</strong> — zwykle do 90 dni, dłużej wyłącznie przy wyjaśnianiu incydentu.</li>
+          <li><strong>Korespondencja ze wsparciem</strong> — zwykle do 3 lat od zakończenia sprawy.</li>
+          <li><strong>Dane u Salonu</strong> — Salon, u którego była wizyta, przetwarza dane wizyty jako odrębny administrator. Tych danych Sessly nie usuwa w jego imieniu.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Czas realizacji</h2>
+        <p>
+          Żądanie usunięcia realizujemy bez zbędnej zwłoki, nie później niż w ciągu <strong>30 dni</strong> od jego otrzymania.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <strong style="color:var(--ink);">SESSLY sp. z o.o.</strong><br />
+      ul. Wileńska 39 Box 99, 76-200 Słupsk<br />
+      NIP 8393264130 · REGON 544267740 · KRS 0001228185<br />
+      <a href="mailto:support@sessly.pl">support@sessly.pl</a><br />
+      <a href="/privacy">Polityka prywatności</a> · <a href="/terms">Regulamin</a> · <a href="/cennik">Cennik</a> · <a href="/umowa-powierzenia">Umowa powierzenia</a>
+    </footer>
+  </div>
+</body>
+</html>

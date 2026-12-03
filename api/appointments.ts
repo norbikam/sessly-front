@@ -16,15 +16,23 @@ export interface AppointmentService {
 }
 
 export interface AppointmentFilters {
-  status?: 'pending' | 'confirmed' | 'cancelled' | 'completed';
+  status?: 'pending' | 'proposed' | 'confirmed' | 'cancelled' | 'completed';
   time?: 'upcoming' | 'past';
 }
 
 export interface CreateAppointmentData {
-  service_id: string;
+  service_id?: string;
+  service_ids?: string[];
+  service_option_id?: string | null;
+  service_option_ids?: Array<string | null>;
   date: string; // YYYY-MM-DD
   start_time: string; // HH:MM
   notes?: string;
+  staff_id?: string;
+  health_consent?: boolean;
+  health_consent_version?: string;
+  health_consent_platform?: string;
+  health_consent_app_version?: string;
 }
 
 export interface CreateAppointmentResponse {
@@ -58,10 +66,8 @@ export const getUserAppointments = async (
     if (filters?.time) params.append('time', filters.time);
 
     const url = `/users/appointments/${params.toString() ? `?${params}` : ''}`;
-    console.log('📤 [getUserAppointments] URL:', url);
 
     const response = await apiClient.get<any>(url);
-    console.log('✅ [getUserAppointments] Response:', response.data);
 
     // ✅ FIX: Normalizacja różnych formatów odpowiedzi
     let appointments: Appointment[] = [];
@@ -73,14 +79,13 @@ export const getUserAppointments = async (
     } else if (response.data?.data && Array.isArray(response.data.data)) {
       appointments = response.data.data;
     } else {
-      console.warn('⚠️ [getUserAppointments] Unexpected format:', response.data);
+      console.warn('getUserAppointments: unexpected format');
       return [];
     }
 
-    console.log(`✅ [getUserAppointments] Loaded ${appointments.length} appointments`);
     return appointments;
   } catch (error: any) {
-    console.error('❌ [getUserAppointments] Error:', error);
+    console.error('❌ [getUserAppointments] Error:');
 
     // Jeśli endpoint nie istnieje (404), zwróć pustą tablicę
     if (error?.response?.status === 404) {
@@ -104,14 +109,12 @@ export const getAppointmentDetail = async (
   appointmentId: string
 ): Promise<Appointment> => {
   try {
-    console.log('📤 [getAppointmentDetail] ID:', appointmentId);
     const response = await apiClient.get<Appointment>(
       `/users/appointments/${appointmentId}/`
     );
-    console.log('✅ [getAppointmentDetail] Success:', response.data);
     return response.data;
   } catch (error) {
-    console.error('❌ [getAppointmentDetail] Error:', error);
+    console.error('❌ [getAppointmentDetail] Error:');
     throw error;
   }
 };
@@ -125,12 +128,10 @@ export const cancelAppointment = async (
   appointmentId: string
 ): Promise<Appointment> => {
   try {
-    console.log('📤 [cancelAppointment] ID:', appointmentId);
     const response = await apiClient.post<any>(
       `/users/appointments/${appointmentId}/cancel/`,
       {}
     );
-    console.log('✅ [cancelAppointment] Response:', response.data);
 
     // Backend zwraca { data: Appointment, message: "..." }
     if (response.data.data) {
@@ -138,7 +139,35 @@ export const cancelAppointment = async (
     }
     return response.data as Appointment;
   } catch (error) {
-    console.error('❌ [cancelAppointment] Error:', error);
+    console.error('❌ [cancelAppointment] Error:');
+    throw error;
+  }
+};
+
+/**
+ * Przekłada wizytę klienta na nowy termin
+ * Endpoint: POST /users/appointments/{id}/reschedule/
+ */
+export const rescheduleAppointment = async (
+  appointmentId: string,
+  data: {
+    date: string;
+    start_time: string;
+    staff_id?: string | null;
+    service_option_ids?: Array<string | null>;
+  }
+): Promise<Appointment> => {
+  try {
+    const response = await apiClient.post<any>(
+      `/users/appointments/${appointmentId}/reschedule/`,
+      data
+    );
+    if (response.data?.data) {
+      return response.data.data as Appointment;
+    }
+    return response.data as Appointment;
+  } catch (error) {
+    console.error('❌ [rescheduleAppointment] Error:');
     throw error;
   }
 };
@@ -154,22 +183,25 @@ export const createAppointment = async (
   data: CreateAppointmentData
 ): Promise<CreateAppointmentResponse> => {
   try {
-    console.log('📤 [createAppointment] Slug:', businessSlug, 'Data:', data);
     const response = await apiClient.post<CreateAppointmentResponse>(
       `/businesses/${businessSlug}/appointments/`,
       data
     );
-    console.log('✅ [createAppointment] Success:', response.data);
     return response.data;
   } catch (error: any) {
-    console.error('❌ [createAppointment] Error:', error);
-    
+    console.error('❌ [createAppointment] Error:');
+
+    const payload = error?.response?.data;
     const errorMessage =
-      error?.response?.data?.detail ||
-      error?.response?.data?.message ||
+      payload?.error?.message ||
+      payload?.detail ||
+      payload?.message ||
       'Nie udało się utworzyć rezerwacji';
-    
-    throw new Error(errorMessage);
+
+    const err = new Error(errorMessage) as Error & { code?: string; response?: unknown };
+    err.code = payload?.error?.code;
+    err.response = error?.response;
+    throw err;
   }
 };
 
@@ -182,19 +214,32 @@ export const createAppointment = async (
  */
 export const getAvailability = async (
   businessSlug: string,
-  serviceId: string,
-  date: string
+  serviceId: string | string[],
+  date: string,
+  staffId?: string,
+  serviceOptionIds?: Array<string | null | undefined>,
 ): Promise<AvailabilityResponse> => {
   try {
-    const url = `/businesses/${businessSlug}/availability/?service_id=${serviceId}&date=${date}`;
-    console.log('📤 [getAvailability] URL:', url);
+    const params = new URLSearchParams({ date });
+    if (Array.isArray(serviceId)) {
+      params.set('service_ids', serviceId.join(','));
+    } else {
+      params.set('service_id', serviceId);
+    }
+    if (staffId) params.set('staff_id', staffId);
+    if (serviceOptionIds?.length) {
+      params.set(
+        'service_option_ids',
+        serviceOptionIds.map((id) => id || '').join(','),
+      );
+    }
+    const url = `/businesses/${businessSlug}/availability/?${params.toString()}`;
 
     const response = await apiClient.get<AvailabilityResponse>(url);
-    console.log('✅ [getAvailability] Success:', response.data);
     
     return response.data;
   } catch (error) {
-    console.error('❌ [getAvailability] Error:', error);
+    console.error('❌ [getAvailability] Error:');
     throw error;
   }
 };
@@ -206,11 +251,9 @@ export const getAvailability = async (
  */
 export const deleteAppointment = async (appointmentId: string): Promise<void> => {
   try {
-    console.log('📤 [deleteAppointment] ID:', appointmentId);
     await apiClient.delete(`/users/appointments/${appointmentId}/`);
-    console.log('✅ [deleteAppointment] Success');
   } catch (error) {
-    console.error('❌ [deleteAppointment] Error:', error);
+    console.error('❌ [deleteAppointment] Error:');
     throw error;
   }
 };
@@ -228,9 +271,10 @@ export const deleteAppointment = async (appointmentId: string): Promise<void> =>
 export const getBusinessAppointments = async (
   businessSlug: string,
   filters?: {
-    status?: 'pending' | 'confirmed' | 'cancelled' | 'completed';
+    status?: 'pending' | 'proposed' | 'confirmed' | 'cancelled' | 'completed';
     start_date?: string;
     end_date?: string;
+    staff_id?: string;
   }
 ): Promise<Appointment[]> => {
   try {
@@ -238,75 +282,141 @@ export const getBusinessAppointments = async (
     if (filters?.status) params.append('status', filters.status);
     if (filters?.start_date) params.append('start_date', filters.start_date);
     if (filters?.end_date) params.append('end_date', filters.end_date);
+    if (filters?.staff_id) params.append('staff_id', filters.staff_id);
 
     const url = `/businesses/${businessSlug}/appointments/${
       params.toString() ? `?${params}` : ''
     }`;
-    console.log('📤 [getBusinessAppointments] URL:', url);
 
     const response = await apiClient.get<any>(url);
-    console.log('✅ [getBusinessAppointments] Response:', response.data);
 
-    // Normalizacja
+    // Normalizacja odpowiedzi z różnych wersji backendu
     if (Array.isArray(response.data)) {
       return response.data;
-    } else if (response.data?.results) {
+    }
+
+    if (Array.isArray(response.data?.results)) {
       return response.data.results;
-    } else if (response.data?.data) {
+    }
+
+    if (Array.isArray(response.data?.data)) {
       return response.data.data;
+    }
+
+    if (Array.isArray(response.data?.appointments)) {
+      return response.data.appointments;
     }
 
     return [];
   } catch (error) {
-    console.error('❌ [getBusinessAppointments] Error:', error);
+    console.error('❌ [getBusinessAppointments] Error:');
     throw error;
   }
 };
 
 /**
  * Potwierdza wizytę (dla właściciela)
- * Endpoint: PATCH /businesses/{slug}/appointments/{id}/
- * @param businessSlug - Slug firmy
- * @param appointmentId - UUID wizyty
+ * Endpoint: POST /businesses/{slug}/appointments/{id}/confirm/
  */
 export const confirmAppointment = async (
   businessSlug: string,
-  appointmentId: string
+  appointmentId: string,
+  options?: {
+    date?: string;
+    start_time?: string;
+    duration_minutes?: number;
+    staff_id?: string;
+  }
 ): Promise<Appointment> => {
   try {
-    console.log('📤 [confirmAppointment] Slug:', businessSlug, 'ID:', appointmentId);
-    const response = await apiClient.patch<Appointment>(
-      `/businesses/${businessSlug}/appointments/${appointmentId}/`,
-      { status: 'confirmed' }
+    const response = await apiClient.post<Appointment>(
+      `/businesses/${businessSlug}/appointments/${appointmentId}/confirm/`,
+      options || {}
     );
-    console.log('✅ [confirmAppointment] Success:', response.data);
     return response.data;
   } catch (error) {
-    console.error('❌ [confirmAppointment] Error:', error);
+    console.error('❌ [confirmAppointment] Error:');
     throw error;
   }
 };
 
+export const proposeAppointmentTime = async (
+  businessSlug: string,
+  appointmentId: string,
+  data: { date: string; start_time: string; staff_id?: string },
+): Promise<Appointment> => {
+  const response = await apiClient.post<Appointment>(
+    `/businesses/${businessSlug}/appointments/${appointmentId}/propose/`,
+    data,
+  );
+  return response.data;
+};
+
+export const acceptAppointmentProposal = async (
+  appointmentId: string,
+): Promise<Appointment> => {
+  const response = await apiClient.post<any>(
+    `/users/appointments/${appointmentId}/accept-proposal/`,
+  );
+  if (response.data?.data) return response.data.data as Appointment;
+  return response.data as Appointment;
+};
+
+export const declineAppointmentProposal = async (
+  appointmentId: string,
+): Promise<Appointment> => {
+  const response = await apiClient.post<any>(
+    `/users/appointments/${appointmentId}/decline-proposal/`,
+  );
+  if (response.data?.data) return response.data.data as Appointment;
+  return response.data as Appointment;
+};
+
+export const completeAppointment = async (
+  businessSlug: string,
+  appointmentId: string
+): Promise<Appointment> => {
+  const response = await apiClient.post<Appointment>(
+    `/businesses/${businessSlug}/appointments/${appointmentId}/complete/`
+  );
+  return response.data;
+};
+
+export const createManualAppointment = async (
+  businessSlug: string,
+  data: {
+    service_id: string;
+    date: string;
+    start_time: string;
+    guest_name: string;
+    source: 'phone' | 'walk_in';
+    duration_minutes?: number;
+    notes?: string;
+    staff_id?: string;
+  }
+): Promise<Appointment> => {
+  const response = await apiClient.post<Appointment>(
+    `/businesses/${businessSlug}/appointments/manual/`,
+    data
+  );
+  return response.data;
+};
+
 /**
  * Anuluje wizytę (dla właściciela)
- * Endpoint: PATCH /businesses/{slug}/appointments/{id}/
- * @param businessSlug - Slug firmy
- * @param appointmentId - UUID wizyty
+ * Endpoint: POST /businesses/{slug}/appointments/{id}/cancel/
  */
 export const cancelBusinessAppointment = async (
   businessSlug: string,
   appointmentId: string
 ): Promise<Appointment> => {
   try {
-    console.log('📤 [cancelBusinessAppointment] Slug:', businessSlug, 'ID:', appointmentId);
-    const response = await apiClient.patch<Appointment>(
-      `/businesses/${businessSlug}/appointments/${appointmentId}/`,
-      { status: 'cancelled' }
+    const response = await apiClient.post<Appointment>(
+      `/businesses/${businessSlug}/appointments/${appointmentId}/cancel/`
     );
-    console.log('✅ [cancelBusinessAppointment] Success:', response.data);
     return response.data;
   } catch (error) {
-    console.error('❌ [cancelBusinessAppointment] Error:', error);
+    console.error('❌ [cancelBusinessAppointment] Error:');
     throw error;
   }
 };
@@ -322,11 +432,9 @@ export const deleteBusinessAppointment = async (
   appointmentId: string
 ): Promise<void> => {
   try {
-    console.log('📤 [deleteBusinessAppointment] Slug:', businessSlug, 'ID:', appointmentId);
     await apiClient.delete(`/businesses/${businessSlug}/appointments/${appointmentId}/`);
-    console.log('✅ [deleteBusinessAppointment] Success');
   } catch (error) {
-    console.error('❌ [deleteBusinessAppointment] Error:', error);
+    console.error('❌ [deleteBusinessAppointment] Error:');
     throw error;
   }
 };

@@ -1,0 +1,523 @@
+(function () {
+  const root = document.getElementById('sessly-catalog');
+  if (!root) return;
+
+  let catalog;
+  try {
+    catalog = JSON.parse(root.textContent || '{}');
+  } catch {
+    return;
+  }
+
+  catalog.businesses = Array.isArray(catalog.businesses) ? catalog.businesses : [];
+  catalog.categories = Array.isArray(catalog.categories) ? catalog.categories : [];
+
+  const form = document.getElementById('search-form');
+  const qInput = document.getElementById('q');
+  const cityInput = document.getElementById('city');
+  const resultsEl = document.getElementById('results');
+  const titleEl = document.getElementById('results-title');
+  const countEl = document.getElementById('results-count');
+  const noteEl = document.getElementById('search-note');
+  const mapSlot = document.getElementById('map-slot');
+  const state = { q: '', city: '', category: '', near: null };
+
+  const ICONS = {
+    hairdresser: '<circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M8 8.5 16 18M16 8.5 8 18"/>',
+    doctor: '<path d="M12 5.5v13M5.5 12h13"/>',
+    beauty: '<path d="M12 3.5 13.6 9 19 10.5 13.6 12 12 17.5 10.4 12 5 10.5 10.4 9Z"/>',
+    spa: '<path d="M12 3.5c2.2 4 5.2 6.2 5.2 9.4a5.2 5.2 0 0 1-10.4 0C6.8 9.7 9.8 7.5 12 3.5Z"/>',
+    aesthetic: '<circle cx="12" cy="12" r="7"/><path d="M12 8.5v7M8.5 12h7"/>',
+    massage: '<path d="M4.5 14.5c2.2-3.4 4.2-3.2 6.8-1.2 2.2 1.6 3.8 1.8 6.2-.6M4.5 18.5c2.2-2.6 4.2-2.4 6.8-.8 2.2 1.4 3.8 1.6 6.2-.4"/>',
+    fitness: '<path d="M4 9.5v5M7.5 7v10M16.5 7v10M20 9.5v5M7.5 12h9"/>',
+    other: '<circle cx="8" cy="8" r="1.3"/><circle cx="12" cy="8" r="1.3"/><circle cx="16" cy="8" r="1.3"/><circle cx="8" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="16" cy="12" r="1.3"/><circle cx="8" cy="16" r="1.3"/><circle cx="12" cy="16" r="1.3"/><circle cx="16" cy="16" r="1.3"/>',
+    pin: '<path d="M12 21s6-5.1 6-10a6 6 0 1 0-12 0c0 4.9 6 10 6 10Z"/><circle cx="12" cy="11" r="1.8"/>',
+  };
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function icon(name) {
+    const body = ICONS[name] || ICONS.other;
+    return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  }
+
+  function fold(value) {
+    return String(value || '')
+      .toLocaleLowerCase('pl')
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '');
+  }
+
+  function polishCount(count, one, few, many) {
+    const n10 = count % 10;
+    const n100 = count % 100;
+    if (count === 1) return `1 ${one}`;
+    if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return `${count} ${few}`;
+    return `${count} ${many}`;
+  }
+
+  function safeImage(url) {
+    return /^https:\/\//i.test(String(url || '')) ? String(url) : '';
+  }
+
+  function initial(name) {
+    const letter = String(name || 'S').trim().charAt(0).toUpperCase();
+    return letter || 'S';
+  }
+
+  function media(business, eager) {
+    const src = safeImage(business.cover || business.logo);
+    const img = src
+      ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(business.name)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onerror="this.remove()">`
+      : '';
+    return `<span class="ph" aria-hidden="true">${escapeHtml(initial(business.name))}</span>${img}`;
+  }
+
+  function addressLine(business) {
+    if (!business.address) return '';
+    return `<p class="addr">${icon('pin')}<span>${escapeHtml(business.address)}</span></p>`;
+  }
+
+  function metaLine(business) {
+    const parts = [];
+    const services = Number(business.services_count) || 0;
+    if (services > 0) parts.push(polishCount(services, 'usługa', 'usługi', 'usług'));
+    const opinions = Number(business.rating_count) || 0;
+    if (business.rating_avg != null && opinions > 0) {
+      const avg = Number(business.rating_avg).toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      parts.push(`${avg} · ${polishCount(opinions, 'opinia', 'opinie', 'opinii')}`);
+    }
+    if (business.distanceKm != null) {
+      const km = business.distanceKm;
+      parts.push(km < 1 ? `${Math.round(km * 1000)} m` : `${km.toLocaleString('pl-PL', { maximumFractionDigits: km < 10 ? 1 : 0 })} km`);
+    }
+    return parts.length ? `<p class="meta">${escapeHtml(parts.join(' · '))}</p>` : '';
+  }
+
+  function featureHtml(list) {
+    const cards = list.map((business, index) => `
+      <article class="feature">
+        <a class="feature-hit" href="/business/${escapeHtml(business.slug)}">
+          <span class="feature-media">${media(business, index === 0)}</span>
+          <span class="feature-body">
+            <p class="kicker">${escapeHtml([business.category_label, business.city].filter(Boolean).join(' · '))}</p>
+            <h3>${escapeHtml(business.name)}</h3>
+            ${business.description ? `<p class="desc">${escapeHtml(business.description)}</p>` : ''}
+            ${addressLine(business)}
+            ${metaLine(business)}
+            <span class="btn">Umów wizytę</span>
+          </span>
+        </a>
+      </article>`).join('');
+    const seen = new Set();
+    const chips = [];
+    for (const business of list) {
+      for (const name of business.services || []) {
+        const key = fold(name);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        chips.push(name);
+        if (chips.length === 8) break;
+      }
+      if (chips.length === 8) break;
+    }
+    const chipHtml = chips.length
+      ? `<h3 class="chips-title" id="chips-title">Popularne zabiegi</h3>
+        <div class="chips" role="group" aria-labelledby="chips-title">
+          ${chips.map((name) => `<button type="button" class="chip" data-service="${escapeHtml(name)}" title="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}
+        </div>`
+      : '';
+    return `<div class="feature-list">${cards}${chipHtml}</div>`;
+  }
+
+  function gridHtml(list) {
+    return `<div class="grid">${list.map((business) => `
+      <a class="card" href="/business/${escapeHtml(business.slug)}">
+        <span class="media">${media(business, false)}</span>
+        <span class="card-body">
+          <p class="kicker">${escapeHtml(business.category_label || 'Salon')}</p>
+          <h3>${escapeHtml(business.name)}</h3>
+          ${addressLine(business)}
+          ${metaLine(business)}
+          <span class="cta">Umów wizytę</span>
+        </span>
+      </a>`).join('')}</div>`;
+  }
+
+  function emptyCopy() {
+    if (!catalog.businesses.length) {
+      return {
+        title: 'Salony pojawią się tutaj',
+        text: 'Sessly łączy klientów z salonami beauty i wellness. Pierwsze wizytówki są właśnie dodawane.',
+        action: '<a class="btn" href="/dla-firm">Prowadzę salon</a>',
+      };
+    }
+    if (state.city && state.category) {
+      return {
+        title: 'Brak salonów dla tych filtrów',
+        text: `W kategorii „${categoryLabel(state.category)}” nie ma jeszcze salonu w miejscowości ${state.city}.`,
+      };
+    }
+    if (state.city) {
+      return {
+        title: `W „${state.city}” nie ma jeszcze salonów`,
+        text: 'Sieć Sessly dopiero rośnie. Poniżej są salony, które już przyjmują rezerwacje.',
+      };
+    }
+    if (state.category) {
+      return {
+        title: `Kategoria „${categoryLabel(state.category)}” jest jeszcze pusta`,
+        text: 'Żaden salon nie oznaczył tej kategorii. Możesz zobaczyć miejsca, które już są na Sessly.',
+      };
+    }
+    if (state.q) {
+      return {
+        title: `Brak wyników dla „${state.q}”`,
+        text: 'Spróbuj krótszej nazwy usługi albo wyczyść wyszukiwanie.',
+      };
+    }
+    return {
+      title: 'Nic nie pasuje do tego wyszukiwania',
+      text: 'Zmień usługę, miasto albo kategorię.',
+    };
+  }
+
+  function categoryLabel(value) {
+    const match = catalog.categories.find((item) => item.value === value);
+    return match?.label || value;
+  }
+
+  function emptyHtml(fallback) {
+    const copy = emptyCopy();
+    const clear = catalog.businesses.length
+      ? '<button type="button" class="btn" data-clear>Pokaż wszystkie salony</button>'
+      : copy.action || '';
+    const extra = fallback.length
+      ? `<h3 class="fallback-title">Dostępne teraz</h3>${fallback.length <= 2 ? featureHtml(fallback) : gridHtml(fallback)}`
+      : '';
+    return `<div class="empty">
+      <img src="/brand/sessly-mark.png" alt="" width="56" height="56">
+      <h3>${escapeHtml(copy.title)}</h3>
+      <p>${escapeHtml(copy.text)}</p>
+      ${clear}
+    </div>${extra}`;
+  }
+
+  function distanceKm(business) {
+    if (!state.near || business.lat == null || business.lng == null) return null;
+    const rad = (value) => (value * Math.PI) / 180;
+    const dLat = rad(business.lat - state.near.lat);
+    const dLng = rad(business.lng - state.near.lng);
+    const a = Math.sin(dLat / 2) ** 2
+      + Math.cos(rad(state.near.lat)) * Math.cos(rad(business.lat)) * Math.sin(dLng / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function matches(business) {
+    if (state.category && business.category !== state.category) return false;
+    if (state.city) {
+      const city = fold(state.city);
+      const haystack = fold(`${business.city} ${business.address}`);
+      if (!haystack.includes(city)) return false;
+    }
+    if (state.q) {
+      const query = fold(state.q);
+      const blob = fold([
+        business.name,
+        business.description,
+        business.city,
+        business.address,
+        business.category_label,
+        ...(business.services || []),
+      ].join(' '));
+      if (!blob.includes(query)) return false;
+    }
+    return true;
+  }
+
+  function decorate(list) {
+    return list
+      .map((business) => ({ ...business, distanceKm: distanceKm(business) }))
+      .sort((a, b) => {
+        if (state.near && a.distanceKm != null && b.distanceKm != null && a.distanceKm !== b.distanceKm) {
+          return a.distanceKm - b.distanceKm;
+        }
+        return a.name.localeCompare(b.name, 'pl');
+      });
+  }
+
+  function filtering() {
+    return Boolean(state.q || state.city || state.category || state.near);
+  }
+
+  function paintCategories() {
+    document.querySelectorAll('[data-category]').forEach((link) => {
+      const active = link.getAttribute('data-category') === state.category;
+      link.classList.toggle('is-active', active);
+      if (active) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  let mapInstance = null;
+
+  function mapPoints(list) {
+    return list.filter((item) => Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng)));
+  }
+
+  function staticMap(points) {
+    if (!points.length) {
+      return `<div class="map-fallback"><p>Żaden salon nie ma jeszcze punktu na mapie.</p><a class="btn" href="/map">Otwórz mapę</a></div>`;
+    }
+    const names = points.map((item) => `<li>${escapeHtml(item.name)}${item.city ? ` · ${escapeHtml(item.city)}` : ''}</li>`).join('');
+    return `<div class="map-card">
+      <div class="map-stage">
+        <div id="home-map" class="map-frame" role="region" aria-label="Mapa salonów"></div>
+        <div class="map-pending">
+          <span class="map-pin" aria-hidden="true"></span>
+          <ul class="map-names">${names}</ul>
+          <a class="btn" href="/map">Otwórz mapę</a>
+        </div>
+      </div>
+      <p class="map-credit">Dane mapy © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
+    </div>`;
+  }
+
+  function paintMap(list) {
+    if (!mapSlot) return;
+    const points = mapPoints(list.length ? list : catalog.businesses);
+    const signature = points.map((item) => `${item.slug}:${item.lat}:${item.lng}`).join('|');
+    if (mapSlot.dataset.signature === signature && (mapInstance || typeof L === 'undefined')) return;
+    if (mapInstance) {
+      mapInstance.remove();
+      mapInstance = null;
+    }
+    mapSlot.dataset.signature = signature;
+    mapSlot.innerHTML = staticMap(points);
+    const frame = mapSlot.querySelector('#home-map');
+    const pending = mapSlot.querySelector('.map-pending');
+    if (!frame || !points.length || typeof L === 'undefined') return;
+    try {
+      const icon = L.icon({
+        iconUrl: '/marketplace/leaflet/images/marker-icon.png',
+        iconRetinaUrl: '/marketplace/leaflet/images/marker-icon-2x.png',
+        shadowUrl: '/marketplace/leaflet/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41],
+      });
+      mapInstance = L.map(frame, { scrollWheelZoom: false });
+      const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(mapInstance);
+      const bounds = [];
+      points.forEach((point) => {
+        L.marker([Number(point.lat), Number(point.lng)], { icon, alt: point.name })
+          .addTo(mapInstance)
+          .bindTooltip(escapeHtml(point.name), { permanent: points.length === 1, direction: 'top', offset: [0, -32] });
+        bounds.push([Number(point.lat), Number(point.lng)]);
+      });
+      if (bounds.length === 1) mapInstance.setView(bounds[0], 14);
+      else mapInstance.fitBounds(bounds, { padding: [28, 28] });
+      const reveal = () => {
+        if (pending) pending.classList.add('is-hidden');
+        mapInstance.invalidateSize();
+      };
+      requestAnimationFrame(() => mapInstance.invalidateSize());
+      tiles.once('load', reveal);
+    } catch {
+      if (mapInstance) {
+        mapInstance.remove();
+        mapInstance = null;
+      }
+    }
+  }
+
+  function render() {
+    paintCategories();
+    const found = decorate(catalog.businesses.filter(matches));
+    const active = filtering();
+    if (!found.length) {
+      titleEl.textContent = 'Salony';
+      countEl.textContent = catalog.businesses.length ? 'Brak wyników' : 'Katalog w przygotowaniu';
+      const fallback = active ? decorate(catalog.businesses) : [];
+      resultsEl.innerHTML = emptyHtml(active ? fallback : []);
+      paintMap(catalog.businesses);
+      return;
+    }
+    const nearbyOnly = state.near && !state.q && !state.city && !state.category;
+    titleEl.textContent = !active ? 'Polecane' : nearbyOnly ? 'Najbliższe' : 'Salony';
+    countEl.textContent = polishCount(found.length, 'salon', 'salony', 'salonów');
+    resultsEl.innerHTML = found.length <= 2 ? featureHtml(found) : gridHtml(found);
+    paintMap(found);
+  }
+
+  function syncUrl() {
+    const params = new URLSearchParams();
+    if (state.q) params.set('usluga', state.q);
+    if (state.city) params.set('miasto', state.city);
+    if (state.category) params.set('kategoria', state.category);
+    const query = params.toString();
+    history.replaceState(null, '', query ? `/?${query}` : '/');
+  }
+
+  function readUrl() {
+    const params = new URLSearchParams(location.search);
+    state.q = params.get('usluga') || '';
+    state.city = params.get('miasto') || '';
+    state.category = params.get('kategoria') || '';
+  }
+
+  function paintAccount() {
+    const slot = document.getElementById('account-slot');
+    if (!slot) return;
+    let user = null;
+    try {
+      const raw = localStorage.getItem('user') || sessionStorage.getItem('user');
+      const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+      if (raw && token) user = JSON.parse(raw);
+    } catch {
+      user = null;
+    }
+    if (!user || typeof user !== 'object') return;
+    const name = user.first_name || user.username || 'Konto';
+    slot.innerHTML = `<a class="nav-link" href="/account">${escapeHtml(name)}</a>`;
+    document.querySelectorAll('[data-guest]').forEach((element) => { element.hidden = true; });
+    document.querySelectorAll('[data-user]').forEach((element) => { element.hidden = false; });
+  }
+
+  function normalizeApiBusiness(item, previous) {
+    const slug = String(item.slug || '').trim();
+    return {
+      name: item.localized_name || item.name || 'Salon',
+      slug,
+      category: item.category || '',
+      category_label: item.category_label || '',
+      description: String(item.localized_description || item.description || '').replace(/\s+/g, ' ').trim().slice(0, 180),
+      city: item.city || '',
+      address: [item.address_line1, item.city].filter(Boolean).join(', '),
+      cover: item.cover_image || item.logo_url || '',
+      logo: item.logo_url || '',
+      services_count: Number(item.services_count) || 0,
+      rating_avg: item.rating_avg,
+      rating_count: Number(item.rating_count) || 0,
+      services: previous?.services || [],
+      lat: item.latitude == null || item.latitude === '' ? null : Number(item.latitude),
+      lng: item.longitude == null || item.longitude === '' ? null : Number(item.longitude),
+    };
+  }
+
+  async function refreshCatalog() {
+    if (!catalog.apiBase) return;
+    try {
+      const response = await fetch(`${catalog.apiBase}/businesses/`, { headers: { Accept: 'application/json' } });
+      if (!response.ok) return;
+      const payload = await response.json();
+      const rows = Array.isArray(payload) ? payload : payload.results;
+      if (!Array.isArray(rows)) return;
+      const previous = new Map(catalog.businesses.map((item) => [item.slug, item]));
+      const next = rows
+        .filter((item) => item && item.is_active !== false && item.slug)
+        .map((item) => normalizeApiBusiness(item, previous.get(item.slug)));
+      const before = catalog.businesses.map((item) => item.slug).join('|');
+      const after = next.map((item) => item.slug).join('|');
+      catalog.businesses = next;
+      if (before !== after || filtering()) render();
+      const cities = document.getElementById('cities');
+      if (cities) {
+        const names = [...new Set(next.map((item) => item.city).filter(Boolean))]
+          .sort((a, b) => a.localeCompare(b, 'pl'));
+        cities.innerHTML = names.map((city) => `<option value="${escapeHtml(city)}"></option>`).join('');
+      }
+    } catch {
+      /* Baked-in catalog stays usable when the API is blocked (for example from localhost). */
+    }
+  }
+
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    state.q = qInput.value.trim();
+    state.city = cityInput.value.trim();
+    state.near = null;
+    if (noteEl) noteEl.textContent = '';
+    syncUrl();
+    render();
+    document.getElementById('wyniki')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  document.getElementById('near')?.addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      if (noteEl) noteEl.textContent = 'Ta przeglądarka nie udostępnia lokalizacji. Wpisz miasto.';
+      return;
+    }
+    if (noteEl) noteEl.textContent = 'Szukam Twojej lokalizacji…';
+    navigator.geolocation.getCurrentPosition((position) => {
+      state.near = { lat: position.coords.latitude, lng: position.coords.longitude };
+      state.city = '';
+      cityInput.value = '';
+      if (noteEl) noteEl.textContent = 'Salony ułożone od najbliższych.';
+      syncUrl();
+      render();
+    }, (error) => {
+      const denied = error && error.code === 1;
+      if (noteEl) {
+        noteEl.textContent = denied
+          ? 'Przeglądarka zablokowała lokalizację. Wpisz miasto ręcznie.'
+          : 'Nie udało się odczytać lokalizacji. Wpisz miasto ręcznie.';
+      }
+    }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 });
+  });
+
+  document.addEventListener('click', (event) => {
+    const category = event.target.closest('[data-category]');
+    if (category && document.getElementById('categories')?.contains(category)) {
+      event.preventDefault();
+      const value = category.getAttribute('data-category') || '';
+      state.category = state.category === value ? '' : value;
+      syncUrl();
+      render();
+      document.getElementById('wyniki')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const service = event.target.closest('[data-service]');
+    if (service) {
+      event.preventDefault();
+      state.q = service.getAttribute('data-service') || '';
+      qInput.value = state.q;
+      syncUrl();
+      render();
+      return;
+    }
+    if (event.target.closest('[data-clear]')) {
+      state.q = '';
+      state.city = '';
+      state.category = '';
+      state.near = null;
+      qInput.value = '';
+      cityInput.value = '';
+      if (noteEl) noteEl.textContent = '';
+      syncUrl();
+      render();
+    }
+  });
+
+  readUrl();
+  paintAccount();
+  if (filtering()) {
+    qInput.value = state.q;
+    cityInput.value = state.city;
+    render();
+  } else {
+    paintCategories();
+    paintMap(catalog.businesses);
+  }
+  void refreshCatalog();
+})();

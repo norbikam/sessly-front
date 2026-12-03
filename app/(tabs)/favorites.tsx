@@ -6,18 +6,20 @@ import {
   FlatList, 
   TouchableOpacity, 
   Platform,
-  Animated
+  Animated,
 } from 'react-native';
-import { Image } from 'expo-image';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useFavorites } from '../../contexts/FavoritesContext';
+import { Seo } from '../../components/Seo';
+import { placeWord, serviceWord } from '../../utils/plural';
+import { useResponsive } from '../../hooks/useResponsive';
 import Colors from '../../constants/Colors';
 import type { Business } from '../../types/api';
 
-// ✨ Animowane serce (do usuwania z ulubionych z poziomu listy)
 function AnimatedHeart({ isFavorite, onPress }: { isFavorite: boolean; onPress: () => void }) {
   const scale = useState(new Animated.Value(1))[0];
 
@@ -49,7 +51,8 @@ function AnimatedHeart({ isFavorite, onPress }: { isFavorite: boolean; onPress: 
 export default function FavoritesScreen() {
   const router = useRouter();
   const { isLoggedIn } = useAuth();
-  const { favoritesData, toggleFavorite } = useFavorites();
+  const { favoritesData, toggleFavorite, error, refreshFavorites } = useFavorites();
+  const { isDesktopUp: isDesktop } = useResponsive();
 
   const handleBusinessPress = (business: Business) => {
     router.push({
@@ -73,8 +76,13 @@ export default function FavoritesScreen() {
   };
 
   const renderFavoriteCard = ({ item }: { item: Business }) => {
-    const imageUrl = `https://picsum.photos/seed/${item.id}/600/400`; // Placeholder
+    const imageUrl =
+      item.cover_image ||
+      item.logo_url ||
+      (item as any).logo ||
+      null;
     const address = formatAddress(item);
+    const initial = (item.name || '?').trim().charAt(0).toUpperCase();
 
     return (
       <TouchableOpacity 
@@ -84,12 +92,18 @@ export default function FavoritesScreen() {
       >
         <View style={styles.card}>
           <View style={styles.imageContainer}>
-            <Image
-              source={{ uri: imageUrl }}
-              style={styles.businessImage}
-              contentFit="cover"
-              transition={300}
-            />
+            {imageUrl ? (
+              <Image
+                source={{ uri: imageUrl }}
+                style={styles.businessImage}
+                contentFit="cover"
+                transition={300}
+              />
+            ) : (
+              <View style={styles.imageFallback}>
+                <Text style={styles.imageFallbackText}>{initial}</Text>
+              </View>
+            )}
             <LinearGradient
               colors={['transparent', 'rgba(0,0,0,0.8)']}
               style={styles.imageGradient}
@@ -126,7 +140,7 @@ export default function FavoritesScreen() {
               {item.services_count ? (
                 <View style={styles.metaItem}>
                   <Ionicons name="cut" size={14} color={Colors.accent} />
-                  <Text style={styles.metaText}>{item.services_count} usług</Text>
+                  <Text style={styles.metaText}>{item.services_count} {serviceWord(item.services_count || 0)}</Text>
                 </View>
               ) : null}
             </View>
@@ -160,38 +174,53 @@ export default function FavoritesScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Ulubione</Text>
-        <Text style={styles.headerSubtitle}>
-          {favoritesData.length} {favoritesData.length === 1 ? 'zapisane miejsce' : 'zapisanych miejsc'}
-        </Text>
-      </View>
+      <Seo title="Ulubione" description="Zapisane salony w Sessly." path="/favorites" noindex />
+      {error ? (
+        <TouchableOpacity style={styles.errorBanner} onPress={() => { void refreshFavorites(); }}>
+          <Text style={styles.errorBannerText}>{error} — spróbuj ponownie</Text>
+        </TouchableOpacity>
+      ) : null}
+      <View style={[styles.shell, isDesktop && styles.shellDesktop]}>
+        <View style={[styles.header, isDesktop && styles.headerDesktop]}>
+          <Text style={styles.headerTitle}>Ulubione</Text>
+          <Text style={styles.headerSubtitle}>
+            {favoritesData.length} {placeWord(favoritesData.length)}
+          </Text>
+        </View>
 
-      <FlatList
-        data={favoritesData}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={renderFavoriteCard}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={() => (
-          <View style={styles.emptyContainer}>
-            <View style={styles.emptyIconCircle}>
-              <Ionicons name="heart-dislike-outline" size={60} color="#ccc" />
+        <FlatList
+          data={favoritesData}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={renderFavoriteCard}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          numColumns={isDesktop ? 2 : 1}
+          key={isDesktop ? 'fav-2' : 'fav-1'}
+          columnWrapperStyle={isDesktop ? styles.columnWrapper : undefined}
+          ListEmptyComponent={() => (
+            <View style={styles.emptyContainer}>
+              <View style={styles.emptyIconCircle}>
+                <Image
+                  source={require('../../assets/images/icon.png')}
+                  style={styles.emptyLogo}
+                  contentFit="contain"
+                />
+              </View>
+              <Text style={styles.emptyTitle}>Brak ulubionych</Text>
+              <Text style={styles.emptySubtitle}>
+                Nie dodałeś jeszcze żadnego miejsca do ulubionych. Odkryj najlepsze salony w okolicy!
+              </Text>
+              <TouchableOpacity 
+                style={styles.actionButton} 
+                onPress={() => router.push('/(tabs)')}
+              >
+                <Ionicons name="search" size={18} color="#fff" style={{ marginRight: 8 }} />
+                <Text style={styles.actionButtonText}>Przeglądaj firmy</Text>
+              </TouchableOpacity>
             </View>
-            <Text style={styles.emptyTitle}>Brak ulubionych</Text>
-            <Text style={styles.emptySubtitle}>
-              Nie dodałeś jeszcze żadnego miejsca do ulubionych. Odkryj najlepsze salony w okolicy!
-            </Text>
-            <TouchableOpacity 
-              style={styles.actionButton} 
-              onPress={() => router.push('/(tabs)')}
-            >
-              <Ionicons name="search" size={18} color="#fff" style={{ marginRight: 8 }} />
-              <Text style={styles.actionButtonText}>Przeglądaj firmy</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      />
+          )}
+        />
+      </View>
     </View>
   );
 }
@@ -201,6 +230,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FAF8FF',
   },
+  errorBanner: { margin: 16, padding: 12, borderRadius: 12, backgroundColor: '#FEF2F2' },
+  errorBannerText: { color: '#B91C1C', fontWeight: '700' },
+  shell: {
+    flex: 1,
+    width: '100%',
+  },
+  shellDesktop: {
+    maxWidth: 960,
+    alignSelf: 'center',
+  },
   header: {
     paddingHorizontal: 20,
     paddingTop: Platform.OS === 'ios' ? 60 : 40,
@@ -208,6 +247,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: '#E5DFF5',
+  },
+  headerDesktop: {
+    paddingTop: 40,
+  },
+  columnWrapper: {
+    gap: 16,
   },
   headerTitle: {
     fontSize: 28,
@@ -227,6 +272,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   cardWrapper: {
+    flex: 1,
     marginBottom: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
@@ -247,6 +293,18 @@ const styles = StyleSheet.create({
   businessImage: {
     width: '100%',
     height: '100%',
+  },
+  imageFallback: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#8B5CF6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  imageFallbackText: {
+    fontSize: 56,
+    fontWeight: '900',
+    color: '#fff',
   },
   imageGradient: {
     position: 'absolute',
@@ -336,6 +394,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,
+  },
+  emptyLogo: {
+    width: 64,
+    height: 64,
+    borderRadius: 16,
   },
   emptyIconCircle: {
     width: 120,

@@ -1,62 +1,66 @@
 /**
- * Lavender-Purple Theme Colors
- * Piękna paleta lawendowo-fioletowa dla aplikacji Sessly
+ * Sessly color palette — default and named export are the same object.
  */
 
-const tintColorLight = '#8B7AB8';
-const tintColorDark = '#B8A3E0';
+const tintColorLight = '#8B5CF6';
+const tintColorDark = '#A78BFA';
 
-const light = {
-  background: '#FAF8FF',        // Bardzo jasny lawendowy
-  primary: '#8B7AB8',           // Główny fiolet
-  accent: '#9D8AC7',            // Jaśniejszy akcent
-  gradientStart: '#B8A3E0',     // Jasny lawendowy
-  gradientMid: '#9D8AC7',       // Średni fiolet
-  gradientEnd: '#7B68A6',       // Głęboki fiolet
-  text: '#2D2438',              // Ciemny fioletowy tekst
-  muted: '#6B5B87',             // Przygaszony fiolet
-  tint: '#8B7AB8',              // Tint color
-  card: '#FFFFFF',              // Białe karty
-  border: '#E5DFF5',            // Jasna lawendowa ramka
-  success: '#7DB88E',           // Zielony sukces
-  error: '#D98BA6',             // Różowy błąd
-  warning: '#E5C07B',           // Pomarańczowe ostrzeżenie
+const AppPalette = {
+  accent: tintColorLight,
+  primary: tintColorLight,
+  primaryDark: tintColorDark,
+  gradientStart: '#8B5CF6',
+  gradientEnd: '#7C3AED',
+  success: '#10B981',
+  error: '#EF4444',
+  warning: '#F59E0B',
+  info: '#3B82F6',
+  light: {
+    text: '#1E293B',
+    textSecondary: '#64748B',
+    textTertiary: '#94A3B8',
+    background: '#F8FAFC',
+    backgroundSecondary: '#F1F5F9',
+    card: '#FFFFFF',
+    border: '#E2E8F0',
+    borderLight: '#F1F5F9',
+    tint: tintColorLight,
+    accent: tintColorLight,
+    icon: '#64748B',
+    tabIconDefault: '#9CA3AF',
+    tabIconSelected: tintColorLight,
+  },
+  dark: {
+    text: '#F8FAFC',
+    textSecondary: '#94A3B8',
+    textTertiary: '#64748B',
+    background: '#0F172A',
+    backgroundSecondary: '#1E293B',
+    card: '#1E293B',
+    border: '#334155',
+    borderLight: '#475569',
+    tint: tintColorDark,
+    accent: tintColorDark,
+    icon: '#94A3B8',
+    tabIconDefault: '#475569',
+    tabIconSelected: tintColorDark,
+  },
+  shadows: {
+    sm: {
+      shadowColor: '#4C1D95',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.06,
+      shadowRadius: 10,
+      elevation: 4,
+    },
+    md: {
+      shadowColor: '#4C1D95',
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.1,
+      shadowRadius: 15,
+      elevation: 6,
+    },
+  },
 };
 
-const dark = {
-  background: '#1A1425',        // Ciemny fioletowy
-  primary: '#B8A3E0',           // Jasny lawendowy w dark mode
-  accent: '#9D8AC7',            // Akcent
-  gradientStart: '#9D8AC7',     // Gradient start
-  gradientMid: '#8B7AB8',       // Gradient mid
-  gradientEnd: '#6B5B87',       // Gradient end
-  text: '#F5F3FF',              // Prawie biały tekst
-  muted: '#9D8AC7',             // Przygaszony jasny fiolet
-  tint: '#B8A3E0',              // Tint color
-  card: '#2D2438',              // Ciemna karta
-  border: '#3D3450',            // Ciemna ramka
-  success: '#7DB88E',           // Zielony sukces
-  error: '#D98BA6',             // Różowy błąd
-  warning: '#E5C07B',           // Pomarańczowe ostrzeżenie
-};
-
-const Colors = {
-  light,
-  dark,
-  // convenience shortcuts (używane domyślnie light mode)
-  background: light.background,
-  primary: light.primary,
-  accent: light.accent,
-  gradientStart: light.gradientStart,
-  gradientMid: light.gradientMid,
-  gradientEnd: light.gradientEnd,
-  text: light.text,
-  muted: light.muted,
-  card: light.card,
-  border: light.border,
-  success: light.success,
-  error: light.error,
-  warning: light.warning,
-};
-
-export default Colors;
+export default AppPalette;

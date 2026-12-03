@@ -8,15 +8,29 @@ import {
   ActivityIndicator,
   RefreshControl,
   Platform,
-  Alert,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
-import { getUserAppointments, cancelAppointment } from '../../api/appointments';
+import { useResponsive } from '../../hooks/useResponsive';
+import {
+  getUserAppointments,
+  cancelAppointment,
+  rescheduleAppointment,
+  acceptAppointmentProposal,
+  declineAppointmentProposal,
+} from '../../api/appointments';
+import { payAppointmentDeposit } from '../../api/payments';
 import { Appointment } from '../../types/api';
 import Colors from '../../constants/Colors';
 import AppointmentCard from '../../components/appointments/AppointmentCard';
+import RescheduleModal from '../../components/appointments/RescheduleModal';
+import * as Linking from 'expo-linking';
+import { Seo } from '../../components/Seo';
+import { formatApiError } from '../../api/errors';
+import { confirm, notify } from '../../utils/notify';
+import { optionIdsFromAppointment, staffIdFromAppointment } from '../../utils/appointmentRules';
+import { pluralForm } from '../../utils/plural';
 
 type FilterType = 'all' | 'upcoming' | 'past' | 'cancelled';
 
@@ -29,13 +43,18 @@ const FILTERS: { value: FilterType; label: string; icon: string }[] = [
 
 export default function AppointmentsScreen() {
   const router = useRouter();
+  const { isDesktopUp: isDesktop } = useResponsive();
   const { isLoggedIn } = useAuth();
+  const { payment: paymentParam } = useLocalSearchParams<{ payment?: string }>();
 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<FilterType>('all');
   const [error, setError] = useState<string | null>(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState<Appointment | null>(null);
+  const [rescheduleSubmitting, setRescheduleSubmitting] = useState(false);
+  const [actionId, setActionId] = useState<string | null>(null);
 
   const fetchAppointments = useCallback(async () => {
     if (!isLoggedIn) {
@@ -47,7 +66,7 @@ export default function AppointmentsScreen() {
       const data = await getUserAppointments();
       setAppointments(data);
       setError(null);
-    } catch (e: any) {
+    } catch {
       setError('Nie udało się załadować wizyt');
     } finally {
       setLoading(false);
@@ -56,51 +75,132 @@ export default function AppointmentsScreen() {
   }, [isLoggedIn]);
 
   useEffect(() => {
-    fetchAppointments();
+    void Promise.resolve().then(fetchAppointments);
   }, [fetchAppointments]);
+
+  useEffect(() => {
+    if (!paymentParam) return;
+    // Odświeżenie listy po powrocie z płatności.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchAppointments();
+    if (paymentParam === 'success') {
+      notify('Płatność', 'Dziękujemy — status zaliczki odświeżymy po potwierdzeniu Stripe.');
+    } else if (paymentParam === 'cancel') {
+      notify('Płatność', 'Płatność została anulowana.');
+    }
+    router.replace('/(tabs)/appointments');
+  }, [paymentParam, fetchAppointments, router]);
 
   const onRefresh = () => {
     setRefreshing(true);
     fetchAppointments();
   };
 
-  const handleCancelAppointment = (appointmentId: string | number) => {
-    const confirmMessage = 'Czy na pewno chcesz anulować tę wizytę?';
-
-    if (Platform.OS === 'web') {
-      if (window.confirm(confirmMessage)) {
-        performCancel(appointmentId);
-      }
-    } else {
-      Alert.alert('Anuluj wizytę', confirmMessage, [
-        { text: 'Nie', style: 'cancel' },
-        {
-          text: 'Tak, anuluj',
-          style: 'destructive',
-          onPress: () => performCancel(appointmentId),
-        },
-      ]);
+  const runLocked = async (id: string, work: () => Promise<void>) => {
+    if (actionId) return;
+    setActionId(id);
+    try {
+      await work();
+    } finally {
+      setActionId(null);
     }
   };
 
-  const performCancel = async (appointmentId: string | number) => {
-    try {
-      await cancelAppointment(String(appointmentId));
-      fetchAppointments();
+  const handleCancelAppointment = (appointmentId: string | number) => {
+    const id = String(appointmentId);
+    if (actionId) return;
+    void (async () => {
+      const accepted = await confirm({
+        title: 'Anuluj wizytę',
+        message: 'Czy na pewno chcesz anulować tę wizytę?',
+        confirmText: 'Tak, anuluj',
+        cancelText: 'Nie',
+        destructive: true,
+      });
+      if (!accepted) return;
+      await runLocked(id, async () => {
+        try {
+          await cancelAppointment(id);
+          fetchAppointments();
+          notify('Sukces', 'Wizyta została anulowana');
+        } catch (error: unknown) {
+          notify('Błąd', formatApiError(error, 'Nie udało się anulować wizyty'));
+        }
+      });
+    })();
+  };
 
-      if (Platform.OS === 'web') {
-        window.alert('Wizyta została anulowana');
-      } else {
-        Alert.alert('Sukces', 'Wizyta została anulowana');
-      }
-    } catch (e: any) {
-      const errorMessage = e?.response?.data?.detail || e?.message || 'Nie udało się anulować wizyty';
-      if (Platform.OS === 'web') {
-        window.alert(`Błąd: ${errorMessage}`);
-      } else {
-        Alert.alert('Błąd', errorMessage);
-      }
+  const handleRescheduleConfirm = async (date: string, time: string) => {
+    if (!rescheduleTarget || rescheduleSubmitting) return;
+    setRescheduleSubmitting(true);
+    try {
+      await rescheduleAppointment(String(rescheduleTarget.id), {
+        date,
+        start_time: time,
+        staff_id: staffIdFromAppointment(rescheduleTarget) || null,
+        service_option_ids: optionIdsFromAppointment(rescheduleTarget),
+      });
+      setRescheduleTarget(null);
+      fetchAppointments();
+      notify('Gotowe', 'Termin zmieniony. Salon musi ponownie potwierdzić wizytę.');
+    } catch (error: unknown) {
+      notify('Błąd', formatApiError(error, 'Nie udało się zmienić terminu'));
+    } finally {
+      setRescheduleSubmitting(false);
     }
+  };
+
+  const handleAcceptProposal = async (appointment: Appointment) => {
+    await runLocked(String(appointment.id), async () => {
+      try {
+        await acceptAppointmentProposal(String(appointment.id));
+        fetchAppointments();
+        notify('Gotowe', 'Zaakceptowano nowy termin — wizyta jest potwierdzona.');
+      } catch (error: unknown) {
+        notify('Błąd', formatApiError(error, 'Nie udało się zaakceptować propozycji'));
+      }
+    });
+  };
+
+  const handleDeclineProposal = async (appointment: Appointment) => {
+    if (actionId) return;
+    const accepted = await confirm({
+      title: 'Odrzuć propozycję',
+      message: 'Odrzucić propozycję salonu i wrócić do pierwotnego terminu?',
+      confirmText: 'Odrzuć',
+      destructive: true,
+    });
+    if (!accepted) return;
+    await runLocked(String(appointment.id), async () => {
+      try {
+        await declineAppointmentProposal(String(appointment.id));
+        fetchAppointments();
+        notify('Gotowe', 'Propozycja odrzucona. Salon zobaczy ponownie oryginalny termin.');
+      } catch (error: unknown) {
+        notify('Błąd', formatApiError(error, 'Nie udało się odrzucić propozycji'));
+      }
+    });
+  };
+
+  const handlePayDeposit = async (appointment: Appointment) => {
+    await runLocked(`pay-${appointment.id}`, async () => {
+      try {
+        const payment = await payAppointmentDeposit(String(appointment.id));
+        if (payment.checkout_url) {
+          const { isAllowedCheckoutUrl } = await import('../../utils/safeUrl');
+          if (!isAllowedCheckoutUrl(payment.checkout_url)) {
+            notify('Błąd', 'Niebezpieczny adres płatności — przerwano.');
+            return;
+          }
+          await Linking.openURL(payment.checkout_url);
+        } else if (payment.status === 'paid') {
+          notify('Gotowe', 'Zaliczka została opłacona.');
+        }
+        fetchAppointments();
+      } catch (error: unknown) {
+        notify('Błąd', formatApiError(error, 'Nie udało się rozpocząć płatności'));
+      }
+    });
   };
 
   const handleBusinessPress = (businessSlug: string) => {
@@ -136,6 +236,7 @@ export default function AppointmentsScreen() {
   if (!isLoggedIn) {
     return (
       <View style={styles.centerContainer}>
+        <Seo title="Wizyty" description="Twoje wizyty w Sessly." path="/appointments" noindex />
         <Ionicons name="log-in-outline" size={64} color={Colors.accent} />
         <Text style={styles.emptyText}>Zaloguj się, aby zobaczyć wizyty</Text>
         <TouchableOpacity
@@ -219,57 +320,80 @@ export default function AppointmentsScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Twoje wizyty</Text>
-        <Text style={styles.headerSubtitle}>
-          {filteredAppointments.length} {filteredAppointments.length === 1 ? 'wizyta' : 'wizyt'}
-        </Text>
-      </View>
+      <Seo title="Wizyty" description="Twoje wizyty w Sessly." path="/appointments" noindex />
+      <View style={[styles.shell, isDesktop && styles.shellDesktop]}>
+        <View style={[styles.header, isDesktop && styles.headerDesktop]}>
+          <Text style={styles.headerTitle}>Twoje wizyty</Text>
+          <Text style={styles.headerSubtitle}>
+            {filteredAppointments.length}{' '}
+            {pluralForm(filteredAppointments.length, { one: 'wizyta', few: 'wizyty', many: 'wizyt' })}
+          </Text>
+        </View>
 
-      <View style={styles.filtersContainer}>
-        {FILTERS.map((f) => (
-          <TouchableOpacity
-            key={f.value}
-            style={[styles.filterChip, filter === f.value && styles.filterChipActive]}
-            onPress={() => setFilter(f.value)}
-          >
-            <Ionicons
-              name={f.icon as any}
-              size={16}
-              color={filter === f.value ? '#fff' : Colors.accent}
+        <View style={styles.filtersContainer}>
+          {FILTERS.map((f) => {
+            const active = filter === f.value;
+            return (
+              <TouchableOpacity
+                key={f.value}
+                style={[styles.filterChip, active && styles.filterChipActive]}
+                onPress={() => setFilter(f.value)}
+                accessibilityState={{ selected: active }}
+              >
+                <Ionicons
+                  name={f.icon as any}
+                  size={16}
+                  color={active ? '#fff' : '#5B21B6'}
+                />
+                <Text
+                  style={[styles.filterText, active && styles.filterTextActive]}
+                  numberOfLines={1}
+                >
+                  {f.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <FlatList
+          data={filteredAppointments}
+          renderItem={({ item }) => (
+            <AppointmentCard
+              appointment={item}
+              onCancel={handleCancelAppointment}
+              onReschedule={setRescheduleTarget}
+              onAcceptProposal={handleAcceptProposal}
+              onDeclineProposal={handleDeclineProposal}
+              onPayDeposit={handlePayDeposit}
+              onBusinessPress={handleBusinessPress}
             />
-            <Text
-              style={[styles.filterText, filter === f.value && styles.filterTextActive]}
-            >
-              {f.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+          )}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={[
+            styles.list,
+            filteredAppointments.length === 0 && styles.listEmpty,
+          ]}
+          ListEmptyComponent={renderEmpty}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={Colors.accent}
+            />
+          }
+          showsVerticalScrollIndicator={true}
+        />
       </View>
 
-      <FlatList
-        data={filteredAppointments}
-        renderItem={({ item }) => (
-          <AppointmentCard 
-            appointment={item} 
-            onCancel={handleCancelAppointment}
-            onBusinessPress={handleBusinessPress} 
-          />
-        )}
-        keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={[
-          styles.list,
-          filteredAppointments.length === 0 && styles.listEmpty,
-        ]}
-        ListEmptyComponent={renderEmpty}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={Colors.accent}
-          />
-        }
-        showsVerticalScrollIndicator={true}
+      <RescheduleModal
+        visible={Boolean(rescheduleTarget)}
+        appointment={rescheduleTarget}
+        submitting={rescheduleSubmitting}
+        onClose={() => {
+          if (!rescheduleSubmitting) setRescheduleTarget(null);
+        }}
+        onConfirm={handleRescheduleConfirm}
       />
     </View>
   );
@@ -279,6 +403,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.light.background,
+  },
+  shell: {
+    flex: 1,
+    width: '100%',
+  },
+  shellDesktop: {
+    maxWidth: 960,
+    alignSelf: 'center',
   },
   centerContainer: {
     flex: 1,
@@ -332,6 +464,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#E0E0E0',
   },
+  headerDesktop: {
+    paddingTop: 40,
+  },
   headerTitle: {
     fontSize: 28,
     fontWeight: '700',
@@ -344,7 +479,9 @@ const styles = StyleSheet.create({
   },
   filtersContainer: {
     flexDirection: 'row',
-    padding: 16,
+    flexWrap: 'wrap',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     gap: 8,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
@@ -353,22 +490,26 @@ const styles = StyleSheet.create({
   filterChip: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#FFF5F0',
+    backgroundColor: '#F5F3FF',
+    borderWidth: 1,
+    borderColor: '#DDD6FE',
     gap: 6,
   },
   filterChipActive: {
-    backgroundColor: Colors.accent,
+    backgroundColor: '#7C3AED',
+    borderColor: '#7C3AED',
   },
   filterText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: Colors.accent,
+    fontWeight: '700',
+    color: '#5B21B6',
   },
   filterTextActive: {
-    color: '#fff',
+    color: '#FFFFFF',
   },
   list: {
     padding: 16,

@@ -1,98 +1,92 @@
 import React, { useState, useCallback } from 'react';
-import {
-  View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl,
-  Platform, ActivityIndicator, Animated
-} from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Platform, ActivityIndicator, Share } from 'react-native';
+import { RemoteImage as Image } from '../../components/RemoteImage';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useFavorites } from '../../contexts/FavoritesContext';
 import { getUserAppointments } from '../../api/appointments';
+import { exportMyData } from '../../api/auth';
 import { Appointment } from '../../types/api';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../../constants/Colors';
+import { PHONE_VERIFY_ENABLED } from '../../constants/config';
+import { useLocale } from '../../contexts/LocaleContext';
+import { useLocation } from '../../contexts/LocationContext';
+import { useResponsive } from '../../hooks/useResponsive';
+import { useNotifications } from '../../contexts/NotificationsContext';
+import { Seo } from '../../components/Seo';
+import { askPassword } from '../../utils/feedback';
+import { notify } from '../../utils/notify';
+
+function LocationSwitcher() {
+  const { locations, activeLocation, selectLocation } = useLocation();
+  const { t } = useLocale();
+  if (locations.length < 1) return null;
+  return (
+    <View style={styles.locationBox}>
+      <Text style={styles.locationLabel}>{t('account.activeLocation')}</Text>
+      {locations.map((loc) => {
+        const selected = activeLocation?.id === loc.id;
+        return (
+          <TouchableOpacity
+            key={loc.id}
+            style={[styles.locationRow, selected && styles.locationRowActive]}
+            onPress={() => selectLocation(loc.id)}
+          >
+            <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={18} color="#7C3AED" />
+            <View>
+              <Text style={styles.locationName}>{loc.name}</Text>
+              {!!loc.city && <Text style={styles.locationCity}>{loc.city}</Text>}
+            </View>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
 
 export default function AccountScreen() {
   const router = useRouter();
-  const { user, isLoggedIn, logout } = useAuth();
-  const { favoritesData } = useFavorites();
+  const { user, isLoggedIn, logout, savedAccounts, switchAccount, removeSavedAccount } = useAuth();
+  const { favoritesData, refreshFavorites } = useFavorites();
+  const { t, language, currency } = useLocale();
+  const { isDesktopUp: isDesktop } = useResponsive();
+  const { unreadCount } = useNotifications();
   
   const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [switchingAccount, setSwitchingAccount] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
-  const fetchAppointments = async () => {
-    if (!isLoggedIn) {
-      setAppointments([]);
-      return;
-    }
-    
+  const fetchAppointments = useCallback(async () => {
+    if (!isLoggedIn) return;
     try {
-      setLoading(true);
       const data = await getUserAppointments();
-      
-      if (Array.isArray(data)) {
-        setAppointments(data);
-      } else if (data && typeof data === 'object') {
-        const responseData = data as any;
-        if (Array.isArray(responseData.results)) {
-          setAppointments(responseData.results);
-        } else if (Array.isArray(responseData.data)) {
-          setAppointments(responseData.data);
-        } else {
-          setAppointments([]);
-        }
-      } else {
-        setAppointments([]);
-      }
-    } catch (err) {
-      console.error('Failed to fetch appointments:', err);
+      setAppointments(Array.isArray(data) ? data : (data as any)?.results || []);
+    } catch {
       setAppointments([]);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [isLoggedIn]);
 
-  // Używamy useFocusEffect, aby odświeżyć dane po wejściu w zakładkę
-  useFocusEffect(
-    useCallback(() => {
-      fetchAppointments();
-    }, [isLoggedIn])
-  );
+  useFocusEffect(useCallback(() => { void fetchAppointments(); }, [fetchAppointments]));
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await fetchAppointments();
+    await Promise.all([fetchAppointments(), refreshFavorites()]);
     setRefreshing(false);
-  }, [isLoggedIn]);
+  }, [fetchAppointments, refreshFavorites]);
 
-  const handleAppointmentPress = (appointment: Appointment) => {
-    router.push({
-      pathname: '/appointment/[id]',
-      params: { id: String(appointment.id) }
-    });
-  };
-
-  // Ekran dla niezalogowanych
   if (!isLoggedIn) {
     return (
       <View style={styles.container}>
-        <LinearGradient 
-          colors={['#8B7AB8', '#B8A3E0']} 
-          style={styles.notLoggedInGradient}
-        >
+        <LinearGradient colors={['#8B5CF6', '#7C3AED']} style={styles.notLoggedInGradient}>
           <View style={styles.notLoggedInCard}>
-            <View style={styles.iconCircle}>
-              <Ionicons name="person" size={50} color="#8B7AB8" />
-            </View>
-            <Text style={styles.title}>Witaj w Sessly!</Text>
-            <Text style={styles.subtitle}>Zaloguj się, aby zarządzać swoimi rezerwacjami i ulubionymi miejscami.</Text>
-            <TouchableOpacity 
-              style={styles.loginButton} 
-              onPress={() => router.push('/(auth)/login')}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.loginButtonText}>Zaloguj się lub utwórz konto</Text>
+            <View style={styles.iconCircle}><Ionicons name="person" size={50} color="#8B5CF6" /></View>
+            <Text style={styles.title}>{t('account.welcome')}</Text>
+            <Text style={styles.subtitle}>{t('account.loginPrompt')}</Text>
+            <TouchableOpacity style={styles.loginButton} onPress={() => router.push('/(auth)/login')}>
+              <Text style={styles.loginButtonText}>{t('account.login')}</Text>
               <Ionicons name="arrow-forward" size={20} color="#fff" />
             </TouchableOpacity>
           </View>
@@ -101,560 +95,384 @@ export default function AccountScreen() {
     );
   }
 
-  // Aktywne (przyszłe) wizyty do statystyk
-  const upcomingCount = appointments.filter(apt => {
-    if (!apt.start || apt.status === 'cancelled') return false;
-    return new Date(apt.start) > new Date();
-  }).length;
+  const exportData = async () => {
+    try {
+      setExporting(true);
+      const data = await exportMyData();
+      const json = JSON.stringify(data, null, 2);
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'sessly-moje-dane.json';
+        link.click();
+        URL.revokeObjectURL(url);
+        notify('Eksport gotowy', 'Plik z Twoimi danymi został pobrany.');
+        return;
+      }
+      await Share.share({ title: 'Moje dane Sessly', message: json });
+    } catch {
+      notify('Eksport', 'Nie udało się pobrać kopii danych. Spróbuj ponownie.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const upcomingCount = appointments.filter(apt => apt.start && apt.status !== 'cancelled' && new Date(apt.start) > new Date()).length;
+  const otherAccounts = savedAccounts.filter((account) => account.id !== String(user?.id));
+
+  const handleSwitchAccount = async (accountId: string) => {
+    try {
+      setSwitchingAccount(accountId);
+      let password: string | undefined;
+      if (Platform.OS === 'web') {
+        const entered = await askPassword({
+          title: t('account.switchAccount'),
+          message: 'Podaj hasło tego konta. To wylogowanie nie usuwa pozostałych zapisanych kont.',
+        });
+        if (!entered) return;
+        password = entered;
+      }
+      await switchAccount(accountId, password);
+      router.replace('/(tabs)');
+    } catch {
+      await removeSavedAccount(accountId);
+    } finally {
+      setSwitchingAccount(null);
+    }
+  };
 
   return (
     <View style={styles.container}>
-      <ScrollView 
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.accent} />}
-      >
-        {/* HEADER Z GRADIENTEM */}
-        <LinearGradient 
-          colors={['#8B7AB8', '#B8A3E0', '#9D8AC7']} 
-          style={styles.headerGradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          {/* Dekoracje tła */}
-          <View style={styles.headerCircle1} />
-          <View style={styles.headerCircle2} />
-          <Text style={styles.headerTitle}>Twój Profil</Text>
+      <Seo title="Konto" description="Twoje konto Sessly." path="/account" noindex />
+      <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.light.accent} />}>
+        <View style={[styles.shell, isDesktop && styles.shellDesktop]}>
+        {/* Header */}
+        <LinearGradient colors={['#8B5CF6', '#7C3AED']} style={[styles.headerGradient, isDesktop && styles.headerGradientDesktop]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+          <View style={styles.headerContent}>
+            <View style={styles.avatarContainer}>
+              {user?.avatar_url ? (
+                <Image source={{ uri: user.avatar_url }} style={styles.avatarImage} contentFit="cover" />
+              ) : (
+                <Text style={styles.avatarText}>{(user?.first_name?.[0] || user?.username?.[0] || '?').toUpperCase()}</Text>
+              )}
+            </View>
+            <View style={styles.headerTextContainer}>
+              <Text style={styles.userName} numberOfLines={1}>{user?.first_name ? `${user.first_name} ${user.last_name || ''}` : user?.username}</Text>
+              <Text style={styles.userEmail}>{user?.email || `@${user?.username}`}</Text>
+              {user?.role === 'business_owner' && (
+                <View style={styles.specialistBadge}><Text style={styles.specialistBadgeText}>WŁAŚCICIEL SALONU</Text></View>
+              )}
+              {user?.role === 'staff' && (
+                <View style={styles.specialistBadge}><Text style={styles.specialistBadgeText}>PRACOWNIK</Text></View>
+              )}
+            </View>
+          </View>
         </LinearGradient>
 
-        {/* GŁÓWNA KARTA PROFILU (Nachodząca na Header) */}
-        <View style={styles.profileCard}>
-          <View style={styles.avatarContainer}>
-            <Text style={styles.avatarText}>
-              {(user?.first_name?.[0] || user?.username?.[0] || '?').toUpperCase()}
-            </Text>
-          </View>
+        <View style={styles.contentBody}>
           
-          <Text style={styles.userName}>
-            {user?.first_name ? `${user.first_name} ${user.last_name || ''}` : user?.username}
-          </Text>
-          <Text style={styles.userEmail}>{user?.email}</Text>
-
-          {user?.is_specialist && (
-            <View style={styles.specialistBadge}>
-              <Ionicons name="star" size={12} color="#D97706" />
-              <Text style={styles.specialistBadgeText}>KONTO SPECJALISTY</Text>
-            </View>
-          )}
-
-          {/* STATYSTYKI W KARCIE */}
+          {user?.role !== 'business_owner' && user?.role !== 'staff' ? (
           <View style={styles.statsRow}>
-            <TouchableOpacity 
-              style={styles.statItem} 
-              onPress={() => router.push('/(tabs)/appointments')}
-            >
+            <TouchableOpacity style={styles.statItem} onPress={() => router.push('/(tabs)/appointments')}>
               <Text style={styles.statNumber}>{upcomingCount}</Text>
-              <Text style={styles.statLabel}>Wizyty</Text>
+              <Text style={styles.statLabel}>{t('account.yourVisits')}</Text>
             </TouchableOpacity>
-            
             <View style={styles.statDivider} />
-            
-            <TouchableOpacity 
-              style={styles.statItem}
-              onPress={() => router.push('/(tabs)/favorites')}
-            >
+            <TouchableOpacity style={styles.statItem} onPress={() => router.push('/(tabs)/favorites')}>
               <Text style={styles.statNumber}>{favoritesData.length}</Text>
-              <Text style={styles.statLabel}>Ulubione</Text>
+              <Text style={styles.statLabel}>{t('account.favorites')}</Text>
             </TouchableOpacity>
           </View>
-        </View>
-
-        {/* OSTATNIE WIZYTY PREVIEW */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Nadchodzące wizyty</Text>
-            {appointments.length > 0 && (
-              <TouchableOpacity onPress={() => router.push('/(tabs)/appointments')}>
-                <Text style={styles.seeAllText}>Wszystkie</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-          
-          {loading ? (
-            <ActivityIndicator size="large" color="#8B7AB8" style={{ marginVertical: 30 }} />
-          ) : appointments.length === 0 ? (
-            <View style={styles.emptyStateCard}>
-              <View style={styles.emptyIconCircle}>
-                <Ionicons name="calendar-outline" size={32} color="#8B7AB8" />
-              </View>
-              <Text style={styles.emptyText}>Brak nadchodzących wizyt</Text>
-              <TouchableOpacity 
-                style={styles.bookNowBtn}
-                onPress={() => router.push('/(tabs)')}
-              >
-                <Text style={styles.bookNowText}>Znajdź usługę</Text>
-              </TouchableOpacity>
-            </View>
+          ) : user?.role === 'business_owner' ? (
+            <TouchableOpacity style={styles.locationAdd} onPress={() => router.push('/business/locations' as any)}>
+              <Ionicons name="add-circle-outline" size={20} color="#7C3AED" />
+              <Text style={styles.locationAddText}>Zarządzaj miejscami działalności</Text>
+            </TouchableOpacity>
           ) : (
-            appointments.slice(0, 2).map((apt) => {
-              const status = apt.status || 'pending';
-              const isConfirmed = status === 'confirmed';
-              const isCancelled = status === 'cancelled';
-              const statusColor = isConfirmed ? '#10B981' : isCancelled ? '#EF4444' : '#F59E0B';
-              const statusBg = isConfirmed ? '#D1FAE5' : isCancelled ? '#FEE2E2' : '#FEF3C7';
-              
-              const date = apt.start ? new Date(apt.start) : null;
-              
-              return (
-                <TouchableOpacity
-                  key={apt.id}
-                  style={styles.miniAptCard}
-                  onPress={() => handleAppointmentPress(apt)}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.miniAptDateBox}>
-                    <Text style={styles.miniAptDay}>{date ? date.getDate() : '-'}</Text>
-                    <Text style={styles.miniAptMonth}>
-                      {date ? date.toLocaleString('pl-PL', { month: 'short' }).toUpperCase() : '-'}
-                    </Text>
-                  </View>
-                  
-                  <View style={styles.miniAptInfo}>
-                    <Text style={styles.miniAptService} numberOfLines={1}>
-                      {(apt.service as any)?.name || 'Usługa'}
-                    </Text>
-                    <Text style={styles.miniAptTime}>
-                      <Ionicons name="time-outline" size={14} color="#666" /> {date ? date.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '--:--'}
-                    </Text>
-                  </View>
-                  
-                  <View style={[styles.miniAptStatus, { backgroundColor: statusBg }]}>
-                    <Text style={[styles.miniAptStatusText, { color: statusColor }]}>
-                      {isConfirmed ? 'Potwierdzona' : isCancelled ? 'Anulowana' : 'Oczekuje'}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })
+            <TouchableOpacity style={styles.locationAdd} onPress={() => router.push('/business/schedule' as any)}>
+              <Ionicons name="calendar-outline" size={20} color="#7C3AED" />
+              <Text style={styles.locationAddText}>Mój grafik i umówieni klienci</Text>
+            </TouchableOpacity>
           )}
-        </View>
 
-        {/* PANEL SPECJALISTY (Jeśli dotyczy) */}
-        {user?.is_specialist && (
+          {/* Panel Właściciela Biznesu */}
+          {user?.role === 'business_owner' && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{t('account.manageBusiness')}</Text>
+              <LocationSwitcher />
+              <View style={styles.businessGrid}>
+                <TouchableOpacity style={styles.bCard} onPress={() => router.push('/(tabs)' as any)}>
+                  <View style={[styles.bIcon, {backgroundColor: '#EDE9FE'}]}><Ionicons name="grid" size={24} color="#7C3AED" /></View>
+                  <Text style={styles.bText}>Pulpit</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.bCard} onPress={() => router.push('/business/edit-profile')}>
+                  <View style={[styles.bIcon, {backgroundColor: '#DBEAFE'}]}><Ionicons name="storefront" size={24} color="#2563EB" /></View>
+                  <Text style={styles.bText}>Wizytówka</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.bCard} onPress={() => router.push('/business/gallery')}>
+                  <View style={[styles.bIcon, {backgroundColor: '#FCE7F3'}]}><Ionicons name="images" size={24} color="#DB2777" /></View>
+                  <Text style={styles.bText}>Galeria</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.bCard} onPress={() => router.push('/business/opening-hours')}>
+                  <View style={[styles.bIcon, {backgroundColor: '#FEF3C7'}]}><Ionicons name="time" size={24} color="#D97706" /></View>
+                  <Text style={styles.bText}>Godziny</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.bCard} onPress={() => router.push('/business/manage-services')}>
+                  <View style={[styles.bIcon, {backgroundColor: '#F3E8FF'}]}><Ionicons name="cut" size={24} color="#9333EA" /></View>
+                  <Text style={styles.bText}>Cennik</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.bCard} onPress={() => router.push('/business/schedule')}>
+                  <View style={[styles.bIcon, {backgroundColor: '#D1FAE5'}]}><Ionicons name="calendar" size={24} color="#059669" /></View>
+                  <Text style={styles.bText}>Grafik</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.bCard} onPress={() => router.push('/business/locations' as any)}>
+                  <View style={[styles.bIcon, {backgroundColor: '#CCFBF1'}]}><Ionicons name="business" size={24} color="#0F766E" /></View>
+                  <Text style={styles.bText}>Miejsca</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.bCard} onPress={() => router.push('/business/subscription' as any)}>
+                  <View style={[styles.bIcon, {backgroundColor: '#FEF3C7'}]}><Ionicons name="diamond" size={24} color="#B45309" /></View>
+                  <Text style={styles.bText}>Plan</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {/* Ustawienia Konta */}
+          {otherAccounts.length ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{t('account.switchAccount')}</Text>
+              <View style={styles.menuGroup}>
+                {otherAccounts.map((account, index) => (
+                  <View key={account.id}>
+                    <TouchableOpacity style={styles.accountSwitchRow} onPress={() => handleSwitchAccount(account.id)}>
+                      <View style={styles.accountAvatar}>
+                        {account.user.avatar_url ? (
+                          <Image
+                            source={{ uri: account.user.avatar_url }}
+                            style={styles.accountAvatarImage}
+                            contentFit="cover"
+                          />
+                        ) : (
+                          <Text style={styles.accountAvatarText}>
+                            {(account.user.first_name || account.user.username).slice(0, 1).toUpperCase()}
+                          </Text>
+                        )}
+                      </View>
+                      <View style={styles.accountInfo}>
+                        <Text style={styles.accountName}>{account.user.first_name || account.user.username}</Text>
+                        <Text style={styles.accountRole}>{account.user.role === 'business_owner' ? 'Konto firmowe' : account.user.email}</Text>
+                      </View>
+                      {switchingAccount === account.id ? <ActivityIndicator color={Colors.light.accent} /> : <Ionicons name="swap-horizontal" size={20} color={Colors.light.accent} />}
+                    </TouchableOpacity>
+                    {index < otherAccounts.length - 1 ? <View style={styles.menuDivider} /> : null}
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Panel Specjalisty</Text>
+            <Text style={styles.sectionTitle}>{t('account.title')}</Text>
             <View style={styles.menuGroup}>
-              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/business/manage-services')}>
-                <View style={[styles.menuIconBox, { backgroundColor: '#F3E8FF' }]}>
-                  <Ionicons name="list" size={20} color="#9333EA" />
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/preferences')}>
+                <View style={styles.menuIconBox}><Ionicons name="globe-outline" size={20} color="#4B5563" /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.menuItemText}>{t('account.preferences')}</Text>
+                  <Text style={styles.menuItemHint}>{t(`account.language.${language}`)} · {currency}</Text>
                 </View>
-                <Text style={styles.menuItemText}>Usługi i Cennik</Text>
-                <Ionicons name="chevron-forward" size={20} color="#CCC" />
+                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
               </TouchableOpacity>
-              
               <View style={styles.menuDivider} />
-
-              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/business/schedule')}>
-                <View style={[styles.menuIconBox, { backgroundColor: '#DBEAFE' }]}>
-                  <Ionicons name="calendar" size={20} color="#2563EB" />
-                </View>
-                <Text style={styles.menuItemText}>Twój Grafik</Text>
-                <Ionicons name="chevron-forward" size={20} color="#CCC" />
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(auth)/login')}>
+                <View style={styles.menuIconBox}><Ionicons name="people-outline" size={20} color="#4B5563" /></View>
+                <Text style={styles.menuItemText}>{t('account.addAccount')}</Text>
+                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+              </TouchableOpacity>
+              <View style={styles.menuDivider} />
+              {user?.role === 'customer' ? (
+                <>
+                  <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/following')}>
+                    <View style={styles.menuIconBox}><Ionicons name="notifications-outline" size={20} color="#4B5563" /></View>
+                    <Text style={styles.menuItemText}>{t('account.following')}</Text>
+                    <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+                  </TouchableOpacity>
+                  <View style={styles.menuDivider} />
+                </>
+              ) : null}
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/notifications')}>
+                <View style={styles.menuIconBox}><Ionicons name="notifications-outline" size={20} color="#4B5563" /></View>
+                <Text style={styles.menuItemText}>{t('account.notifications')}</Text>
+                {unreadCount > 0 ? (
+                  <View style={styles.notifBadge}>
+                    <Text style={styles.notifBadgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+                  </View>
+                ) : null}
+                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/edit-profile')}>
+                <View style={styles.menuIconBox}><Ionicons name="person-outline" size={20} color="#4B5563" /></View>
+                <Text style={styles.menuItemText}>{user?.role === 'staff' ? t('account.editProfileStaff') : t('account.editProfile')}</Text>
+                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+              </TouchableOpacity>
+              <View style={styles.menuDivider} />
+              {PHONE_VERIFY_ENABLED ? (
+                <>
+                  <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/verify-phone')}>
+                    <View style={styles.menuIconBox}><Ionicons name="call-outline" size={20} color="#4B5563" /></View>
+                    <Text style={styles.menuItemText}>
+                      {user?.phone_verified ? 'Telefon potwierdzony' : 'Potwierdź numer telefonu'}
+                    </Text>
+                    <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+                  </TouchableOpacity>
+                  <View style={styles.menuDivider} />
+                </>
+              ) : null}
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/change-password')}>
+                <View style={styles.menuIconBox}><Ionicons name="lock-closed-outline" size={20} color="#4B5563" /></View>
+                <Text style={styles.menuItemText}>{t('account.changePassword')}</Text>
+                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+              </TouchableOpacity>
+              <View style={styles.menuDivider} />
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/support')}>
+                <View style={styles.menuIconBox}><Ionicons name="help-buoy-outline" size={20} color="#4B5563" /></View>
+                <Text style={styles.menuItemText}>Pomoc i kontakt</Text>
+                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+              </TouchableOpacity>
+              <View style={styles.menuDivider} />
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push({ pathname: '/account/legal', params: { doc: 'terms' } })}>
+                <View style={styles.menuIconBox}><Ionicons name="document-text-outline" size={20} color="#4B5563" /></View>
+                <Text style={styles.menuItemText}>Regulamin</Text>
+                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+              </TouchableOpacity>
+              <View style={styles.menuDivider} />
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/privacy' as never)}>
+                <View style={styles.menuIconBox}><Ionicons name="shield-checkmark-outline" size={20} color="#4B5563" /></View>
+                <Text style={styles.menuItemText}>Prywatność</Text>
+                <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push({ pathname: '/account/legal', params: { doc: 'privacy' } })}>
+                <View style={styles.menuIconBox}><Ionicons name="shield-checkmark-outline" size={20} color="#4B5563" /></View>
+                <Text style={styles.menuItemText}>Polityka prywatności</Text>
+                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+              </TouchableOpacity>
+              <View style={styles.menuDivider} />
+              <TouchableOpacity style={styles.menuItem} onPress={exportData} disabled={exporting}>
+                <View style={styles.menuIconBox}><Ionicons name="download-outline" size={20} color="#4B5563" /></View>
+                <Text style={styles.menuItemText}>{exporting ? 'Przygotowuję plik…' : 'Pobierz moje dane'}</Text>
+                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+              </TouchableOpacity>
+              <View style={styles.menuDivider} />
+              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/delete-account')}>
+                <View style={styles.menuIconBox}><Ionicons name="trash-outline" size={20} color="#DC2626" /></View>
+                <Text style={[styles.menuItemText, { color: '#DC2626' }]}>Usuń konto</Text>
+                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
               </TouchableOpacity>
             </View>
           </View>
-        )}
 
-        {/* USTAWIENIA KONTA */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Ustawienia Konta</Text>
-          <View style={styles.menuGroup}>
-            <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/edit-profile')}>
-              <View style={[styles.menuIconBox, { backgroundColor: '#F3F4F6' }]}>
-                <Ionicons name="person-outline" size={20} color="#4B5563" />
-              </View>
-              <Text style={styles.menuItemText}>Edytuj profil</Text>
-              <Ionicons name="chevron-forward" size={20} color="#CCC" />
-            </TouchableOpacity>
+          {/* Wyloguj */}
+          <TouchableOpacity style={styles.logoutButton} onPress={() => {
+            const others = savedAccounts.filter((account) => account.id !== String(user?.id));
+            void logout().then(() => {
+              if (others.length) {
+                notify('Wylogowano', 'To wylogowanie nie usuwa pozostałych zapisanych kont.');
+              }
+            });
+          }}>
+            <Ionicons name="log-out-outline" size={22} color="#EF4444" />
+            <Text style={styles.logoutText}>{t('account.logout')}</Text>
+          </TouchableOpacity>
 
-            <View style={styles.menuDivider} />
-
-            <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/change-password')}>
-              <View style={[styles.menuIconBox, { backgroundColor: '#F3F4F6' }]}>
-                <Ionicons name="lock-closed-outline" size={20} color="#4B5563" />
-              </View>
-              <Text style={styles.menuItemText}>Zmień hasło</Text>
-              <Ionicons name="chevron-forward" size={20} color="#CCC" />
-            </TouchableOpacity>
-          </View>
         </View>
-
-        {/* WYLOGUJ */}
-        <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-          <Ionicons name="log-out-outline" size={22} color="#EF4444" />
-          <Text style={styles.logoutText}>Wyloguj się</Text>
-        </TouchableOpacity>
-
-        {/* Bezpieczny odstęp na dole */}
         <View style={{ height: 40 }} />
+        </View>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F3F4F6', // Jasne, nowoczesne tło
-  },
-  notLoggedInGradient: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-  },
-  notLoggedInCard: {
-    backgroundColor: '#fff',
-    borderRadius: 24,
-    padding: 30,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 10,
-  },
-  iconCircle: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: '#F5F3FF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: '#111',
-    marginBottom: 10,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 30,
-    lineHeight: 22,
-  },
-  loginButton: {
-    flexDirection: 'row',
-    backgroundColor: '#8B7AB8',
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    alignItems: 'center',
-    gap: 10,
-    width: '100%',
-    justifyContent: 'center',
-  },
-  loginButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-  },
+  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  shell: { width: '100%' },
+  shellDesktop: { maxWidth: 880, alignSelf: 'center' },
+  notLoggedInGradient: { flex: 1, justifyContent: 'center', padding: 20 },
+  notLoggedInCard: { backgroundColor: '#fff', borderRadius: 28, padding: 32, alignItems: 'center', shadowColor: '#4C1D95', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.1, shadowRadius: 20, elevation: 10, width: '100%', maxWidth: 420, alignSelf: 'center' },
+  iconCircle: { width: 90, height: 90, borderRadius: 45, backgroundColor: '#F5F3FF', justifyContent: 'center', alignItems: 'center', marginBottom: 24 },
+  title: { fontSize: 26, fontWeight: '900', color: '#1E293B', marginBottom: 12 },
+  subtitle: { fontSize: 15, color: '#64748B', textAlign: 'center', marginBottom: 32, lineHeight: 22 },
+  loginButton: { flexDirection: 'row', backgroundColor: Colors.light.accent, paddingVertical: 16, paddingHorizontal: 24, borderRadius: 16, alignItems: 'center', justifyContent: 'center', width: '100%', gap: 8 },
+  loginButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   
-  // Header Styles
-  headerGradient: {
-    paddingTop: Platform.OS === 'ios' ? 60 : 40,
-    paddingBottom: 80, // Duży padding na dole żeby karta mogła na niego najść
-    paddingHorizontal: 20,
-    position: 'relative',
+  headerGradient: { paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingBottom: 40, paddingHorizontal: 20, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
+  headerGradientDesktop: { paddingTop: 40, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
+  headerContent: { flexDirection: 'row', alignItems: 'center' },
+  avatarContainer: { width: 70, height: 70, borderRadius: 35, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center', marginRight: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, overflow: 'hidden' },
+  avatarImage: { width: 70, height: 70 },
+  avatarText: { fontSize: 28, fontWeight: '900', color: Colors.light.accent },
+  headerTextContainer: { flex: 1 },
+  userName: { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 4 },
+  userEmail: { fontSize: 14, color: 'rgba(255,255,255,0.8)', marginBottom: 8 },
+  specialistBadge: { alignSelf: 'flex-start', backgroundColor: '#FEF3C7', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8 },
+  specialistBadgeText: { fontSize: 11, fontWeight: '800', color: '#B45309' },
+
+  contentBody: { paddingHorizontal: 20, marginTop: 24 },
+  statsRow: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 20, paddingVertical: 20, marginBottom: 30, shadowColor: '#4C1D95', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 2 },
+  locationAdd: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 24 },
+  locationAddText: { color: '#7C3AED', fontWeight: '800' },
+  statItem: { flex: 1, alignItems: 'center' },
+  statNumber: { fontSize: 22, fontWeight: '900', color: '#1E293B' },
+  statLabel: { fontSize: 13, color: '#64748B', fontWeight: '500', marginTop: 4 },
+  statDivider: { width: 1, height: '100%', backgroundColor: '#E2E8F0' },
+
+  section: { marginBottom: 30 },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: '#1E293B', marginBottom: 16, marginLeft: 4 },
+  
+  businessGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  bCard: { flexGrow: 1, flexBasis: 140, minWidth: 140, backgroundColor: '#fff', borderRadius: 20, padding: 20, alignItems: 'center', shadowColor: '#4C1D95', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2 },
+  bIcon: { width: 48, height: 48, borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
+  bText: { fontSize: 14, fontWeight: '700', color: '#334155' },
+  locationBox: { backgroundColor: '#fff', borderRadius: 20, padding: 16, marginBottom: 16 },
+  locationLabel: { fontSize: 13, fontWeight: '700', color: '#64748B', marginBottom: 10 },
+  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  locationRowActive: { backgroundColor: '#F5F3FF', borderRadius: 12, paddingHorizontal: 8 },
+  locationName: { fontSize: 15, fontWeight: '700', color: '#1E293B' },
+  locationCity: { fontSize: 12, color: '#64748B', marginTop: 2 },
+
+  menuGroup: { backgroundColor: '#fff', borderRadius: 20, overflow: 'hidden', shadowColor: '#4C1D95', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2 },
+  menuItem: { flexDirection: 'row', alignItems: 'center', padding: 16 },
+  menuIconBox: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F1F5F9', justifyContent: 'center', alignItems: 'center', marginRight: 14 },
+  menuItemText: { flex: 1, fontSize: 15, fontWeight: '600', color: '#334155' },
+  menuItemHint: { fontSize: 12, color: '#94A3B8', marginTop: 2, fontWeight: '600' },
+  notifBadge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 6,
+    backgroundColor: '#EF4444',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
+  notifBadgeText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  menuDivider: { height: 1, backgroundColor: '#F1F5F9', marginLeft: 66 },
+  accountSwitchRow: { flexDirection: 'row', alignItems: 'center', padding: 14 },
+  accountAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#EDE9FE',
     overflow: 'hidden',
   },
-  headerCircle1: {
-    position: 'absolute',
-    top: -30,
-    right: -20,
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  headerCircle2: {
-    position: 'absolute',
-    top: 50,
-    left: -30,
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  headerTitle: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: '#fff',
-    marginBottom: 10,
-  },
+  accountAvatarImage: { width: 42, height: 42 },
+  accountAvatarText: { color: Colors.light.accent, fontWeight: '900', fontSize: 17 },
+  accountInfo: { flex: 1, marginLeft: 12 },
+  accountName: { color: '#1E293B', fontSize: 15, fontWeight: '800' },
+  accountRole: { color: '#64748B', fontSize: 12, marginTop: 3 },
 
-  // Profile Card (nachodząca na header)
-  profileCard: {
-    backgroundColor: '#fff',
-    marginHorizontal: 20,
-    marginTop: -50, // To sprawia że karta wchodzi na gradient
-    borderRadius: 24,
-    padding: 24,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  avatarContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#F5F3FF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 4,
-    borderColor: '#fff',
-    marginTop: -40, // Wyciągamy awatar do góry
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  avatarText: {
-    fontSize: 32,
-    fontWeight: '900',
-    color: '#8B7AB8',
-  },
-  userName: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#1F2937',
-    marginBottom: 4,
-  },
-  userEmail: {
-    fontSize: 14,
-    color: '#6B7280',
-    marginBottom: 16,
-  },
-  specialistBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF3C7',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    gap: 4,
-    marginBottom: 20,
-  },
-  specialistBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#B45309',
-    letterSpacing: 0.5,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-  },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  statNumber: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#1F2937',
-  },
-  statLabel: {
-    fontSize: 13,
-    color: '#6B7280',
-    fontWeight: '500',
-    marginTop: 2,
-  },
-  statDivider: {
-    width: 1,
-    height: 30,
-    backgroundColor: '#E5E7EB',
-  },
-
-  // Sections
-  section: {
-    marginTop: 24,
-    paddingHorizontal: 20,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#1F2937',
-  },
-  seeAllText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#8B7AB8',
-  },
-
-  // Empty State for Appointments
-  emptyStateCard: {
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    padding: 24,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#F3F4F6',
-  },
-  emptyIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#F5F3FF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  emptyText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#4B5563',
-    marginBottom: 16,
-  },
-  bookNowBtn: {
-    backgroundColor: '#8B7AB8',
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-  },
-  bookNowText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-
-  // Mini Appointment Card
-  miniAptCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 12,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  miniAptDateBox: {
-    width: 56,
-    height: 56,
-    borderRadius: 12,
-    backgroundColor: '#F5F3FF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  miniAptDay: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#8B7AB8',
-  },
-  miniAptMonth: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#8B7AB8',
-  },
-  miniAptInfo: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  miniAptService: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1F2937',
-    marginBottom: 4,
-  },
-  miniAptTime: {
-    fontSize: 13,
-    color: '#6B7280',
-    fontWeight: '500',
-  },
-  miniAptStatus: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-  },
-  miniAptStatusText: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
-
-  // Menu Groups (Settings)
-  menuGroup: {
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-  },
-  menuIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  menuItemText: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#1F2937',
-  },
-  menuDivider: {
-    height: 1,
-    backgroundColor: '#F3F4F6',
-    marginLeft: 68, // Zostawia linię tylko pod tekstem, nie pod ikoną
-  },
-
-  // Logout
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 32,
-    paddingVertical: 16,
-    marginHorizontal: 20,
-    backgroundColor: '#FEE2E2',
-    borderRadius: 16,
-    gap: 8,
-  },
-  logoutText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#EF4444',
-  },
+  logoutButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 16, backgroundColor: '#FEF2F2', borderRadius: 16, gap: 8 },
+  logoutText: { fontSize: 16, fontWeight: '700', color: '#EF4444' },
 });
