@@ -298,6 +298,7 @@ function injectVerification(html) {
 
 const ROUTE_TITLES = {
   '(tabs)': 'Salony',
+  home: 'Umów wizytę',
   login: 'Zaloguj się',
   register: 'Załóż konto',
   'forgot-password': 'Odzyskaj hasło',

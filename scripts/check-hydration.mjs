@@ -20,6 +20,7 @@ const routes = [
   '/appointments',
   '/account',
   '/account/legal',
+  '/home',
   '/(tabs)',
   '/business/cleomed',
   '/business/subscription',
