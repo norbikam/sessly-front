@@ -267,7 +267,7 @@ export default function BusinessSubscriptionScreen() {
     <View style={styles.container}>
       <Seo title="Subskrypcja" description="Subskrypcja lokalizacji Sessly." noindex />
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => goBackToApp(router, '/(tabs)')} style={styles.backBtn}>
+        <TouchableOpacity onPress={() => goBackToApp(router, Platform.OS === 'web' ? '/home' : '/(tabs)')} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color={Colors.light.text} />
         </TouchableOpacity>
         <Text style={styles.title}>Subskrypcja lokalizacji</Text>

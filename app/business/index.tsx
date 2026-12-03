@@ -244,7 +244,27 @@ export default function BusinessDashboard() {
       }
       showsVerticalScrollIndicator={false}
     >
-      {/* ── HEADER ── */}
+      {Platform.OS === 'web' ? (
+        <View style={styles.webHead}>
+          <Text style={styles.webKicker}>Panel salonu</Text>
+          <Text style={styles.webTitle}>{bizName}</Text>
+          <Text style={styles.webSub}>{greeting}. Tu jest skrót dnia — grafik i usługi są pod spodem.</Text>
+          <View style={styles.webStats}>
+            <TouchableOpacity style={styles.webStat} onPress={() => router.push({ pathname: '/business/schedule', params: { filter: 'today' } } as any)}>
+              <Text style={styles.webStatNum}>{todayApts.length}</Text>
+              <Text style={styles.webStatLbl}>Dziś</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.webStat} onPress={() => router.push({ pathname: '/business/schedule', params: { filter: 'all' } } as any)}>
+              <Text style={styles.webStatNum}>{upcoming.length}</Text>
+              <Text style={styles.webStatLbl}>Nadchodzące</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.webStat} onPress={() => router.push({ pathname: '/business/schedule', params: { filter: 'pending' } } as any)}>
+              <Text style={styles.webStatNum}>{pendingApts.length}</Text>
+              <Text style={styles.webStatLbl}>Oczekujące</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : (
       <LinearGradient
         colors={['#4F46E5', '#7C3AED', '#9333EA']}
         start={{ x: 0, y: 0 }}
@@ -304,6 +324,7 @@ export default function BusinessDashboard() {
           </TouchableOpacity>
         </View>
       </LinearGradient>
+      )}
 
       {needsOnboarding ? (
         <TouchableOpacity
@@ -573,6 +594,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   loadingText: { marginTop: 12, color: '#94A3B8', fontSize: 15 },
+  webHead: {
+    margin: 16,
+    padding: 20,
+    borderRadius: 20,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e6e1f0',
+  },
+  webKicker: { color: '#6d28d9', fontWeight: '800', fontSize: 13 },
+  webTitle: { marginTop: 4, fontSize: 28, fontWeight: '800', color: '#16141f' },
+  webSub: { marginTop: 6, color: '#3f3a4c', fontWeight: '600' },
+  webStats: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  webStat: {
+    flex: 1,
+    backgroundColor: '#f5f3f8',
+    borderRadius: 14,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  webStatNum: { fontSize: 22, fontWeight: '800', color: '#16141f' },
+  webStatLbl: { marginTop: 2, fontSize: 13, fontWeight: '700', color: '#3f3a4c' },
 
   // HEADER
   header: {

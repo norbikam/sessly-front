@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
+import { decideWebEntry } from '../utils/webEntry';
 
 export default function Index() {
   const router = useRouter();
@@ -11,16 +12,26 @@ export default function Index() {
 
   useEffect(() => {
     if (Platform.OS === 'web') {
+      const browserPath = typeof window !== 'undefined' ? window.location.pathname : pathname;
+      const decision = decideWebEntry({ isLoading, isLoggedIn, pathname: browserPath });
+      // Inner routes, including a refresh served by the shared app shell,
+      // stay on the browser URL. Auth is already loaded before this choice.
+      if (decision === 'wait' || decision === 'stay') return;
+      if (redirected.current) return;
+      redirected.current = true;
+      if (decision === 'home') {
+        router.replace('/home');
+        return;
+      }
       const pageKind = typeof document !== 'undefined'
         ? document.querySelector('meta[name="sessly-page"]')?.getAttribute('content')
         : null;
-      // Production `/` is the static marketplace. Inside the exported app shell,
-      // a client transition to `/` should load that document instead of login.
-      if (pageKind === 'app-shell' && typeof window !== 'undefined') {
+      if (pageKind !== 'marketplace' && typeof window !== 'undefined') {
         window.location.replace('/');
-        return;
       }
+      return;
     }
+
     if (isLoading || redirected.current) return;
     // Stay idle once we leave `/` so remounts do not steal focus from login inputs.
     if (pathname !== '/' && pathname !== '/index') return;
