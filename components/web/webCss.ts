@@ -24,10 +24,11 @@ html, body {
   display: flex !important;
   flex-direction: column !important;
 }
-[data-testid="sessly-main"] {
-  flex: none !important;
-  height: auto !important;
-  overflow: visible !important;
+[data-testid="sessly-footer"] {
+  position: static !important;
+  z-index: auto !important;
+  clear: both;
+  margin-top: 28px;
 }
 [data-testid="sessly-shell"] a { color: inherit; text-decoration: none; }
 [data-testid="sessly-nav-toggle"] { display: none; }

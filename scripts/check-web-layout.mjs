@@ -164,13 +164,36 @@ try {
         const structure = await page.evaluate(() => {
           const main = document.querySelector('[data-testid="sessly-main"]');
           const footer = document.querySelector('[data-testid="sessly-footer"]');
-          if (!main || !footer) return { mainH: 0, gap: -999 };
-          const mainBox = main.getBoundingClientRect();
+          if (!main || !footer) return { mainH: 0, gap: -999, overlap: 'missing' };
           const footerBox = footer.getBoundingClientRect();
-          return { mainH: mainBox.height, gap: footerBox.top - mainBox.bottom };
+          let lowest = main.getBoundingClientRect().top;
+          for (const el of main.querySelectorAll('*')) {
+            const box = el.getBoundingClientRect();
+            if (box.width < 2 || box.height < 2) continue;
+            const style = getComputedStyle(el);
+            if (style.position === 'fixed' || style.visibility === 'hidden') continue;
+            lowest = Math.max(lowest, box.bottom);
+          }
+          const hits = [];
+          for (const el of document.body.querySelectorAll('*')) {
+            if (footer.contains(el) || el.contains(footer)) continue;
+            const box = el.getBoundingClientRect();
+            if (box.width < 8 || box.height < 8) continue;
+            const style = getComputedStyle(el);
+            if (style.position === 'fixed' || style.visibility === 'hidden' || style.pointerEvents === 'none') continue;
+            const overlaps = box.top < footerBox.bottom - 2 && box.bottom > footerBox.top + 2
+              && box.left < footerBox.right - 2 && box.right > footerBox.left + 2;
+            if (overlaps) hits.push((el.innerText || el.tagName || '').trim().slice(0, 40));
+          }
+          return {
+            mainH: main.getBoundingClientRect().height,
+            gap: footerBox.top - lowest,
+            overlap: hits[0] || '',
+          };
         });
         if (structure.mainH < 80) fail(label, 'main content collapsed');
-        if (structure.gap < -8) fail(label, 'footer overlaps the page');
+        if (structure.gap < -2) fail(label, `footer starts ${Math.round(-structure.gap)}px before the last content`);
+        if (structure.overlap) fail(label, `element overlaps the footer: ${structure.overlap}`);
       }
 
       if (!item.landing && width >= 900) {
