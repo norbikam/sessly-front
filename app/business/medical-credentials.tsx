@@ -37,7 +37,7 @@ export default function MedicalCredentialsScreen() {
     void getBusinessStaff(slug).then((rows) => {
       setPeople(rows.map((person) => ({
         id: person.id,
-        name: [person.first_name, person.last_name].filter(Boolean).join(' ') || person.username,
+        name: [person.first_name, person.last_name].filter(Boolean).join(' ') || person.username || 'Specjalista',
         profession: MEDICAL_PROFESSIONS[0],
         pwz: '',
       })));

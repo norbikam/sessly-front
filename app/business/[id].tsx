@@ -31,13 +31,12 @@ import { notify, showAlert } from '../../utils/notify';
 import { bookedServicesLabel } from '../../utils/cartCopy';
 import { serviceAccusative } from '../../utils/plural';
 import { googleCalendarUrl } from '../../utils/calendarLink';
-import { isAllowedWebsiteUrl } from '../../utils/safeUrl';
 import { getFollowing, toggleFollowing } from '../../api/following';
 import { buildServiceGroups, filterServiceGroups } from '../../utils/serviceGroups';
 import { StarRating } from '../../components/ui/StarRating';
 import { LoginRequiredModal } from '../../components/ui/LoginRequiredModal';
 import { Seo } from '../../components/Seo';
-import { isAllowedWebsiteUrl, safeMapsUrl, safeTelUrl } from '../../utils/safeUrl';
+import { isAllowedWebsiteUrl, safeTelUrl } from '../../utils/safeUrl';
 
 type CartItem = { service: Service; option?: ServiceOption };
 

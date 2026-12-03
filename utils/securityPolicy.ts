@@ -116,6 +116,7 @@ const OWNER_BUSINESS_SEGMENTS = new Set([
   'add-location',
   'subscription',
   'onboarding',
+  'medical-credentials',
 ]);
 
 export function isOwnerBusinessPath(pathname: string): boolean {

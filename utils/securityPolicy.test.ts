@@ -70,6 +70,7 @@ test('login return path is an internal path', () => {
   assert.equal(sanitizeInternalPath('/account/../../evil'), null);
   assert.equal(sanitizeInternalPath('javascript:alert(1)'), null);
   assert.equal(requiresSession('/business/subscription'), true);
+  assert.equal(requiresSession('/business/medical-credentials'), true);
   assert.equal(requiresSession('/business/cleomed'), false);
   assert.equal(requiresSession('/account/delete-account'), true);
   assert.equal(requiresSession('/usun-konto'), false);

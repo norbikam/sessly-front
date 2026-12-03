@@ -190,7 +190,7 @@ export default function StaffScreen() {
                 {item.avatar_url ? (
                   <RemoteImage source={{ uri: item.avatar_url }} style={styles.memberPhoto} />
                 ) : (
-                  <Text style={styles.avatarText}>{(item.first_name || item.username).slice(0, 1).toUpperCase()}</Text>
+                  <Text style={styles.avatarText}>{(item.first_name || item.username || '?').slice(0, 1).toUpperCase()}</Text>
                 )}
               </View>
               <View style={styles.memberInfo}>

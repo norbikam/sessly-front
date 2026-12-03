@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   View, Text, StyleSheet, TouchableOpacity, 
-  TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView 
+  TextInput, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { RemoteImage as Image } from '../../components/RemoteImage';
