@@ -10,6 +10,11 @@ html, body {
   overflow-x: visible !important;
   overflow-y: visible !important;
 }
+html { scrollbar-gutter: stable; }
+html.sessly-menu-open,
+html.sessly-menu-open body {
+  overflow: hidden !important;
+}
 #root {
   height: auto !important;
   min-height: 100%;
@@ -27,9 +32,34 @@ html, body {
   flex-direction: column !important;
   -webkit-font-smoothing: antialiased;
 }
-[data-testid="sessly-shell"],
 [data-testid="sessly-shell"] * {
   font-family: Manrope, "Segoe UI", system-ui, sans-serif !important;
+}
+/* Icon glyphs live in their own families. The rule above would paint them as empty boxes. */
+[data-testid="sessly-shell"] [style*="material"] { font-family: material !important; }
+[data-testid="sessly-shell"] [style*="material-community"] { font-family: material-community !important; }
+[data-testid="sessly-shell"] [style*="ionicons"] { font-family: ionicons !important; }
+[data-testid="sessly-shell"] [style*="feather"] { font-family: feather !important; }
+[data-testid="sessly-shell"] [style*="FontAwesome"] { font-family: FontAwesome !important; }
+[data-testid="sessly-shell"] [style*="anticon"] { font-family: anticon !important; }
+[data-testid="sessly-shell"] [style*="entypo"] { font-family: entypo !important; }
+[data-testid="sessly-shell"] [style*="evilicons"] { font-family: evilicons !important; }
+[data-testid="sessly-shell"] [style*="Fontisto"] { font-family: Fontisto !important; }
+[data-testid="sessly-shell"] [style*="foundation"] { font-family: foundation !important; }
+[data-testid="sessly-shell"] [style*="octicons"] { font-family: octicons !important; }
+[data-testid="sessly-shell"] [style*="simple-line-icons"] { font-family: simple-line-icons !important; }
+[data-testid="sessly-shell"] [style*="zocial"] { font-family: zocial !important; }
+.sessly-frame,
+[data-testid="sessly-header-inner"],
+[data-testid="sessly-main"],
+[data-testid="sessly-footer-grid"] {
+  width: min(1180px, 100%) !important;
+  max-width: 1180px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  box-sizing: border-box !important;
 }
 [data-testid="sessly-header"] {
   position: sticky !important;
@@ -51,8 +81,6 @@ html, body {
   width: 100%;
 }
 [data-testid="sessly-footer-grid"] {
-  width: min(1180px, 100%);
-  margin-inline: auto;
   display: grid !important;
   grid-template-columns: 1fr;
   gap: 20px;

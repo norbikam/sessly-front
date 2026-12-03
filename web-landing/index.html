@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="/marketplace/fonts.css" />
   <link rel="stylesheet" href="/marketplace/leaflet/leaflet.css" />
   <link rel="stylesheet" href="/marketplace/home.css" />
+  <link rel="stylesheet" href="/marketplace/chrome.css" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -60,38 +61,7 @@
 </head>
 <body>
   <a class="skip" href="#wyniki">Przejdź do salonów</a>
-  <header class="topbar" data-testid="sessly-header">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="/" aria-label="Sessly, strona główna">
-        <img src="/brand/sessly-mark.png" alt="" width="32" height="32" />
-        <span>Sessly</span>
-      </a>
-      <nav class="top-actions" data-testid="sessly-nav-wide" aria-label="Główne">
-        <a class="nav-link" href="/home">Szukaj</a>
-        <a class="nav-link" href="/map">Mapa</a>
-        <a class="nav-link" href="/favorites">Ulubione</a>
-        <a class="nav-link" href="/appointments">Wizyty</a>
-        <a class="nav-link" href="/dla-firm">Dla firm</a>
-        <span id="account-slot" class="account-slot">
-          <a class="nav-link" href="/login">Zaloguj się</a>
-        </span>
-        <a class="btn-solid" data-guest href="/register">Załóż konto</a>
-      </nav>
-      <button type="button" class="menu-btn" data-testid="sessly-nav-toggle" data-menu aria-expanded="false" aria-controls="site-menu" aria-label="Otwórz menu">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
-    </div>
-    <div id="site-menu" class="site-menu" data-testid="sessly-nav-drawer" hidden>
-      <a href="/home">Szukaj</a>
-      <a href="/map">Mapa</a>
-      <a href="/favorites">Ulubione</a>
-      <a href="/appointments">Wizyty</a>
-      <a href="/dla-firm">Dla firm</a>
-      <a href="/login" data-guest>Zaloguj się</a>
-      <a href="/register" data-guest>Załóż konto</a>
-      <a href="/account" data-user hidden>Konto</a>
-    </div>
-  </header>
+  <div id="sessly-header-root"></div>
 
   <main>
     <section class="hero">
@@ -184,7 +154,7 @@
   </footer>
   <script type="application/json" id="sessly-catalog">@@CATALOG@@</script>
   <script src="/marketplace/leaflet/leaflet.js"></script>
-  <script src="/marketplace/menu.js"></script>
+  <script type="module" src="/marketplace/header.js"></script>
   <script src="/marketplace/home.js"></script>
 </body>
 </html>

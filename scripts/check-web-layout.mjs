@@ -99,6 +99,8 @@ const origin = `http://127.0.0.1:${port}`;
 const browser = await chromium.launch({ args: ['--disable-web-security'] }).catch(() => chromium.launch({ channel: 'chrome', args: ['--disable-web-security'] }));
 const failures = [];
 const navSignatures = {};
+const frames = {};
+const burgers = {};
 
 function fail(label, message) {
   failures.push(`${label}: ${message}`);
@@ -128,7 +130,8 @@ try {
         return json('[]');
       });
       await page.goto(`${origin}${item.path}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-      await page.waitForTimeout(500);
+      await page.waitForSelector('[data-testid="sessly-header-inner"]', { timeout: 8000 });
+      await page.waitForTimeout(200);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflow > 2) fail(label, `horizontal overflow ${overflow}px`);
 
@@ -263,6 +266,47 @@ try {
         } else fail(label, 'brand mark and word are not both visible');
         if (nav.spread > 8) fail(label, `nav items are not on one baseline (${Math.round(nav.spread)}px)`);
       }
+      if (width === 1280 && ['/', '/home', '/login', '/map', '/favorites'].includes(item.path)) {
+        frames[item.path] = await page.evaluate(() => {
+          const el = document.querySelector('[data-testid="sessly-header-inner"]');
+          const box = el.getBoundingClientRect();
+          return { left: Math.round(box.left), right: Math.round(box.right), lang: document.documentElement.lang };
+        });
+      }
+      if (item.path === '/login' && !item.user && width === 1280) {
+        await page.waitForSelector('[style*="ionicons"]', { timeout: 8000 });
+        const icon = await page.evaluate(async () => {
+          const el = document.querySelector('[style*="ionicons"]');
+          if (!el) return { missing: true };
+          await document.fonts.ready;
+          const family = getComputedStyle(el).fontFamily;
+          return { missing: false, family, loaded: document.fonts.check('16px ionicons') };
+        });
+        if (icon.missing) fail(label, 'password icon is missing');
+        else if (!/ionicons/i.test(icon.family)) fail(label, `icon font is ${icon.family}`);
+        else if (!icon.loaded) fail(label, 'ionicons is not loaded');
+      }
+      if (width === 390 && (item.path === '/' || item.path === '/home') && !item.user) {
+        const toggle = page.getByTestId('sessly-nav-toggle');
+        const box = await toggle.boundingBox();
+        burgers[item.path] = box ? Math.round(box.x) : -1;
+        await toggle.click();
+        const opened = await page.evaluate(() => {
+          const button = document.querySelector('[data-testid="sessly-nav-toggle"]');
+          return {
+            expanded: button?.getAttribute('aria-expanded'),
+            glyph: (button?.textContent || '').trim(),
+            locked: document.documentElement.classList.contains('sessly-menu-open')
+              && getComputedStyle(document.documentElement).overflow === 'hidden',
+          };
+        });
+        if (opened.expanded !== 'true' || opened.glyph !== '✕') fail(label, `open menu glyph is "${opened.glyph}"`);
+        if (!opened.locked) fail(label, 'open menu does not lock background scroll');
+        await toggle.click();
+        const closed = await page.evaluate(() => getComputedStyle(document.documentElement).overflow);
+        if (closed === 'hidden') fail(label, 'menu close leaves the page scroll locked');
+      }
+
       if (width <= 768) {
         const toggle = await page.getByTestId('sessly-nav-toggle').boundingBox();
         if (!toggle || toggle.width < 20) fail(label, 'hamburger is missing');
@@ -286,6 +330,24 @@ else {
   if (landingNav.font !== homeNav.font) fail('nav', `font ${landingNav.font} vs ${homeNav.font}`);
   if (landingNav.size !== homeNav.size) fail('nav', `size ${landingNav.size} vs ${homeNav.size}`);
   if (landingNav.weight !== homeNav.weight) fail('nav', `weight ${landingNav.weight} vs ${homeNav.weight}`);
+}
+
+const framePaths = ['/', '/home', '/login', '/map', '/favorites'];
+const baseFrame = frames['/home'];
+if (!baseFrame) fail('frame', 'missing /home header frame');
+else {
+  for (const path of framePaths) {
+    const frame = frames[path];
+    if (!frame) fail('frame', `missing header frame for ${path}`);
+    else if (frame.left !== baseFrame.left || frame.right !== baseFrame.right) {
+      fail('frame', `${path} header is ${frame.left}–${frame.right}, /home is ${baseFrame.left}–${baseFrame.right}`);
+    }
+    if (frame && frame.lang !== 'pl') fail('frame', `${path} html lang is ${frame.lang}`);
+  }
+}
+if (burgers['/'] == null || burgers['/home'] == null) fail('nav', 'missing hamburger position');
+else if (Math.abs(burgers['/'] - burgers['/home']) > 1) {
+  fail('nav', `hamburger x is ${burgers['/']} on the landing and ${burgers['/home']} on /home`);
 }
 
 if (failures.length) {

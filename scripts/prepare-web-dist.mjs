@@ -544,4 +544,20 @@ const sitemapPaths = [
 writeText(path.join(dist, 'robots.txt'), robotsTxt());
 writeText(path.join(dist, 'sitemap.xml'), sitemapXml(sitemapPaths));
 
+function walkHtml(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkHtml(full);
+    else if (entry.name.endsWith('.html')) {
+      const html = fs.readFileSync(full, 'utf8');
+      const next = html.replace(/<html\b([^>]*)>/, (tag, attrs) => {
+        if (/\slang=/.test(attrs)) return tag.replace(/lang="[^"]*"/, 'lang="pl"');
+        return `<html lang="pl"${attrs}>`;
+      });
+      if (next !== html) fs.writeFileSync(full, next);
+    }
+  }
+}
+walkHtml(dist);
+
 console.log(`Prepared web dist: landing, legal, robots.txt, sitemap.xml (${sitemapPaths.length} URLs) at ${SITE_URL}`);

@@ -73,7 +73,6 @@ export default function BusinessDetailScreen() {
   const isPreview = params.preview === '1' || params.preview === 'true';
   const router = useRouter();
   const { isDesktopUp: isDesktop, width } = useResponsive();
-  const shellMax = width >= 1440 ? 1280 : width >= 1280 ? 1200 : 1100;
   const serviceBasis = width >= 1280 ? 320 : 420;
   const insets = useSafeAreaInsets();
   const { isLoggedIn, user } = useAuth();
@@ -87,6 +86,7 @@ export default function BusinessDetailScreen() {
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [editingReview, setEditingReview] = useState<Review | null>(null);
+  const [logoBroken, setLogoBroken] = useState(false);
   const [following, setFollowing] = useState(false);
   const [changingFollowing, setChangingFollowing] = useState(false);
   
@@ -483,7 +483,7 @@ export default function BusinessDetailScreen() {
         contentContainerStyle={[styles.scrollContent, isDesktop && styles.scrollDesktop]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={isDesktop ? [styles.desktopShell, { maxWidth: shellMax }] : undefined}>
+        <View style={isDesktop ? styles.desktopShell : undefined}>
         {web ? (
           <WebSalonCover
             uri={coverUri}
@@ -527,17 +527,17 @@ export default function BusinessDetailScreen() {
         {/* Główne informacje */}
         <View style={[styles.mainInfoCard, isDesktop && styles.webCard]}>
           <View style={styles.titleRow}>
-            {business.logo_url ? (
+            {business.logo_url && !logoBroken ? (
               web ? (
                 <TouchableOpacity
                   onPress={() => openWebGallery(salonMedia, salonMedia.findIndex((item) => item.id === 'logo'))}
                   accessibilityRole="button"
                   accessibilityLabel="Powiększ logo salonu"
                 >
-                  <Image source={{ uri: business.logo_url }} style={styles.logoAvatar} contentFit="contain" />
+                  <Image source={{ uri: business.logo_url }} style={styles.logoAvatar} contentFit="contain" onError={() => setLogoBroken(true)} />
                 </TouchableOpacity>
               ) : (
-                <Image source={{ uri: business.logo_url }} style={styles.logoAvatar} contentFit="cover" />
+                <Image source={{ uri: business.logo_url }} style={styles.logoAvatar} contentFit="cover" onError={() => setLogoBroken(true)} />
               )
             ) : (
               <View style={[styles.logoAvatar, styles.logoAvatarFallback, { backgroundColor: business.brand_color || '#EDE9FE' }]}>
@@ -1158,7 +1158,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: { paddingBottom: 120 },
   scrollDesktop: { alignItems: 'center' },
-  desktopShell: { width: '100%', maxWidth: 1100 },
+  desktopShell: { width: '100%', maxWidth: '100%' },
   previewBanner: {
     backgroundColor: '#0F172A',
     paddingHorizontal: 16,
@@ -1181,7 +1181,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 10 },
   logoAvatar: { width: 56, height: 56, borderRadius: 16, backgroundColor: '#F5F3FF' },
   logoAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
-  logoAvatarLetter: { color: '#fff', fontSize: 22, fontWeight: '900' },
+  logoAvatarLetter: { color: '#4c1d95', fontSize: 22, fontWeight: '900' },
   title: { flex: 1, fontSize: 28, fontWeight: '900', color: Colors.light.text },
   serviceThumb: {
     width: 64, height: 64, borderRadius: 14, backgroundColor: '#F5F3FF',

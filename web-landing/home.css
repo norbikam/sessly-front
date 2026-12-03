@@ -59,8 +59,11 @@ a { color: var(--accent); }
 .skip:focus { top: 12px; }
 
 .wrap {
-  width: min(1180px, calc(100% - 32px));
+  width: min(1180px, 100%);
+  max-width: 1180px;
   margin-inline: auto;
+  padding-inline: 16px;
+  box-sizing: border-box;
 }
 
 .topbar {

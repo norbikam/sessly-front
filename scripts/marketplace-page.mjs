@@ -393,6 +393,8 @@ export async function publishMarketplace(dist, landingDir) {
   fs.copyFileSync(path.join(landingDir, 'home.css'), path.join(assets, 'home.css'));
   fs.copyFileSync(path.join(landingDir, 'home.js'), path.join(assets, 'home.js'));
   fs.copyFileSync(path.join(landingDir, 'menu.js'), path.join(assets, 'menu.js'));
+  fs.copyFileSync(path.join(landingDir, 'header.js'), path.join(assets, 'header.js'));
+  fs.copyFileSync(path.join(landingDir, 'chrome.css'), path.join(assets, 'chrome.css'));
   fs.copyFileSync(path.join(landingDir, 'fonts.css'), path.join(assets, 'fonts.css'));
   fs.cpSync(path.join(landingDir, 'fonts'), path.join(assets, 'fonts'), { recursive: true });
   const leafletSrc = path.join(landingDir, '..', 'node_modules', 'leaflet', 'dist');

@@ -1,0 +1,176 @@
+/* Shared site frame and header. The app shell injects the same rules. */
+html { scrollbar-gutter: stable; }
+
+.sessly-frame,
+.wrap {
+  width: min(1180px, 100%);
+  max-width: 1180px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+  box-sizing: border-box;
+}
+
+.sessly-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid #e6e1f0;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-family: Manrope, "Segoe UI", system-ui, sans-serif;
+  color: #16141f;
+}
+
+.sessly-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  flex-wrap: nowrap;
+}
+
+.sessly-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  min-height: 44px;
+  padding-right: 8px;
+  color: #16141f;
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  flex: none;
+}
+
+.sessly-brand img {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: block;
+}
+
+.sessly-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  margin-left: auto;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.sessly-link,
+.sessly-cta,
+.sessly-account-btn,
+.sessly-burger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: #16141f;
+  font: 800 15px/1 Manrope, "Segoe UI", system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sessly-link-on { background: #f3eefe; color: #4c1d95; }
+
+.sessly-cta {
+  padding-inline: 14px;
+  background: #6d28d9;
+  color: #fff;
+}
+
+.sessly-slot { width: 88px; height: 44px; flex: none; }
+
+.sessly-account { position: relative; display: inline-flex; align-items: center; }
+.sessly-account-btn { gap: 8px; padding-inline: 8px; }
+.sessly-account-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sessly-avatar { width: 32px; height: 32px; border-radius: 16px; object-fit: cover; }
+.sessly-avatar-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3eefe;
+  color: #6d28d9;
+  font-weight: 800;
+}
+.sessly-account-menu {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 220px;
+  background: #fff;
+  border: 1px solid #e6e1f0;
+  border-radius: 16px;
+  padding: 6px 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 30px rgba(40, 16, 80, 0.08);
+}
+.sessly-account-menu[hidden] { display: none; }
+.sessly-menu-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  background: transparent;
+  border: 0;
+  color: #16141f;
+  font: 800 15px/1 Manrope, "Segoe UI", system-ui, sans-serif;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+}
+.sessly-menu-danger { color: #9f1239; }
+
+.sessly-burger {
+  display: none;
+  width: 44px;
+  padding: 0;
+  margin-left: auto;
+  flex: none;
+  font-size: 22px;
+}
+
+.sessly-drawer { border-top: 1px solid #e6e1f0; background: #fff; }
+.sessly-drawer[hidden] { display: none !important; }
+.sessly-drawer-inner { display: flex; flex-direction: column; padding-top: 4px; padding-bottom: 8px; }
+.sessly-drawer-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: #16141f;
+  font: 800 16px/1.2 Manrope, "Segoe UI", system-ui, sans-serif;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+html.sessly-menu-open,
+html.sessly-menu-open body {
+  overflow: hidden !important;
+}
+
+@media (max-width: 860px) {
+  .sessly-nav { display: none !important; }
+  .sessly-burger { display: inline-flex !important; }
+}
+@media (min-width: 861px) {
+  .sessly-drawer { display: none !important; }
+}

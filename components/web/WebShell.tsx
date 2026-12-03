@@ -1,17 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { createElement, useEffect, useRef, type ReactNode } from 'react';
 import { Link, usePathname } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { RemoteImage as Image } from '../RemoteImage';
+import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationsContext';
+import { bindSesslyHeader, headerHtml } from '../../web-landing/header';
 import { WEB_CSS } from './webCss';
-
-const NAV = [
-  { href: '/home', label: 'Szukaj' },
-  { href: '/map', label: 'Mapa' },
-  { href: '/favorites', label: 'Ulubione' },
-  { href: '/appointments', label: 'Wizyty' },
-] as const;
 
 function useWebAssets(pathname: string) {
   useEffect(() => {
@@ -31,6 +24,15 @@ function useWebAssets(pathname: string) {
       style.textContent = WEB_CSS;
       document.head.appendChild(style);
     }
+    const chromeId = 'sessly-chrome-css';
+    if (!document.getElementById(chromeId)) {
+      const link = document.createElement('link');
+      link.id = chromeId;
+      link.rel = 'stylesheet';
+      link.href = '/marketplace/chrome.css';
+      document.head.appendChild(link);
+    }
+    if (!document.documentElement.lang) document.documentElement.lang = 'pl';
   }, []);
 
   useEffect(() => {
@@ -70,129 +72,38 @@ export function WebShell({ children }: { children: ReactNode }) {
   useWebAssets(pathname);
   const { user, isLoggedIn, isLoading, logout } = useAuth();
   const { unreadCount } = useNotifications();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const name = user?.first_name || user?.username || 'Konto';
-  const team = user?.role === 'business_owner' || user?.role === 'staff';
-
-  const closeMenus = () => {
-    setMenuOpen(false);
-    setAccountOpen(false);
-  };
-
-  const active = (href: string) => pathname === href || (href !== '/home' && pathname.startsWith(`${href}/`));
-
-  const signOut = async () => {
-    closeMenus();
-    await logout();
-    if (typeof window !== 'undefined') window.location.assign('/');
-  };
+  const signOutRef = useRef(logout);
+  const headerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    signOutRef.current = logout;
+  }, [logout]);
+  useEffect(() => {
+    const node = headerRef.current;
+    if (!node) return undefined;
+    return bindSesslyHeader(node, {
+      onSignOut: () => {
+        void signOutRef.current().then(() => {
+          if (typeof window !== 'undefined') window.location.assign('/');
+        });
+      },
+    });
+  }, []);
 
   return (
     <View style={styles.shell} testID="sessly-shell">
-      <View style={styles.header} testID="sessly-header" accessibilityRole="header">
-        <View style={styles.headerInner}>
-          <Link href="/home" style={styles.brand} accessibilityLabel="Sessly, strona główna" onPress={closeMenus}>
-            <Image source={require('../../assets/images/sessly-mark.png')} style={styles.mark} contentFit="contain" />
-            <Text style={styles.brandText}>Sessly</Text>
-          </Link>
-          <View style={styles.wide} testID="sessly-nav-wide" accessibilityLabel="Główne">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href as never}
-                style={[styles.link, active(item.href) && styles.linkOn]}
-                accessibilityRole="link"
-                onPress={closeMenus}
-              >
-                {item.label}
-              </Link>
-            ))}
-            <Link href="/dla-firm" style={styles.link}>Dla firm</Link>
-            {isLoading ? <View style={styles.slot} /> : isLoggedIn ? (
-              <View style={styles.accountWrap}>
-                <Link href="/account/notifications" style={styles.bell} accessibilityLabel="Powiadomienia">
-                  {`Powiadomienia${unreadCount > 0 ? ` (${unreadCount > 9 ? '9+' : unreadCount})` : ''}`}
-                </Link>
-                <Pressable
-                  testID="sessly-account"
-                  style={styles.accountBtn}
-                  onPress={() => setAccountOpen((open) => !open)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Menu konta"
-                  accessibilityState={{ expanded: accountOpen }}
-                >
-                  {user?.avatar_url ? (
-                    <Image source={{ uri: user.avatar_url }} style={styles.avatar} contentFit="cover" />
-                  ) : (
-                    <View style={styles.avatarFallback}>
-                      <Text style={styles.avatarLetter}>{(name[0] || '?').toUpperCase()}</Text>
-                    </View>
-                  )}
-                  <Text style={styles.accountName} numberOfLines={1}>{name}</Text>
-                </Pressable>
-                {accountOpen ? (
-                  <View style={styles.menu}>
-                    <MenuLink href="/account" label="Konto" onPress={closeMenus} />
-                    <MenuLink href="/account/preferences" label="Ustawienia" onPress={closeMenus} />
-                    <MenuLink href="/account/edit-profile" label="Edytuj profil" onPress={closeMenus} />
-                    {team ? <MenuLink href={user?.role === 'staff' ? '/business/staff-home' : '/business'} label="Panel salonu" onPress={closeMenus} /> : null}
-                    {user?.role === 'business_owner' ? <MenuLink href="/business/subscription" label="Subskrypcja" onPress={closeMenus} /> : null}
-                    <Pressable onPress={() => { void signOut(); }} style={styles.menuItem} accessibilityRole="button">
-                      <Text style={styles.menuDanger}>Wyloguj się</Text>
-                    </Pressable>
-                  </View>
-                ) : null}
-              </View>
-            ) : (
-              <View style={styles.guest}>
-                <Link href="/login" style={styles.link}>Zaloguj się</Link>
-                <Link href="/register" style={styles.cta}>Załóż konto</Link>
-              </View>
-            )}
-          </View>
-          <Pressable
-            testID="sessly-nav-toggle"
-            style={styles.burger}
-            onPress={() => setMenuOpen((open) => !open)}
-            accessibilityRole="button"
-            accessibilityLabel={menuOpen ? 'Zamknij menu' : 'Otwórz menu'}
-            accessibilityState={{ expanded: menuOpen }}
-          >
-            <Text style={styles.burgerIcon}>{menuOpen ? '✕' : '☰'}</Text>
-          </Pressable>
-        </View>
-        {menuOpen ? (
-          <View style={styles.drawer} testID="sessly-nav-drawer">
-            {NAV.map((item) => (
-              <Link key={item.href} href={item.href as never} style={styles.drawerLink} onPress={closeMenus}>
-                {item.label}
-              </Link>
-            ))}
-            <Link href="/dla-firm" style={styles.drawerLink} onPress={closeMenus}>Dla firm</Link>
-            {isLoggedIn ? (
-              <>
-                <Link href="/account" style={styles.drawerLink} onPress={closeMenus}>Konto</Link>
-                <Link href="/account/notifications" style={styles.drawerLink} onPress={closeMenus}>Powiadomienia</Link>
-                <Link href="/account/preferences" style={styles.drawerLink} onPress={closeMenus}>Ustawienia</Link>
-                {team ? (
-                  <Link href={(user?.role === 'staff' ? '/business/staff-home' : '/business') as never} style={styles.drawerLink} onPress={closeMenus}>
-                    Panel salonu
-                  </Link>
-                ) : null}
-                <Pressable onPress={() => { void signOut(); }} style={styles.drawerLink}>
-                  <Text style={styles.menuDanger}>Wyloguj się</Text>
-                </Pressable>
-              </>
-            ) : (
-              <>
-                <Link href="/login" style={styles.drawerLink} onPress={closeMenus}>Zaloguj się</Link>
-                <Link href="/register" style={styles.drawerLink} onPress={closeMenus}>Załóż konto</Link>
-              </>
-            )}
-          </View>
-        ) : null}
-      </View>
+      {createElement('div', {
+        ref: headerRef,
+        'data-testid': 'sessly-header',
+        className: 'sessly-header',
+        dangerouslySetInnerHTML: {
+          __html: headerHtml({
+            pathname,
+            user: isLoggedIn ? user : null,
+            loading: isLoading,
+            unread: unreadCount,
+          }),
+        },
+      })}
       <View style={styles.main} testID="sessly-main">{children}</View>
       <View style={styles.footer} testID="sessly-footer">
         <View style={styles.footerGrid} testID="sessly-footer-grid">
@@ -223,14 +134,6 @@ export function WebShell({ children }: { children: ReactNode }) {
         </View>
       </View>
     </View>
-  );
-}
-
-function MenuLink({ href, label, onPress }: { href: string; label: string; onPress: () => void }) {
-  return (
-    <Link href={href as never} style={styles.menuItem} onPress={onPress}>
-      <Text style={styles.menuText}>{label}</Text>
-    </Link>
   );
 }
 
@@ -348,7 +251,6 @@ const styles = StyleSheet.create({
   footer: {
     width: '100%',
     paddingVertical: 26,
-    paddingHorizontal: 16,
     borderTopWidth: 1,
     borderTopColor: '#e6e1f0',
     backgroundColor: '#fff',
@@ -360,7 +262,7 @@ const styles = StyleSheet.create({
   footerLink: { fontWeight: '800', color: '#16141f', fontSize: 15, minHeight: 32 },
   footerFine: { marginTop: 12, color: '#5c5670', fontWeight: '600', fontSize: 13, lineHeight: 19 },
   footerFineLink: { fontWeight: '800', color: '#16141f', fontSize: 13 },
-  page: { paddingHorizontal: 16, paddingTop: 22, paddingBottom: 28 },
+  page: { paddingTop: 22, paddingBottom: 28 },
   h1: { fontSize: 32, fontWeight: '800', letterSpacing: -0.6, color: '#16141f' },
   lede: { marginTop: 8, color: '#3f3a4c', fontSize: 16, fontWeight: '600', maxWidth: 640 },
 });
