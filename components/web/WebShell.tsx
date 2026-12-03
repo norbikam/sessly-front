@@ -90,7 +90,7 @@ export function WebShell({ children }: { children: ReactNode }) {
 
   return (
     <View style={styles.shell} testID="sessly-shell">
-      <View style={styles.header} accessibilityRole="header">
+      <View style={styles.header} testID="sessly-header" accessibilityRole="header">
         <View style={styles.headerInner}>
           <Link href="/home" style={styles.brand} accessibilityLabel="Sessly, strona główna" onPress={closeMenus}>
             <Image source={require('../../assets/images/sessly-mark.png')} style={styles.mark} contentFit="contain" />
@@ -195,13 +195,31 @@ export function WebShell({ children }: { children: ReactNode }) {
       </View>
       <View style={styles.main} testID="sessly-main">{children}</View>
       <View style={styles.footer} testID="sessly-footer">
-        <Text style={styles.footerStrong}>SESSLY sp. z o.o.</Text>
-        <Text style={styles.footerNote}>ul. Wileńska 39 Box 99, 76-200 Słupsk</Text>
-        <View style={styles.footerLinks}>
-          <Link href="/privacy" style={styles.footerLink}>Prywatność</Link>
-          <Link href="/terms" style={styles.footerLink}>Regulamin</Link>
-          <Link href="/dla-firm" style={styles.footerLink}>Dla firm</Link>
-          <Link href="/map" style={styles.footerLink}>Mapa</Link>
+        <View style={styles.footerGrid} testID="sessly-footer-grid">
+          <View style={styles.footerCol}>
+            <Text style={styles.footerStrong}>SESSLY sp. z o.o.</Text>
+            <Text style={styles.footerNote}>ul. Wileńska 39 Box 99, 76-200 Słupsk</Text>
+            <Text style={styles.footerNote}>NIP 8393264130 · REGON 544267740 · KRS 0001228185</Text>
+          </View>
+          <View style={styles.footerCol} accessibilityLabel="Produkt">
+            <Link href="/map" style={styles.footerLink}>Mapa salonów</Link>
+            <Link href="/dla-firm" style={styles.footerLink}>Dla firm</Link>
+            <Link href="/login" style={styles.footerLink}>Zaloguj się</Link>
+            <Link href="/register" style={styles.footerLink}>Załóż konto</Link>
+          </View>
+          <View style={styles.footerCol} accessibilityLabel="Informacje prawne">
+            <Link href="/privacy" style={styles.footerLink}>Polityka prywatności</Link>
+            <Link href="/terms" style={styles.footerLink}>Regulamin</Link>
+            <Link href="/cennik" style={styles.footerLink}>Cennik</Link>
+            <Link href="/umowa-powierzenia" style={styles.footerLink}>Umowa powierzenia</Link>
+            <Link href="/ranking" style={styles.footerLink}>Kolejność wyników</Link>
+            <Link href="/usun-konto" style={styles.footerLink}>Usunięcie konta</Link>
+            <Link href="mailto:support@sessly.pl" style={styles.footerLink}>support@sessly.pl</Link>
+            <Text style={styles.footerFine} testID="sessly-footer-note">
+              Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap.{' '}
+              <Link href="/privacy#11" style={styles.footerFineLink}>Polityka prywatności</Link>
+            </Text>
+          </View>
         </View>
       </View>
     </View>
@@ -235,7 +253,7 @@ export function WebPage({
 }
 
 const styles = StyleSheet.create({
-  shell: { backgroundColor: '#f5f3f8', minHeight: '100%' },
+  shell: { backgroundColor: '#f5f3f8', minHeight: '100vh', width: '100%' },
   header: {
     backgroundColor: 'rgba(255,255,255,0.96)',
     borderBottomWidth: 1,
@@ -275,6 +293,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#6d28d9',
     color: '#fff',
     fontWeight: '800',
+    fontSize: 15,
     lineHeight: 44,
     overflow: 'hidden',
   },
@@ -325,20 +344,22 @@ const styles = StyleSheet.create({
   burgerIcon: { fontSize: 22, fontWeight: '700', color: '#16141f' },
   drawer: { borderTopWidth: 1, borderTopColor: '#e6e1f0', backgroundColor: '#fff', paddingHorizontal: 16, paddingBottom: 8 },
   drawerLink: { minHeight: 44, justifyContent: 'center', fontWeight: '800', color: '#16141f', fontSize: 16 },
-  main: { width: '100%', maxWidth: 1180, alignSelf: 'center' },
+  main: { width: '100%', maxWidth: 1180, alignSelf: 'center', flexGrow: 1, flexShrink: 0 },
   footer: {
-    marginTop: 28,
-    paddingVertical: 28,
+    width: '100%',
+    paddingVertical: 26,
     paddingHorizontal: 16,
     borderTopWidth: 1,
     borderTopColor: '#e6e1f0',
     backgroundColor: '#fff',
-    gap: 6,
   },
-  footerStrong: { fontWeight: '800', color: '#16141f' },
-  footerNote: { color: '#3f3a4c', fontWeight: '600' },
-  footerLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 8 },
-  footerLink: { fontWeight: '800', color: '#16141f', minHeight: 32 },
+  footerGrid: { width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 20 },
+  footerCol: { gap: 8, alignItems: 'flex-start' },
+  footerStrong: { fontWeight: '800', color: '#16141f', fontSize: 15 },
+  footerNote: { color: '#3f3a4c', fontWeight: '600', fontSize: 15 },
+  footerLink: { fontWeight: '800', color: '#16141f', fontSize: 15, minHeight: 32 },
+  footerFine: { marginTop: 12, color: '#5c5670', fontWeight: '600', fontSize: 13, lineHeight: 19 },
+  footerFineLink: { fontWeight: '800', color: '#16141f', fontSize: 13 },
   page: { paddingHorizontal: 16, paddingTop: 22, paddingBottom: 28 },
   h1: { fontSize: 32, fontWeight: '800', letterSpacing: -0.6, color: '#16141f' },
   lede: { marginTop: 8, color: '#3f3a4c', fontSize: 16, fontWeight: '600', maxWidth: 640 },

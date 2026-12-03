@@ -98,6 +98,7 @@ const { port } = server.address();
 const origin = `http://127.0.0.1:${port}`;
 const browser = await chromium.launch({ args: ['--disable-web-security'] }).catch(() => chromium.launch({ channel: 'chrome', args: ['--disable-web-security'] }));
 const failures = [];
+const navSignatures = {};
 
 function fail(label, message) {
   failures.push(`${label}: ${message}`);
@@ -151,6 +152,11 @@ try {
         await page.waitForTimeout(120);
         const moved = await page.evaluate(() => window.scrollY);
         if (moved < 20) fail(label, 'mouse wheel did not scroll the document');
+        const headerTop = await page.evaluate(() => {
+          const header = document.querySelector('[data-testid="sessly-header"], header.topbar');
+          return header ? header.getBoundingClientRect().top : 99;
+        });
+        if (Math.abs(headerTop) > 2) fail(label, `sticky nav is ${Math.round(headerTop)}px from the top while scrolling`);
         await page.locator('[data-testid="sessly-footer"], .site-footer').first().scrollIntoViewIfNeeded();
         const seen = await page.evaluate(() => {
           const el = document.querySelector('[data-testid="sessly-footer"], .site-footer');
@@ -160,10 +166,32 @@ try {
         if (!seen) fail(label, 'footer is not visible after scrolling');
       }
 
-      if (!item.landing) {
+      const pinned = await page.evaluate(() => {
+        const footer = document.querySelector('[data-testid="sessly-footer"], .site-footer');
+        const header = document.querySelector('[data-testid="sessly-header"], header.topbar');
+        if (!footer || !header) return { missing: true };
+        const box = footer.getBoundingClientRect();
+        const docBottom = box.bottom + window.scrollY;
+        return {
+          missing: false,
+          gapBelow: document.documentElement.scrollHeight - docBottom,
+          shortGap: document.documentElement.scrollHeight <= window.innerHeight + 8
+            ? window.innerHeight - box.bottom
+            : 0,
+          sticky: getComputedStyle(header).position,
+        };
+      });
+      if (pinned.missing) fail(label, 'header or footer missing for pin check');
+      else {
+        if (pinned.sticky !== 'sticky') fail(label, `nav is ${pinned.sticky}, expected sticky`);
+        if (pinned.gapBelow > 8) fail(label, `gap under the footer ${Math.round(pinned.gapBelow)}px`);
+        if (pinned.shortGap > 8) fail(label, `short page footer sits ${Math.round(pinned.shortGap)}px above the viewport`);
+      }
+
+      {
         const structure = await page.evaluate(() => {
-          const main = document.querySelector('[data-testid="sessly-main"]');
-          const footer = document.querySelector('[data-testid="sessly-footer"]');
+          const main = document.querySelector('[data-testid="sessly-main"], main');
+          const footer = document.querySelector('[data-testid="sessly-footer"], .site-footer');
           if (!main || !footer) return { mainH: 0, gap: -999, overlap: 'missing' };
           const footerBox = footer.getBoundingClientRect();
           let lowest = main.getBoundingClientRect().top;
@@ -180,7 +208,8 @@ try {
             const box = el.getBoundingClientRect();
             if (box.width < 8 || box.height < 8) continue;
             const style = getComputedStyle(el);
-            if (style.position === 'fixed' || style.visibility === 'hidden' || style.pointerEvents === 'none') continue;
+            if (style.position === 'fixed' || style.position === 'sticky' || style.visibility === 'hidden' || style.pointerEvents === 'none') continue;
+            if (el.closest('[data-testid="sessly-header"], header.topbar')) continue;
             const overlaps = box.top < footerBox.bottom - 2 && box.bottom > footerBox.top + 2
               && box.left < footerBox.right - 2 && box.right > footerBox.left + 2;
             if (overlaps) hits.push((el.innerText || el.tagName || '').trim().slice(0, 40));
@@ -196,7 +225,25 @@ try {
         if (structure.overlap) fail(label, `element overlaps the footer: ${structure.overlap}`);
       }
 
-      if (!item.landing && width >= 900) {
+      if ((item.path === '/' || item.path === '/home') && !item.user && width === 1280) {
+        navSignatures[item.path] = await page.evaluate(() => {
+          const wide = document.querySelector('[data-testid="sessly-nav-wide"]');
+          const links = [...(wide ? wide.querySelectorAll('a') : [])].filter((el) => {
+            const box = el.getBoundingClientRect();
+            return box.width > 2 && box.height > 2;
+          });
+          const sample = links.find((el) => (el.textContent || '').trim() === 'Mapa') || links[0];
+          const style = sample ? getComputedStyle(sample) : null;
+          return {
+            labels: links.map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim()),
+            font: style ? style.fontFamily : '',
+            size: style ? style.fontSize : '',
+            weight: String(style ? style.fontWeight : ''),
+          };
+        });
+      }
+
+      if (width >= 900) {
         const nav = await page.evaluate(() => {
           const brand = document.querySelector('a[aria-label="Sessly, strona główna"]');
           const kids = brand ? [...brand.children].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2) : [];
@@ -216,7 +263,7 @@ try {
         } else fail(label, 'brand mark and word are not both visible');
         if (nav.spread > 8) fail(label, `nav items are not on one baseline (${Math.round(nav.spread)}px)`);
       }
-      if (!item.landing && width <= 768) {
+      if (width <= 768) {
         const toggle = await page.getByTestId('sessly-nav-toggle').boundingBox();
         if (!toggle || toggle.width < 20) fail(label, 'hamburger is missing');
         const wide = await page.getByTestId('sessly-nav-wide').boundingBox();
@@ -228,6 +275,17 @@ try {
 } finally {
   await browser.close();
   server.close();
+}
+
+const landingNav = navSignatures['/'];
+const homeNav = navSignatures['/home'];
+if (!landingNav || !homeNav) fail('nav', 'landing and /home nav were not both measured');
+else {
+  const sameLabels = landingNav.labels.join('|') === homeNav.labels.join('|');
+  if (!sameLabels) fail('nav', `landing [${landingNav.labels.join(', ')}] differs from /home [${homeNav.labels.join(', ')}]`);
+  if (landingNav.font !== homeNav.font) fail('nav', `font ${landingNav.font} vs ${homeNav.font}`);
+  if (landingNav.size !== homeNav.size) fail('nav', `size ${landingNav.size} vs ${homeNav.size}`);
+  if (landingNav.weight !== homeNav.weight) fail('nav', `weight ${landingNav.weight} vs ${homeNav.weight}`);
 }
 
 if (failures.length) {

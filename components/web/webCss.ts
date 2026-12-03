@@ -5,8 +5,10 @@ export const WEB_CSS = `
 html, body {
   height: auto !important;
   min-height: 100%;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
+  /* overflow other than visible on these boxes disables position: sticky
+     for every header nested inside the app shell. */
+  overflow-x: visible !important;
+  overflow-y: visible !important;
 }
 #root {
   height: auto !important;
@@ -23,12 +25,46 @@ html, body {
   overflow: visible !important;
   display: flex !important;
   flex-direction: column !important;
+  -webkit-font-smoothing: antialiased;
+}
+[data-testid="sessly-shell"],
+[data-testid="sessly-shell"] * {
+  font-family: Manrope, "Segoe UI", system-ui, sans-serif !important;
+}
+[data-testid="sessly-header"] {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 30 !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+[data-testid="sessly-main"] {
+  flex: 1 0 auto !important;
 }
 [data-testid="sessly-footer"] {
   position: static !important;
   z-index: auto !important;
   clear: both;
-  margin-top: 28px;
+  margin-top: auto !important;
+  flex-shrink: 0 !important;
+  width: 100%;
+}
+[data-testid="sessly-footer-grid"] {
+  width: min(1180px, 100%);
+  margin-inline: auto;
+  display: grid !important;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
+}
+@media (min-width: 768px) {
+  [data-testid="sessly-footer-grid"] { grid-template-columns: 1.4fr 1fr 1fr; }
+}
+[data-testid="sessly-footer-note"] a {
+  display: inline !important;
+  min-height: 0 !important;
+  height: auto !important;
 }
 [data-testid="sessly-shell"] a { color: inherit; text-decoration: none; }
 [data-testid="sessly-nav-toggle"] { display: none; }

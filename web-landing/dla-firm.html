@@ -35,13 +35,18 @@
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       font-family: Manrope, "Segoe UI", system-ui, sans-serif;
       color: var(--ink);
       background:
         radial-gradient(900px 420px at 100% -10%, rgba(167, 139, 250, 0.35), transparent 60%),
         linear-gradient(#fff, var(--paper) 40%, #fff);
       line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
+    main { flex: 1 0 auto; }
     img { max-width: 100%; display: block; }
     a { color: var(--accent); }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -50,17 +55,17 @@
       padding: 10px 14px; border-radius: 10px; font-weight: 800; text-decoration: none; z-index: 5;
     }
     .skip:focus { top: 12px; }
-    .wrap { width: min(1080px, calc(100% - 32px)); margin-inline: auto; }
+    .wrap { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
     header.bar {
-      position: sticky; top: 0; z-index: 4;
+      position: sticky; top: 0; z-index: 30;
       background: rgba(255,255,255,.94);
       border-bottom: 1px solid var(--line);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
     }
-    .bar-inner, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
-    .bar-inner { min-height: 60px; height: 60px; max-height: 64px; padding: 0; }
-    .actions { margin-left: auto; justify-content: flex-end; }
-    .brand { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-weight: 800; letter-spacing: -0.03em; min-height: 44px; }
+    .bar-inner, nav.actions, .price-card .actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+    .bar-inner { min-height: 64px; padding: 0; }
+    nav.actions { margin-left: auto; justify-content: flex-end; flex: 1; gap: 2px; min-width: 0; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-weight: 800; letter-spacing: -0.4px; font-size: 18px; min-height: 44px; height: 44px; }
     .brand img { width: 32px; height: 32px; border-radius: 8px; }
     .link, .btn, .menu-btn {
       display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
@@ -71,6 +76,7 @@
     .site-menu { display: grid; border-top: 1px solid var(--line); background: #fff; padding: 4px 0 8px; }
     .site-menu[hidden] { display: none; }
     .site-menu a { min-height: 44px; display: flex; align-items: center; color: var(--ink); font-weight: 800; text-decoration: none; }
+    nav.actions .link, nav.actions .btn { font-size: 15px; }
     .link { color: var(--ink); }
     .btn { background: var(--accent); color: #fff; padding-inline: 16px; }
     .btn.light { background: #fff; color: var(--accent-deep); }
@@ -103,27 +109,34 @@
     .company p { color: #ddd2f3; margin: 6px 0 0; }
     .company a { color: #fff; }
     footer {
+      margin-top: auto;
+      flex-shrink: 0;
+      background: #fff;
       border-top: 1px solid var(--line);
-      padding: 22px 0 36px;
+      padding: 26px 0 36px;
       color: var(--muted);
-      font-weight: 650;
+      font-size: 15px;
+      font-weight: 600;
     }
-    .foot { display: grid; gap: 14px; }
-    .foot a { font-weight: 800; text-decoration: none; }
-    .legal { display: flex; flex-wrap: wrap; gap: 8px 14px; }
-    @media (max-width: 480px) {
-      .wrap { width: min(1080px, calc(100% - 24px)); }
-      .wide-only { display: none !important; }
+    .foot { display: grid; gap: 20px; }
+    .foot strong { color: var(--ink); }
+    .foot p { margin: 6px 0 0; }
+    .foot a { color: var(--ink); font-weight: 800; text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
+    .foot nav { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+    .foot-note { margin: 12px 0 0; color: #5c5670; font-size: 13px; line-height: 1.45; font-weight: 600; }
+    .foot-note a { display: inline; min-height: 0; }
+    @media (max-width: 860px) {
+      nav.actions { display: none !important; }
       .menu-btn { display: inline-flex; }
     }
-    @media (min-width: 481px) {
+    @media (min-width: 861px) {
       .site-menu { display: none !important; }
-      .bar-inner { height: auto; max-height: none; min-height: 68px; }
+      .menu-btn { display: none !important; }
     }
     @media (min-width: 768px) {
-      .wrap { width: min(1080px, calc(100% - 48px)); }
       .tiles, .steps { grid-template-columns: 1fr 1fr; }
       .hero { padding-top: 40px; }
+      .foot { grid-template-columns: 1.4fr 1fr 1fr; }
     }
     @media (min-width: 1024px) {
       .hero-grid { grid-template-columns: 1.15fr .85fr; align-items: start; gap: 28px; }
@@ -132,10 +145,7 @@
       .price-card, .tile, .step, .company { padding: 22px 22px; }
     }
     @media (min-width: 1280px) {
-      .wrap { width: min(1120px, calc(100% - 64px)); }
-    }
-    @media (min-width: 1440px) {
-      .wrap { width: min(1120px, calc(100% - 80px)); }
+      .hero { padding-top: 48px; }
     }
     @media (hover: hover) and (pointer: fine) {
       .btn:hover { background: var(--accent-deep); }
@@ -148,24 +158,33 @@
 </head>
 <body>
   <a class="skip" href="#oferta">Przejdź do oferty</a>
-  <header class="bar">
+  <header class="bar" data-testid="sessly-header">
     <div class="wrap bar-inner">
-      <a class="brand" href="/">
+      <a class="brand" href="/" aria-label="Sessly, strona główna">
         <img src="/brand/sessly-mark.png" alt="" width="32" height="32" />
         <span>Sessly</span>
       </a>
-      <nav class="actions" aria-label="Główne">
-        <a class="link wide-only" href="/">Szukaj wizyty</a>
+      <nav class="actions" data-testid="sessly-nav-wide" aria-label="Główne">
+        <a class="link" href="/home">Szukaj</a>
+        <a class="link" href="/map">Mapa</a>
+        <a class="link" href="/favorites">Ulubione</a>
+        <a class="link" href="/appointments">Wizyty</a>
+        <a class="link" href="/dla-firm">Dla firm</a>
         <a class="link" href="/login">Zaloguj się</a>
-        <a class="btn wide-only" href="/register?role=business">Załóż konto salonu</a>
-        <button type="button" class="menu-btn" data-menu aria-expanded="false" aria-controls="site-menu" aria-label="Otwórz menu">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
+        <a class="btn" href="/register">Załóż konto</a>
       </nav>
+      <button type="button" class="menu-btn" data-testid="sessly-nav-toggle" data-menu aria-expanded="false" aria-controls="site-menu" aria-label="Otwórz menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </div>
-    <div id="site-menu" class="site-menu wrap" hidden>
-      <a href="/">Szukaj wizyty</a>
-      <a href="/register?role=business">Załóż konto salonu</a>
+    <div id="site-menu" class="site-menu wrap" data-testid="sessly-nav-drawer" hidden>
+      <a href="/home">Szukaj</a>
+      <a href="/map">Mapa</a>
+      <a href="/favorites">Ulubione</a>
+      <a href="/appointments">Wizyty</a>
+      <a href="/dla-firm">Dla firm</a>
+      <a href="/login">Zaloguj się</a>
+      <a href="/register">Załóż konto</a>
     </div>
   </header>
   <main id="oferta">
@@ -252,14 +271,27 @@
       </div>
     </section>
   </main>
-  <footer>
+  <footer class="site-footer" data-testid="sessly-footer">
     <div class="wrap foot">
-      <nav class="legal" aria-label="Informacje prawne">
-        <a href="/">Szukaj wizyty</a>
+      <div>
+        <strong>SESSLY sp. z o.o.</strong>
+        <p>ul. Wileńska 39 Box 99, 76-200 Słupsk<br />NIP 8393264130 · REGON 544267740 · KRS 0001228185</p>
+      </div>
+      <nav aria-label="Produkt">
+        <a href="/map">Mapa salonów</a>
+        <a href="/dla-firm">Dla firm</a>
+        <a href="/login">Zaloguj się</a>
+        <a href="/register">Załóż konto</a>
+      </nav>
+      <nav aria-label="Informacje prawne">
         <a href="/privacy">Polityka prywatności</a>
         <a href="/terms">Regulamin</a>
+        <a href="/cennik">Cennik</a>
+        <a href="/umowa-powierzenia">Umowa powierzenia</a>
+        <a href="/ranking">Kolejność wyników</a>
         <a href="/usun-konto">Usunięcie konta</a>
         <a href="mailto:support@sessly.pl">support@sessly.pl</a>
+        <p class="foot-note">Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap. <a href="/privacy#11">Polityka prywatności</a></p>
       </nav>
     </div>
   </footer>
