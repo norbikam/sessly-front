@@ -16,10 +16,8 @@ html { scrollbar-gutter: stable; }
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.94);
+  background: #fff;
   border-bottom: 1px solid #e6e1f0;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   font-family: Manrope, "Segoe UI", system-ui, sans-serif;
   color: #16141f;
 }
@@ -147,7 +145,12 @@ html { scrollbar-gutter: stable; }
 
 .sessly-drawer { border-top: 1px solid #e6e1f0; background: #fff; }
 .sessly-drawer[hidden] { display: none !important; }
-.sessly-drawer-inner { display: flex; flex-direction: column; padding-top: 4px; padding-bottom: 8px; }
+.sessly-drawer-inner {
+  display: flex;
+  flex-direction: column;
+  padding-top: 4px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
 .sessly-drawer-link {
   display: flex;
   align-items: center;
@@ -170,6 +173,27 @@ html.sessly-menu-open body {
 @media (max-width: 860px) {
   .sessly-nav { display: none !important; }
   .sessly-burger { display: inline-flex !important; }
+  html.sessly-menu-open .sessly-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #fff;
+  }
+  html.sessly-menu-open .sessly-drawer {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #fff;
+  }
 }
 @media (min-width: 861px) {
   .sessly-drawer { display: none !important; }

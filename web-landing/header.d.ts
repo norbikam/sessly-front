@@ -14,6 +14,8 @@ export type HeaderState = {
 
 export function headerHtml(state: HeaderState): string;
 
+export function closeSesslyMenu(root?: HTMLElement | null): void;
+
 export function bindSesslyHeader(
   root: HTMLElement,
   actions?: { onSignOut?: () => void },

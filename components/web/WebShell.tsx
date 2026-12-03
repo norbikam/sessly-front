@@ -3,7 +3,7 @@ import { Link, usePathname } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationsContext';
-import { bindSesslyHeader, headerHtml } from '../../web-landing/header';
+import { bindSesslyHeader, closeSesslyMenu, headerHtml } from '../../web-landing/header';
 import { WEB_CSS } from './webCss';
 
 function useWebAssets(pathname: string) {
@@ -77,6 +77,9 @@ export function WebShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     signOutRef.current = logout;
   }, [logout]);
+  useEffect(() => {
+    closeSesslyMenu(headerRef.current);
+  }, [pathname]);
   useEffect(() => {
     const node = headerRef.current;
     if (!node) return undefined;

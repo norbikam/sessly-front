@@ -121,7 +121,16 @@ function setMenu(root, open) {
   setScrollLock(open);
 }
 
+export function closeSesslyMenu(root) {
+  if (!root) {
+    setScrollLock(false);
+    return;
+  }
+  setMenu(root, false);
+}
+
 export function bindSesslyHeader(root, actions = {}) {
+  closeSesslyMenu(root);
   const onClick = (event) => {
     const target = event.target instanceof Element ? event.target : event.target?.parentElement;
     if (!target) return;
@@ -161,12 +170,15 @@ export function bindSesslyHeader(root, actions = {}) {
   const onKey = (event) => {
     if (event.key === 'Escape' && root.dataset.menuOpen === 'true') setMenu(root, false);
   };
+  const onPageShow = () => closeSesslyMenu(root);
   root.addEventListener('click', onClick);
   document.addEventListener('keydown', onKey);
+  window.addEventListener('pageshow', onPageShow);
   return () => {
     root.removeEventListener('click', onClick);
     document.removeEventListener('keydown', onKey);
-    setScrollLock(false);
+    window.removeEventListener('pageshow', onPageShow);
+    closeSesslyMenu(root);
   };
 }
 

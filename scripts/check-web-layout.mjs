@@ -160,6 +160,17 @@ try {
           return header ? header.getBoundingClientRect().top : 99;
         });
         if (Math.abs(headerTop) > 2) fail(label, `sticky nav is ${Math.round(headerTop)}px from the top while scrolling`);
+        if (item.path === '/map') {
+          const paint = await page.evaluate(() => {
+            const header = document.querySelector('[data-testid="sessly-header"], header.topbar');
+            const color = getComputedStyle(header).backgroundColor;
+            const match = color.match(/rgba?\(([^)]+)\)/);
+            const parts = match ? match[1].split(',').map((part) => Number(part.trim())) : [];
+            const alpha = parts.length === 4 ? parts[3] : 1;
+            return { color, alpha };
+          });
+          if (paint.alpha < 0.95) fail(label, `header background ${paint.color} is translucent`);
+        }
         await page.locator('[data-testid="sessly-footer"], .site-footer').first().scrollIntoViewIfNeeded();
         const seen = await page.evaluate(() => {
           const el = document.querySelector('[data-testid="sessly-footer"], .site-footer');
@@ -302,6 +313,29 @@ try {
         });
         if (opened.expanded !== 'true' || opened.glyph !== '✕') fail(label, `open menu glyph is "${opened.glyph}"`);
         if (!opened.locked) fail(label, 'open menu does not lock background scroll');
+        const menuFit = await page.evaluate(() => {
+          const drawer = document.querySelector('[data-testid="sessly-nav-drawer"]');
+          const link = [...(drawer ? drawer.querySelectorAll('a, button') : [])]
+            .find((el) => (el.textContent || '').includes('Załóż konto'));
+          if (!drawer || !link) return { missing: true };
+          if (link.getBoundingClientRect().bottom > window.innerHeight - 1) link.scrollIntoView({ block: 'nearest' });
+          const box = link.getBoundingClientRect();
+          const drawerBox = drawer.getBoundingClientRect();
+          return {
+            missing: false,
+            linkBottom: box.bottom,
+            linkTop: box.top,
+            view: window.innerHeight,
+            drawerBottom: drawerBox.bottom,
+            style: getComputedStyle(drawer).overscrollBehavior,
+          };
+        });
+        if (menuFit.missing) fail(label, 'open menu is missing Załóż konto');
+        else if (menuFit.linkBottom > menuFit.view + 1 || menuFit.linkTop < 0) {
+          fail(label, 'Załóż konto is outside the open menu viewport');
+        } else if (menuFit.drawerBottom > menuFit.view + 1) {
+          fail(label, 'open menu extends past the window');
+        }
         await toggle.click();
         const closed = await page.evaluate(() => getComputedStyle(document.documentElement).overflow);
         if (closed === 'hidden') fail(label, 'menu close leaves the page scroll locked');
@@ -313,8 +347,84 @@ try {
         const wide = await page.getByTestId('sessly-nav-wide').boundingBox();
         if (wide && wide.height > 0 && wide.width > 40) fail(label, 'desktop nav is still visible on a narrow screen');
       }
+      if (item.landing && width === 1280) {
+        const edges = await page.evaluate(() => {
+          const biz = document.querySelector('.biz');
+          const column = document.querySelector('.foot-grid');
+          if (!biz || !column) return { missing: true };
+          const pad = getComputedStyle(column);
+          const box = column.getBoundingClientRect();
+          const dark = biz.getBoundingClientRect();
+          return {
+            missing: false,
+            bizLeft: Math.round(dark.left),
+            bizRight: Math.round(dark.right),
+            contentLeft: Math.round(box.left + parseFloat(pad.paddingLeft)),
+            contentRight: Math.round(box.right - parseFloat(pad.paddingRight)),
+          };
+        });
+        if (edges.missing) fail(label, 'salon banner or footer column is missing');
+        else if (Math.abs(edges.bizLeft - edges.contentLeft) > 1 || Math.abs(edges.bizRight - edges.contentRight) > 1) {
+          fail(label, `salon banner ${edges.bizLeft}–${edges.bizRight} is off the column ${edges.contentLeft}–${edges.contentRight}`);
+        }
+      }
       await page.close();
     }
+  }
+
+  for (const item of [
+    { path: '/', landing: true },
+    { path: '/home', landing: false },
+  ]) {
+    const label = `427 short ${item.path}`;
+    const page = await browser.newPage({ viewport: { width: 427, height: 270 } });
+    await page.route('**/*', (request) => {
+      const url = request.request().url();
+      if (url.startsWith(origin)) return request.continue();
+      return request.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    });
+    await page.goto(`${origin}${item.path}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.waitForSelector('[data-testid="sessly-header-inner"]', { timeout: 8000 });
+    await page.waitForTimeout(250);
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await page.getByTestId('sessly-nav-toggle').click();
+    const before = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(80, 160);
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(80);
+    const after = await page.evaluate(() => {
+      const drawer = document.querySelector('[data-testid="sessly-nav-drawer"]');
+      const link = [...drawer.querySelectorAll('a')].find((el) => (el.textContent || '').includes('Załóż konto'));
+      const pageY = window.scrollY;
+      drawer.scrollTop = drawer.scrollHeight;
+      const box = link.getBoundingClientRect();
+      const drawerBox = drawer.getBoundingClientRect();
+      return {
+        scrollY: pageY,
+        locked: getComputedStyle(document.documentElement).overflow === 'hidden',
+        linkBottom: box.bottom,
+        linkTop: box.top,
+        drawerBottom: drawerBox.bottom,
+        view: window.innerHeight,
+        glyph: document.querySelector('[data-testid="sessly-nav-toggle"]').textContent.trim(),
+      };
+    });
+    if (!after.locked) fail(label, 'background scroll is not locked');
+    if (Math.abs(after.scrollY - before) > 1) fail(label, 'wheel over the menu moved the page');
+    if (after.linkBottom > after.view + 1 || after.linkTop < 0) fail(label, 'Załóż konto is cut off in the short menu');
+    if (after.drawerBottom > after.view + 1) fail(label, 'menu overlay is taller than the window');
+    if (after.glyph !== '✕') fail(label, `menu glyph is ${after.glyph}`);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="sessly-header-inner"]');
+    const reset = await page.evaluate(() => ({
+      open: document.documentElement.classList.contains('sessly-menu-open'),
+      overflow: getComputedStyle(document.documentElement).overflow,
+      expanded: document.querySelector('[data-testid="sessly-nav-toggle"]')?.getAttribute('aria-expanded'),
+    }));
+    if (reset.open || reset.overflow === 'hidden' || reset.expanded === 'true') {
+      fail(label, 'reload left the menu open or the page locked');
+    }
+    await page.close();
   }
 } finally {
   await browser.close();
