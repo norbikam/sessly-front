@@ -24,6 +24,9 @@ import { useResponsive } from '../../hooks/useResponsive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BookingModal from '../../components/booking/BookingModal';
 import OpeningHoursCard from '../../components/business/OpeningHoursCard';
+import { WebLightbox } from '../../components/salon/WebLightbox';
+import type { LightboxImage } from '../../components/salon/lightboxTypes';
+import { WebSalonCover } from '../../components/salon/WebSalonCover';
 import { Business, Review, Service, ServiceOption } from '../../types/api';
 import { formatMoney, formatServicePrice, getServicePrice, isIndividuallyPriced } from '../../utils/currency';
 import { localizedDescription, localizedName } from '../../utils/localized';
@@ -126,6 +129,7 @@ export default function BusinessDetailScreen() {
   const [loginPromptVisible, setLoginPromptVisible] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ type: 'business' | 'review' | 'image'; id: string; label: string } | null>(null);
   const [previewImage, setPreviewImage] = useState<{ id: string; url: string } | null>(null);
+  const [webPreview, setWebPreview] = useState<{ images: LightboxImage[]; index: number } | null>(null);
   const [serviceQuery, setServiceQuery] = useState('');
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
   // Preview shows customer UI for owners; real booking stays for customers/guests.
@@ -137,6 +141,10 @@ export default function BusinessDetailScreen() {
     const loadBusiness = async () => {
       try {
         const data = await getBusinessDetail(String(id));
+        if (!data || Array.isArray(data) || !data.id) {
+          setBusiness(null);
+          return;
+        }
         setBusiness(data);
         setReviews(await getBusinessReviews(data.slug));
         if (isLoggedIn && user?.role === 'customer') {
@@ -431,10 +439,26 @@ export default function BusinessDetailScreen() {
   const favorite = isFavorite(businessId);
 
   const coverUri = business.cover_image || null;
-
   const publicName = localizedName(business, language) || business.name;
   const publicDescription = localizedDescription(business, language)
     || `${publicName} — rezerwacja wizyt w Sessly.`;
+  const web = Platform.OS === 'web';
+  const salonMedia: LightboxImage[] = [
+    ...(coverUri ? [{ id: 'cover', url: coverUri, label: `${publicName} — zdjęcie` }] : []),
+    ...(business.logo_url ? [{ id: 'logo', url: business.logo_url, label: `${publicName} — logo` }] : []),
+    ...((business.images || [])
+      .filter((image) => image.url && !(image.is_cover && coverUri))
+      .map((image) => ({ id: String(image.id), url: image.url, label: image.caption || `${publicName} — galeria` }))),
+  ];
+  const serviceMedia: LightboxImage[] = services.flatMap((service) => (
+    service.image_url
+      ? [{ id: `service-${service.id}`, url: service.image_url, label: localizedName(service, language) || service.name }]
+      : []
+  ));
+  const openWebGallery = (images: LightboxImage[], index: number) => {
+    if (!images.length) return;
+    setWebPreview({ images, index: Math.max(0, Math.min(index, images.length - 1)) });
+  };
 
   return (
     <View style={styles.container}>
@@ -460,7 +484,13 @@ export default function BusinessDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={isDesktop ? [styles.desktopShell, { maxWidth: shellMax }] : undefined}>
-        {/* Baner — osobno od logo */}
+        {web ? (
+          <WebSalonCover
+            uri={coverUri}
+            label={publicName}
+            onOpen={coverUri ? () => openWebGallery(salonMedia, 0) : undefined}
+          />
+        ) : (
         <View style={[styles.coverImage, isDesktop && styles.coverImageDesktop, { backgroundColor: business.brand_color || '#B8A3E0' }]}>
           {coverUri ? (
             <Image
@@ -492,12 +522,23 @@ export default function BusinessDetailScreen() {
             </View>
           </View>
         </View>
+        )}
 
         {/* Główne informacje */}
         <View style={[styles.mainInfoCard, isDesktop && styles.webCard]}>
           <View style={styles.titleRow}>
             {business.logo_url ? (
-              <Image source={{ uri: business.logo_url }} style={styles.logoAvatar} contentFit="cover" />
+              web ? (
+                <TouchableOpacity
+                  onPress={() => openWebGallery(salonMedia, salonMedia.findIndex((item) => item.id === 'logo'))}
+                  accessibilityRole="button"
+                  accessibilityLabel="Powiększ logo salonu"
+                >
+                  <Image source={{ uri: business.logo_url }} style={styles.logoAvatar} contentFit="contain" />
+                </TouchableOpacity>
+              ) : (
+                <Image source={{ uri: business.logo_url }} style={styles.logoAvatar} contentFit="cover" />
+              )
             ) : (
               <View style={[styles.logoAvatar, styles.logoAvatarFallback, { backgroundColor: business.brand_color || '#EDE9FE' }]}>
                 <Text style={styles.logoAvatarLetter}>{(business.name || '?').slice(0, 1).toUpperCase()}</Text>
@@ -582,10 +623,21 @@ export default function BusinessDetailScreen() {
                 {galleryImages.map((image) => (
                   <TouchableOpacity
                     key={image.id}
-                    onPress={() => setPreviewImage({ id: String(image.id), url: image.url })}
+                    onPress={() => {
+                      if (web) {
+                        const index = salonMedia.findIndex((item) => item.id === String(image.id));
+                        openWebGallery(salonMedia, index === -1 ? 0 : index);
+                        return;
+                      }
+                      setPreviewImage({ id: String(image.id), url: image.url });
+                    }}
                     accessibilityLabel="Powiększ zdjęcie"
                   >
-                    <Image source={{ uri: image.url }} style={styles.galleryImage} contentFit="cover" />
+                    <Image
+                      source={{ uri: image.url }}
+                      style={[styles.galleryImage, web && styles.galleryImageWeb]}
+                      contentFit={web ? 'contain' : 'cover'}
+                    />
                   </TouchableOpacity>
                 ))}
               </ScrollView>
@@ -658,7 +710,7 @@ export default function BusinessDetailScreen() {
                   </TouchableOpacity>
 
                   {!collapsed ? (
-                    <View style={[styles.serviceGrid, isDesktop && styles.serviceGridDesktop]}>
+                    <View style={[styles.serviceGrid, (isDesktop || web) && styles.serviceGridDesktop]}>
                       {group.services.map((service: Service) => {
                         const options = activeServiceOptions(service);
                         const inCart = cart.some((item) => String(item.service.id) === String(service.id));
@@ -666,28 +718,50 @@ export default function BusinessDetailScreen() {
                           service.promotional_price_amount
                           && (!service.promotion_valid_until || new Date(service.promotion_valid_until) >= new Date())
                         );
+                        const ServiceCard = web ? View : TouchableOpacity;
                         return (
-                          <TouchableOpacity
+                          <ServiceCard
                             key={service.id}
                             style={[
                               styles.serviceItem,
                               isDesktop && styles.serviceItemDesktop,
                               isDesktop && { flexBasis: serviceBasis },
+                              web && styles.serviceItemWeb,
                               inCart && styles.serviceItemActive,
                             ]}
-                            onPress={() => handleBook(service)}
-                            activeOpacity={0.7}
-                            disabled={!showCustomerUi}
+                            {...(web ? {} : {
+                              onPress: () => handleBook(service),
+                              activeOpacity: 0.7,
+                              disabled: !showCustomerUi,
+                            })}
                           >
-                            <View style={[styles.serviceMain, isDesktop && styles.serviceMainDesktop]}>
+                            <View style={[styles.serviceMain, (isDesktop || web) && styles.serviceMainDesktop]}>
                             {service.image_url ? (
-                              <Image
-                                source={{ uri: service.image_url }}
-                                style={[styles.serviceThumb, isDesktop && styles.serviceThumbDesktop]}
-                                contentFit="cover"
-                              />
-                            ) : isDesktop ? (
-                              <View style={[styles.serviceThumb, styles.serviceThumbDesktop, styles.serviceThumbFallback]}>
+                              web ? (
+                                <Pressable
+                                  onPress={() => {
+                                    const index = serviceMedia.findIndex((item) => item.id === `service-${service.id}`);
+                                    openWebGallery(serviceMedia, index === -1 ? 0 : index);
+                                  }}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={`Powiększ zdjęcie usługi ${localizedName(service, language)}`}
+                                  style={styles.serviceThumbWeb}
+                                >
+                                  <Image
+                                    source={{ uri: service.image_url }}
+                                    style={styles.serviceThumbFill}
+                                    contentFit="contain"
+                                  />
+                                </Pressable>
+                              ) : (
+                                <Image
+                                  source={{ uri: service.image_url }}
+                                  style={[styles.serviceThumb, isDesktop && styles.serviceThumbDesktop]}
+                                  contentFit="cover"
+                                />
+                              )
+                            ) : isDesktop || web ? (
+                              <View style={[styles.serviceThumb, web ? styles.serviceThumbWeb : styles.serviceThumbDesktop, styles.serviceThumbFallback]}>
                                 <Ionicons name="cut-outline" size={28} color="#A78BFA" />
                               </View>
                             ) : null}
@@ -732,6 +806,22 @@ export default function BusinessDetailScreen() {
                             </View>
 
                             {showCustomerUi ? (
+                              web ? (
+                                <TouchableOpacity
+                                  style={[styles.bookBtn, isDesktop && styles.bookBtnDesktop, web && styles.bookBtnDesktop, inCart && styles.bookBtnActive]}
+                                  onPress={() => handleBook(service)}
+                                  disabled={!canBook}
+                                  accessibilityRole="button"
+                                >
+                                  <Text style={[styles.bookBtnText, inCart && { color: '#fff' }]}>
+                                    {inCart
+                                      ? t('booking.inCart')
+                                      : options.length
+                                        ? t('booking.chooseOption')
+                                        : t('booking.add')}
+                                  </Text>
+                                </TouchableOpacity>
+                              ) : (
                               <View style={[styles.bookBtn, isDesktop && styles.bookBtnDesktop, inCart && styles.bookBtnActive]}>
                                 <Text style={[styles.bookBtnText, inCart && { color: '#fff' }]}>
                                   {inCart
@@ -741,8 +831,9 @@ export default function BusinessDetailScreen() {
                                       : t('booking.add')}
                                 </Text>
                               </View>
+                              )
                             ) : null}
-                          </TouchableOpacity>
+                          </ServiceCard>
                         );
                       })}
                     </View>
@@ -944,6 +1035,24 @@ export default function BusinessDetailScreen() {
         onConfirm={goToLogin}
       />
 
+      {web ? (
+        <WebLightbox
+          images={webPreview?.images || []}
+          index={webPreview ? webPreview.index : null}
+          onClose={() => setWebPreview(null)}
+          onIndex={(index) => setWebPreview((current) => current ? { ...current, index } : current)}
+          onReport={(image) => {
+            if (!business) return;
+            const galleryIds = new Set((business.images || []).map((item) => String(item.id)));
+            if (galleryIds.has(image.id)) {
+              setReportTarget({ type: 'image', id: image.id, label: image.label || `${business.name} · zdjęcie` });
+            } else {
+              setReportTarget({ type: 'business', id: String(business.id), label: business.name });
+            }
+            setWebPreview(null);
+          }}
+        />
+      ) : (
       <Modal visible={Boolean(previewImage)} transparent animationType="fade" onRequestClose={() => setPreviewImage(null)}>
         <View style={styles.photoOverlay}>
           <TouchableOpacity style={styles.photoClose} onPress={() => setPreviewImage(null)}>
@@ -964,6 +1073,7 @@ export default function BusinessDetailScreen() {
           </TouchableOpacity>
         </View>
       </Modal>
+      )}
 
       <ContentReportModal
         visible={Boolean(reportTarget)}
@@ -1082,6 +1192,30 @@ const styles = StyleSheet.create({
     marginRight: 0,
     marginBottom: 12,
     borderRadius: 14,
+  },
+  serviceThumbWeb: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    borderRadius: 14,
+    backgroundColor: '#F3EEFE',
+    overflow: 'hidden',
+    marginBottom: 12,
+  },
+  serviceThumbFill: { width: '100%', height: '100%' },
+  serviceItemWeb: {
+    flexGrow: 1,
+    flexBasis: 280,
+    maxWidth: '100%',
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E6E1F0',
+    padding: 14,
+  },
+  galleryImageWeb: {
+    width: 280,
+    height: 210,
+    backgroundColor: '#F3EEFE',
   },
   serviceThumbFallback: { alignItems: 'center', justifyContent: 'center' },
   infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 20, gap: 6 },
