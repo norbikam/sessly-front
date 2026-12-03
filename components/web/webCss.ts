@@ -1,8 +1,110 @@
 /** Website chrome. Injected only from the web layout. */
 export const WEB_CSS = `
-[data-testid="sessly-shell"] { font-family: Manrope, "Segoe UI", system-ui, sans-serif; color: #16141f; background: #f5f3f8; }
-[data-testid="sessly-shell"] a { color: inherit; }
+/* Expo's static shell sets html/body/#root to height 100% and overflow hidden,
+   which clips every page and swallows the wheel. The document itself scrolls. */
+html, body {
+  height: auto !important;
+  min-height: 100%;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+#root {
+  height: auto !important;
+  min-height: 100%;
+  overflow: visible !important;
+  display: block !important;
+}
+[data-testid="sessly-shell"] {
+  font-family: Manrope, "Segoe UI", system-ui, sans-serif;
+  color: #16141f;
+  background: #f5f3f8;
+  min-height: 100vh;
+  height: auto !important;
+  overflow: visible !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+[data-testid="sessly-main"] {
+  flex: none !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+[data-testid="sessly-shell"] a { color: inherit; text-decoration: none; }
 [data-testid="sessly-nav-toggle"] { display: none; }
+a[aria-label="Sessly, strona główna"] {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 44px;
+}
+[data-testid="sessly-nav-wide"] {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+}
+[data-testid="sessly-nav-wide"] a,
+[data-testid="sessly-account"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 44px !important;
+  line-height: 1 !important;
+}
+[data-testid="salon-card-grid"] {
+  width: 100%;
+  max-width: 360px;
+}
+[data-testid="salon-card-grid"] [data-testid="salon-media"] {
+  width: 100%;
+  height: 200px !important;
+  max-height: 200px !important;
+  aspect-ratio: 16 / 9 !important;
+  overflow: hidden;
+}
+[data-testid="salon-card-feature"] {
+  width: 100%;
+  max-height: none;
+}
+[data-testid="salon-card-feature"] > a {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+  width: 100%;
+  min-height: 280px;
+}
+[data-testid="salon-card-feature"] [data-testid="salon-media"] {
+  width: 54% !important;
+  max-width: 54%;
+  flex: none !important;
+  height: 320px !important;
+  max-height: 340px !important;
+  aspect-ratio: auto !important;
+}
+[data-testid="salon-card-feature"] [data-testid="salon-body"] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 28px 24px;
+}
+[data-testid="salon-media"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+@media (max-width: 767px) {
+  [data-testid="salon-card-feature"] > a { flex-direction: column !important; min-height: 0; }
+  [data-testid="salon-card-feature"] [data-testid="salon-media"] {
+    width: 100% !important;
+    max-width: 100%;
+    height: auto !important;
+    max-height: 220px !important;
+    aspect-ratio: 16 / 9 !important;
+  }
+}
 @media (max-width: 860px) {
   [data-testid="sessly-nav-wide"] { display: none !important; }
   [data-testid="sessly-nav-toggle"] { display: flex !important; }

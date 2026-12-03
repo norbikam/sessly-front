@@ -75,7 +75,7 @@ export default function WebRootLayout() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#f5f3f8' },
+  root: { flexGrow: 1, backgroundColor: '#f5f3f8', minHeight: '100%' },
   stack: { flex: 1 },
   boundary: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: '#f5f3f8' },
   boundaryTitle: { fontSize: 22, fontWeight: '800', color: '#16141f', marginBottom: 8 },

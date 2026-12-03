@@ -1,0 +1,214 @@
+/**
+ * Production web export: the document scrolls, the nav shares one baseline,
+ * and nothing overflows sideways. Runs against dist the way Vercel serves it.
+ */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dist = path.join(root, 'dist');
+const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+
+const customer = {
+  id: '1', username: 'norbert', first_name: 'Norbert', email: 'norbert@example.com',
+  email_verified: true, role: 'customer',
+};
+const owner = { ...customer, role: 'business_owner' };
+const salon = {
+  id: '9', name: 'CleoMed', slug: 'cleomed', category: 'beauty',
+  category_label: 'Uroda i kosmetyka', city: 'Słupsk', address_line1: 'Wileńska 39/99',
+  description: 'Twoje piękno w dobrych rękach', services_count: 32,
+  services: [{ id: 's1', name: 'Zabieg', duration_minutes: 60, price_amount: '100', is_active: true, options: [] }],
+  images: [], timezone: 'Europe/Warsaw', country: 'PL', postal_code: '76-200',
+  created_at: '2024-01-01T00:00:00Z', updated_at: '2024-01-01T00:00:00Z',
+};
+const list = { count: 1, next: null, previous: null, results: [salon] };
+
+const widths = [1440, 1280, 1024, 768, 390];
+const cases = [
+  { path: '/', user: null, landing: true },
+  { path: '/home', user: customer },
+  { path: '/home', user: null },
+  { path: '/favorites', user: customer },
+  { path: '/appointments', user: customer },
+  { path: '/map', user: customer },
+  { path: '/account', user: customer },
+  { path: '/login', user: null },
+  { path: '/register', user: null },
+  { path: '/business/cleomed', user: customer },
+  { path: '/category/beauty', user: null },
+  { path: '/business/subscription', user: owner },
+];
+
+function isFile(candidate) {
+  return fs.existsSync(candidate) && fs.statSync(candidate).isFile();
+}
+function staticFile(pathname) {
+  const relative = decodeURIComponent(pathname).replace(/^\/+/, '').replace(/\/+$/, '');
+  if (!relative) return path.join(dist, 'index.html');
+  for (const candidate of [path.join(dist, relative), path.join(dist, `${relative}.html`), path.join(dist, relative, 'index.html')]) {
+    if (isFile(candidate)) return candidate;
+  }
+  return null;
+}
+function sourceRegex(source) {
+  const pattern = source.replace(/\/:([A-Za-z0-9_]+)(\((?:\\.|[^()]|\([^)]*\))*\))?/g, (_, _name, group) => {
+    const body = group ? group.slice(1, -1) : '[^/]+';
+    return `/(${body})`;
+  });
+  return new RegExp(`^${pattern}$`);
+}
+function resolveFile(urlPath) {
+  const pathname = decodeURIComponent(urlPath.split('?')[0]) || '/';
+  const file = staticFile(pathname);
+  if (file) return file;
+  for (const rule of vercel.rewrites || []) {
+    if (!sourceRegex(rule.source).test(pathname)) continue;
+    const html = path.join(dist, `${rule.destination.replace(/^\//, '')}.html`);
+    if (isFile(html)) return html;
+  }
+  return null;
+}
+function contentType(file) {
+  if (file.endsWith('.js')) return 'text/javascript';
+  if (file.endsWith('.css')) return 'text/css';
+  if (file.endsWith('.html')) return 'text/html';
+  if (file.endsWith('.woff2')) return 'font/woff2';
+  if (file.endsWith('.png')) return 'image/png';
+  return 'application/octet-stream';
+}
+
+if (!isFile(path.join(dist, 'index.html'))) {
+  console.error('Missing dist/. Export the web build first.');
+  process.exit(1);
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url || '/', 'http://127.0.0.1');
+  const file = resolveFile(url.pathname);
+  if (!file) { res.writeHead(404); res.end('missing'); return; }
+  res.writeHead(200, { 'content-type': contentType(file) });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const { port } = server.address();
+const origin = `http://127.0.0.1:${port}`;
+const browser = await chromium.launch({ args: ['--disable-web-security'] }).catch(() => chromium.launch({ channel: 'chrome', args: ['--disable-web-security'] }));
+const failures = [];
+
+function fail(label, message) {
+  failures.push(`${label}: ${message}`);
+}
+
+try {
+  for (const width of widths) {
+    for (const item of cases) {
+      const label = `${width} ${item.user ? item.user.role : 'guest'} ${item.path}`;
+      const page = await browser.newPage({ viewport: { width, height: 800 } });
+      if (item.user) {
+        await page.addInitScript((user) => {
+          localStorage.setItem('user', JSON.stringify(user));
+          localStorage.setItem('refresh_token', 'refresh-test');
+          sessionStorage.setItem('access_token', 'access-test');
+        }, item.user);
+      }
+      await page.route('**/*', (request) => {
+        const url = request.request().url();
+        if (url.startsWith(origin)) return request.continue();
+        const json = (body) => request.fulfill({ status: 200, contentType: 'application/json', body });
+        if (url.includes('/users/me')) return json(JSON.stringify(item.user || customer));
+        if (url.includes('/token/refresh')) return json(JSON.stringify({ access: 'access-test', refresh: 'refresh-test' }));
+        if (url.includes('/users/favorites')) return json(JSON.stringify([salon]));
+        if (/\/businesses\/[^/]+\/?$/.test(url)) return json(JSON.stringify(salon));
+        if (url.includes('/businesses/')) return json(JSON.stringify(list));
+        return json('[]');
+      });
+      await page.goto(`${origin}${item.path}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await page.waitForTimeout(500);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (overflow > 2) fail(label, `horizontal overflow ${overflow}px`);
+
+      const scroll = await page.evaluate(() => {
+        const el = document.querySelector('[data-testid="sessly-footer"], .site-footer');
+        if (!el) return { missing: true };
+        const rect = el.getBoundingClientRect();
+        return {
+          missing: false,
+          bottom: rect.bottom,
+          view: window.innerHeight,
+          scrollHeight: document.documentElement.scrollHeight,
+        };
+      });
+      if (scroll.missing) fail(label, 'no footer to scroll to');
+      else if (scroll.bottom > scroll.view + 8 && scroll.scrollHeight <= scroll.view + 8) {
+        fail(label, 'page is clipped and does not scroll');
+      } else if (scroll.scrollHeight > scroll.view + 40) {
+        await page.mouse.move(24, 24);
+        await page.mouse.wheel(0, 900);
+        await page.waitForTimeout(120);
+        const moved = await page.evaluate(() => window.scrollY);
+        if (moved < 20) fail(label, 'mouse wheel did not scroll the document');
+        await page.locator('[data-testid="sessly-footer"], .site-footer').first().scrollIntoViewIfNeeded();
+        const seen = await page.evaluate(() => {
+          const el = document.querySelector('[data-testid="sessly-footer"], .site-footer');
+          const rect = el.getBoundingClientRect();
+          return rect.top < window.innerHeight && rect.bottom > 0;
+        });
+        if (!seen) fail(label, 'footer is not visible after scrolling');
+      }
+
+      if (!item.landing) {
+        const structure = await page.evaluate(() => {
+          const main = document.querySelector('[data-testid="sessly-main"]');
+          const footer = document.querySelector('[data-testid="sessly-footer"]');
+          if (!main || !footer) return { mainH: 0, gap: -999 };
+          const mainBox = main.getBoundingClientRect();
+          const footerBox = footer.getBoundingClientRect();
+          return { mainH: mainBox.height, gap: footerBox.top - mainBox.bottom };
+        });
+        if (structure.mainH < 80) fail(label, 'main content collapsed');
+        if (structure.gap < -8) fail(label, 'footer overlaps the page');
+      }
+
+      if (!item.landing && width >= 900) {
+        const nav = await page.evaluate(() => {
+          const brand = document.querySelector('a[aria-label="Sessly, strona główna"]');
+          const kids = brand ? [...brand.children].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2) : [];
+          const links = [...document.querySelectorAll('[data-testid="sessly-nav-wide"] a')]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 2 && r.height > 2)
+            .map((r) => r.y + r.height / 2);
+          return {
+            kids: kids.map((r) => ({ x: r.x, mid: r.y + r.height / 2 })),
+            spread: links.length ? Math.max(...links) - Math.min(...links) : 99,
+          };
+        });
+        if (nav.kids.length >= 2) {
+          const [icon, word] = nav.kids;
+          if (word.x < icon.x + 8) fail(label, 'logo word is not beside the mark');
+          if (Math.abs(icon.mid - word.mid) > 8) fail(label, 'logo word is off the mark baseline');
+        } else fail(label, 'brand mark and word are not both visible');
+        if (nav.spread > 8) fail(label, `nav items are not on one baseline (${Math.round(nav.spread)}px)`);
+      }
+      if (!item.landing && width <= 768) {
+        const toggle = await page.getByTestId('sessly-nav-toggle').boundingBox();
+        if (!toggle || toggle.width < 20) fail(label, 'hamburger is missing');
+        const wide = await page.getByTestId('sessly-nav-wide').boundingBox();
+        if (wide && wide.height > 0 && wide.width > 40) fail(label, 'desktop nav is still visible on a narrow screen');
+      }
+      await page.close();
+    }
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+if (failures.length) {
+  console.error(failures.join('\n'));
+  process.exit(1);
+}
+console.log(`web layout check passed (${widths.length} widths, ${cases.length} pages)`);

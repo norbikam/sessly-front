@@ -13,7 +13,7 @@ const NAV = [
   { href: '/appointments', label: 'Wizyty' },
 ] as const;
 
-function useWebAssets() {
+function useWebAssets(pathname: string) {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const fontId = 'sessly-web-font';
@@ -32,11 +32,42 @@ function useWebAssets() {
       document.head.appendChild(style);
     }
   }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const root = document.querySelector('[data-testid="sessly-main"]');
+    if (!root) return undefined;
+    const release = () => {
+      root.querySelectorAll('div').forEach((node) => {
+        const el = node as HTMLElement;
+        if (el.closest('[role="dialog"]') || el.getAttribute('aria-modal') === 'true') return;
+        const style = getComputedStyle(el);
+        const pinned = style.position === 'absolute'
+          && style.top === '0px'
+          && style.bottom === '0px'
+          && style.left === '0px'
+          && style.right === '0px';
+        if (!pinned) return;
+        el.style.setProperty('position', 'relative', 'important');
+        el.style.setProperty('top', 'auto', 'important');
+        el.style.setProperty('right', 'auto', 'important');
+        el.style.setProperty('bottom', 'auto', 'important');
+        el.style.setProperty('left', 'auto', 'important');
+        el.style.setProperty('height', 'auto', 'important');
+        el.style.setProperty('overflow', 'visible', 'important');
+        el.style.setProperty('flex', 'none', 'important');
+      });
+    };
+    release();
+    const observer = new MutationObserver(release);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [pathname]);
 }
 
 export function WebShell({ children }: { children: ReactNode }) {
-  useWebAssets();
   const pathname = usePathname();
+  useWebAssets(pathname);
   const { user, isLoggedIn, isLoading, logout } = useAuth();
   const { unreadCount } = useNotifications();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -81,9 +112,10 @@ export function WebShell({ children }: { children: ReactNode }) {
             {isLoading ? <View style={styles.slot} /> : isLoggedIn ? (
               <View style={styles.accountWrap}>
                 <Link href="/account/notifications" style={styles.bell} accessibilityLabel="Powiadomienia">
-                  <Text style={styles.bellText}>Powiadomienia{unreadCount > 0 ? ` (${unreadCount > 9 ? '9+' : unreadCount})` : ''}</Text>
+                  {`Powiadomienia${unreadCount > 0 ? ` (${unreadCount > 9 ? '9+' : unreadCount})` : ''}`}
                 </Link>
                 <Pressable
+                  testID="sessly-account"
                   style={styles.accountBtn}
                   onPress={() => setAccountOpen((open) => !open)}
                   accessibilityRole="button"
@@ -161,7 +193,17 @@ export function WebShell({ children }: { children: ReactNode }) {
           </View>
         ) : null}
       </View>
-      <View style={styles.main}>{children}</View>
+      <View style={styles.main} testID="sessly-main">{children}</View>
+      <View style={styles.footer} testID="sessly-footer">
+        <Text style={styles.footerStrong}>SESSLY sp. z o.o.</Text>
+        <Text style={styles.footerNote}>ul. Wileńska 39 Box 99, 76-200 Słupsk</Text>
+        <View style={styles.footerLinks}>
+          <Link href="/privacy" style={styles.footerLink}>Prywatność</Link>
+          <Link href="/terms" style={styles.footerLink}>Regulamin</Link>
+          <Link href="/dla-firm" style={styles.footerLink}>Dla firm</Link>
+          <Link href="/map" style={styles.footerLink}>Mapa</Link>
+        </View>
+      </View>
     </View>
   );
 }
@@ -193,7 +235,7 @@ export function WebPage({
 }
 
 const styles = StyleSheet.create({
-  shell: { flex: 1, backgroundColor: '#f5f3f8' },
+  shell: { backgroundColor: '#f5f3f8', minHeight: '100%' },
   header: {
     backgroundColor: 'rgba(255,255,255,0.96)',
     borderBottomWidth: 1,
@@ -213,7 +255,7 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingRight: 8 },
   mark: { width: 32, height: 32, borderRadius: 8 },
   brandText: { fontSize: 18, fontWeight: '800', color: '#16141f', letterSpacing: -0.4 },
-  wide: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, flexWrap: 'wrap' },
+  wide: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, flexWrap: 'nowrap' },
   link: {
     minHeight: 44,
     paddingHorizontal: 10,
@@ -239,8 +281,15 @@ const styles = StyleSheet.create({
   guest: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   slot: { width: 88, height: 44 },
   accountWrap: { flexDirection: 'row', alignItems: 'center', position: 'relative', gap: 4 },
-  bell: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  bellText: { color: '#16141f', fontWeight: '800', fontSize: 14 },
+  bell: {
+    minHeight: 44,
+    height: 44,
+    paddingHorizontal: 8,
+    color: '#16141f',
+    fontWeight: '800',
+    fontSize: 15,
+    lineHeight: 44,
+  },
   accountBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 8, borderRadius: 999 },
   avatar: { width: 32, height: 32, borderRadius: 16 },
   avatarFallback: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#f3eefe', alignItems: 'center', justifyContent: 'center' },
@@ -276,8 +325,21 @@ const styles = StyleSheet.create({
   burgerIcon: { fontSize: 22, fontWeight: '700', color: '#16141f' },
   drawer: { borderTopWidth: 1, borderTopColor: '#e6e1f0', backgroundColor: '#fff', paddingHorizontal: 16, paddingBottom: 8 },
   drawerLink: { minHeight: 44, justifyContent: 'center', fontWeight: '800', color: '#16141f', fontSize: 16 },
-  main: { flex: 1, width: '100%', maxWidth: 1180, alignSelf: 'center' },
-  page: { flex: 1, paddingHorizontal: 16, paddingTop: 22, paddingBottom: 28 },
+  main: { width: '100%', maxWidth: 1180, alignSelf: 'center' },
+  footer: {
+    marginTop: 28,
+    paddingVertical: 28,
+    paddingHorizontal: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#e6e1f0',
+    backgroundColor: '#fff',
+    gap: 6,
+  },
+  footerStrong: { fontWeight: '800', color: '#16141f' },
+  footerNote: { color: '#3f3a4c', fontWeight: '600' },
+  footerLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 8 },
+  footerLink: { fontWeight: '800', color: '#16141f', minHeight: 32 },
+  page: { paddingHorizontal: 16, paddingTop: 22, paddingBottom: 28 },
   h1: { fontSize: 32, fontWeight: '800', letterSpacing: -0.6, color: '#16141f' },
   lede: { marginTop: 8, color: '#3f3a4c', fontSize: 16, fontWeight: '600', maxWidth: 640 },
 });

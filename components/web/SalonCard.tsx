@@ -18,15 +18,17 @@ type Props = {
   salon: SalonCardData;
   favorite?: boolean;
   onToggleFavorite?: () => void;
+  /** Desktop home: image on the left, details on the right, like the landing. */
+  featured?: boolean;
 };
 
-export function SalonCard({ salon, favorite, onToggleFavorite }: Props) {
+export function SalonCard({ salon, favorite, onToggleFavorite, featured = false }: Props) {
   const initial = (salon.name || '?').trim().charAt(0).toUpperCase();
   const place = [salon.address, salon.city].filter(Boolean).join(', ') || salon.city || '';
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, featured && styles.feature]} testID={featured ? 'salon-card-feature' : 'salon-card-grid'}>
       <Link href={`/business/${salon.slug}` as never} style={styles.hit} accessibilityLabel={salon.name}>
-        <View style={styles.media}>
+        <View style={[styles.media, featured && styles.featureMedia]} testID="salon-media">
           {salon.cover ? (
             <Image source={{ uri: salon.cover }} style={styles.photo} contentFit="cover" contentPosition="top center" />
           ) : (
@@ -35,7 +37,7 @@ export function SalonCard({ salon, favorite, onToggleFavorite }: Props) {
             </View>
           )}
         </View>
-        <View style={styles.body}>
+        <View style={styles.body} testID="salon-body">
           {salon.category ? <Text style={styles.kicker}>{salon.category}</Text> : null}
           <Text style={styles.name} numberOfLines={2}>{salon.name}</Text>
           {salon.description ? <Text style={styles.desc} numberOfLines={2}>{salon.description}</Text> : null}
@@ -91,8 +93,9 @@ export function salonCardFromBusiness(business: {
 
 const styles = StyleSheet.create({
   card: {
-    flex: 1,
-    minWidth: 260,
+    flexGrow: 0,
+    width: '100%',
+    maxWidth: 360,
     backgroundColor: '#fff',
     borderRadius: 18,
     borderWidth: 1,
@@ -100,8 +103,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
+  feature: { maxWidth: '100%', width: '100%' },
   hit: { flex: 1 },
-  media: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#e6ebef', overflow: 'hidden' },
+  media: { width: '100%', aspectRatio: 16 / 9, maxHeight: 220, backgroundColor: '#e6ebef', overflow: 'hidden' },
+  featureMedia: { maxHeight: 340 },
   photo: { width: '100%', height: '100%' },
   fallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f3eefe' },
   fallbackText: { fontSize: 32, fontWeight: '800', color: '#6d28d9' },
