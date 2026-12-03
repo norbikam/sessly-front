@@ -1,8 +1,223 @@
 /** Website chrome. Injected only from the web layout. */
 export const WEB_CSS = `
-[data-testid="sessly-shell"] { font-family: Manrope, "Segoe UI", system-ui, sans-serif; color: #16141f; background: #f5f3f8; }
-[data-testid="sessly-shell"] a { color: inherit; }
+/* Expo's static shell sets html/body/#root to height 100% and overflow hidden,
+   which clips every page and swallows the wheel. The document itself scrolls. */
+html, body {
+  height: auto !important;
+  min-height: 100%;
+  /* overflow other than visible on these boxes disables position: sticky
+     for every header nested inside the app shell. */
+  overflow-x: visible !important;
+  overflow-y: visible !important;
+}
+html { scrollbar-gutter: stable; }
+html.sessly-menu-open,
+html.sessly-menu-open body {
+  overflow: hidden !important;
+}
+#root {
+  height: auto !important;
+  min-height: 100%;
+  overflow: visible !important;
+  display: block !important;
+}
+[data-testid="sessly-shell"] {
+  font-family: Manrope, "Segoe UI", system-ui, sans-serif;
+  color: #16141f;
+  background: #f5f3f8;
+  min-height: 100vh;
+  height: auto !important;
+  overflow: visible !important;
+  display: flex !important;
+  flex-direction: column !important;
+  -webkit-font-smoothing: antialiased;
+}
+[data-testid="sessly-shell"] * {
+  font-family: Manrope, "Segoe UI", system-ui, sans-serif !important;
+}
+/* Icon glyphs live in their own families. The rule above would paint them as empty boxes. */
+[data-testid="sessly-shell"] [style*="material"] { font-family: material !important; }
+[data-testid="sessly-shell"] [style*="material-community"] { font-family: material-community !important; }
+[data-testid="sessly-shell"] [style*="ionicons"] { font-family: ionicons !important; }
+[data-testid="sessly-shell"] [style*="feather"] { font-family: feather !important; }
+[data-testid="sessly-shell"] [style*="FontAwesome"] { font-family: FontAwesome !important; }
+[data-testid="sessly-shell"] [style*="anticon"] { font-family: anticon !important; }
+[data-testid="sessly-shell"] [style*="entypo"] { font-family: entypo !important; }
+[data-testid="sessly-shell"] [style*="evilicons"] { font-family: evilicons !important; }
+[data-testid="sessly-shell"] [style*="Fontisto"] { font-family: Fontisto !important; }
+[data-testid="sessly-shell"] [style*="foundation"] { font-family: foundation !important; }
+[data-testid="sessly-shell"] [style*="octicons"] { font-family: octicons !important; }
+[data-testid="sessly-shell"] [style*="simple-line-icons"] { font-family: simple-line-icons !important; }
+[data-testid="sessly-shell"] [style*="zocial"] { font-family: zocial !important; }
+.sessly-frame,
+[data-testid="sessly-header-inner"],
+[data-testid="sessly-main"],
+[data-testid="sessly-footer-grid"] {
+  width: min(1180px, 100%) !important;
+  max-width: 1180px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  box-sizing: border-box !important;
+}
+[data-testid="sessly-header"] {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 30 !important;
+  background: #fff !important;
+}
+html.sessly-menu-open [data-testid="sessly-header"] {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  background: #fff !important;
+}
+html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - 64px) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  background: #fff !important;
+}
+[data-testid="sessly-main"] {
+  flex: 1 0 auto !important;
+}
+[data-testid="sessly-footer"] {
+  position: static !important;
+  z-index: auto !important;
+  clear: both;
+  margin-top: auto !important;
+  flex-shrink: 0 !important;
+  width: 100%;
+}
+[data-testid="sessly-footer-grid"] {
+  display: grid !important;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
+}
+@media (min-width: 768px) {
+  [data-testid="sessly-footer-grid"] { grid-template-columns: 1.4fr 1fr 1fr; }
+}
+[data-testid="sessly-footer-note"] a {
+  display: inline !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+[data-testid="sessly-shell"] a { color: inherit; text-decoration: none; }
+[data-testid="sessly-shell"] a.sessly-cta,
+[data-testid="sessly-shell"] a.sessly-cta:link,
+[data-testid="sessly-shell"] a.sessly-cta:visited,
+[data-testid="sessly-shell"] a.sessly-cta:hover,
+[data-testid="sessly-shell"] a.sessly-cta:focus,
+[data-testid="sessly-shell"] a.sessly-cta:active,
+[data-testid="sessly-shell"] a.sessly-drawer-cta,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:link,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:visited,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:hover,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:focus,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:active {
+  color: #fff !important;
+  background: #6d28d9 !important;
+}
+[data-testid="sessly-shell"] a.sessly-cta:hover,
+[data-testid="sessly-shell"] a.sessly-cta:focus,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:hover,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:focus {
+  background: #4c1d95 !important;
+}
+[data-testid="sessly-shell"] a.sessly-link-on,
+[data-testid="sessly-shell"] a.sessly-link-on:link,
+[data-testid="sessly-shell"] a.sessly-link-on:visited,
+[data-testid="sessly-shell"] a.sessly-link-on:hover,
+[data-testid="sessly-shell"] a.sessly-link-on:focus,
+[data-testid="sessly-shell"] a.sessly-link-on:active {
+  color: #4c1d95 !important;
+  background: #f3eefe !important;
+}
 [data-testid="sessly-nav-toggle"] { display: none; }
+a[aria-label="Sessly, strona główna"] {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 44px;
+}
+[data-testid="sessly-nav-wide"] {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+}
+[data-testid="sessly-nav-wide"] a,
+[data-testid="sessly-account"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 44px !important;
+  line-height: 1 !important;
+}
+[data-testid="salon-card-grid"] {
+  width: 100%;
+  max-width: 360px;
+}
+[data-testid="salon-card-grid"] [data-testid="salon-media"] {
+  width: 100%;
+  height: 200px !important;
+  max-height: 200px !important;
+  aspect-ratio: 16 / 9 !important;
+  overflow: hidden;
+}
+[data-testid="salon-card-feature"] {
+  width: 100%;
+  max-height: none;
+}
+[data-testid="salon-card-feature"] > a {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+  width: 100%;
+  min-height: 280px;
+}
+[data-testid="salon-card-feature"] [data-testid="salon-media"] {
+  width: 54% !important;
+  max-width: 54%;
+  flex: none !important;
+  height: 320px !important;
+  max-height: 340px !important;
+  aspect-ratio: auto !important;
+}
+[data-testid="salon-card-feature"] [data-testid="salon-body"] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 28px 24px;
+}
+[data-testid="salon-media"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+@media (max-width: 767px) {
+  [data-testid="salon-card-feature"] > a { flex-direction: column !important; min-height: 0; }
+  [data-testid="salon-card-feature"] [data-testid="salon-media"] {
+    width: 100% !important;
+    max-width: 100%;
+    height: auto !important;
+    max-height: 220px !important;
+    aspect-ratio: 16 / 9 !important;
+  }
+}
 @media (max-width: 860px) {
   [data-testid="sessly-nav-wide"] { display: none !important; }
   [data-testid="sessly-nav-toggle"] { display: flex !important; }

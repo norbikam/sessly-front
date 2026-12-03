@@ -26,3 +26,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node scripts/check-hydration.mjs
       - run: node scripts/check-refresh.mjs
+      - run: node scripts/check-web-layout.mjs

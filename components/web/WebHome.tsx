@@ -160,14 +160,18 @@ export function WebHome() {
       </View>
       <Text style={styles.count}>{loading ? 'Szukamy salonów…' : pluralCount(visible.length, FIRM_FORMS)}</Text>
       {loading ? <ActivityIndicator color="#6d28d9" style={{ marginTop: 24 }} /> : (
-        <View style={styles.grid}>
+        <View style={visible.length > 0 && visible.length <= 2 ? styles.featureList : styles.grid}>
           {visible.length === 0 ? (
             <View style={styles.empty}>
               <Text style={styles.emptyTitle}>Brak wyników</Text>
               <Text style={styles.emptyBody}>Zmień frazę, miasto albo kategorię.</Text>
             </View>
           ) : visible.map((item) => (
-            <SalonCard key={item.id || item.slug} salon={salonCardFromBusiness(item)} />
+            <SalonCard
+              key={item.id || item.slug}
+              salon={salonCardFromBusiness(item)}
+              featured={visible.length <= 2}
+            />
           ))}
         </View>
       )}
@@ -230,6 +234,7 @@ const styles = StyleSheet.create({
   mapLink: { color: '#6d28d9', fontWeight: '800', marginBottom: 2 },
   count: { color: '#3f3a4c', fontWeight: '700', marginTop: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14 },
+  featureList: { gap: 14, marginTop: 14, width: '100%' },
   empty: { padding: 20, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: '#d4ccea', backgroundColor: '#fff', flex: 1 },
   emptyTitle: { fontWeight: '800', fontSize: 18, color: '#16141f' },
   emptyBody: { marginTop: 6, color: '#3f3a4c', fontWeight: '600' },

@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="/marketplace/fonts.css" />
   <link rel="stylesheet" href="/marketplace/leaflet/leaflet.css" />
   <link rel="stylesheet" href="/marketplace/home.css" />
+  <link rel="stylesheet" href="/marketplace/chrome.css" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -60,35 +61,7 @@
 </head>
 <body>
   <a class="skip" href="#wyniki">Przejdź do salonów</a>
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="/">
-        <img src="/brand/sessly-mark.png" alt="" width="32" height="32" />
-        <span>Sessly</span>
-      </a>
-      <nav class="top-actions" aria-label="Główne">
-        <a class="nav-link wide-only" href="/map">Mapa</a>
-        <a class="nav-link wide-only" href="/favorites" data-user hidden>Ulubione</a>
-        <a class="nav-link wide-only" href="/appointments" data-user hidden>Wizyty</a>
-        <a class="nav-link wide-only" href="/dla-firm">Dla firm</a>
-        <span id="account-slot" class="account-slot">
-          <a class="nav-link" href="/login">Zaloguj się</a>
-        </span>
-        <a class="btn-solid wide-only" data-guest href="/register">Załóż konto</a>
-        <button type="button" class="menu-btn" data-menu aria-expanded="false" aria-controls="site-menu" aria-label="Otwórz menu">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
-      </nav>
-    </div>
-    <div id="site-menu" class="site-menu" hidden>
-      <a href="/map">Mapa</a>
-      <a href="/favorites" data-user hidden>Ulubione</a>
-      <a href="/appointments" data-user hidden>Wizyty</a>
-      <a href="/dla-firm">Dla firm</a>
-      <a href="/register" data-guest>Załóż konto</a>
-      <a href="/appointments" data-user hidden>Wizyty</a>
-    </div>
-  </header>
+  <div id="sessly-header-root"></div>
 
   <main>
     <section class="hero">
@@ -146,16 +119,18 @@
       <div id="map-slot">@@MAP@@</div>
     </section>
 
-    <section class="wrap biz" aria-labelledby="biz-title">
-      <div>
-        <h2 id="biz-title">Prowadzisz salon?</h2>
-        <p>@@BIZ_TEXT@@</p>
+    <section class="wrap">
+      <div class="biz" aria-labelledby="biz-title">
+        <div>
+          <h2 id="biz-title">Prowadzisz salon?</h2>
+          <p>@@BIZ_TEXT@@</p>
+        </div>
+        <a class="btn" href="/dla-firm">Oferta dla firm</a>
       </div>
-      <a class="btn" href="/dla-firm">Oferta dla firm</a>
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer" data-testid="sessly-footer">
     <div class="wrap foot-grid">
       <div>
         <strong>SESSLY sp. z o.o.</strong>
@@ -181,7 +156,7 @@
   </footer>
   <script type="application/json" id="sessly-catalog">@@CATALOG@@</script>
   <script src="/marketplace/leaflet/leaflet.js"></script>
-  <script src="/marketplace/menu.js"></script>
+  <script type="module" src="/marketplace/header.js"></script>
   <script src="/marketplace/home.js"></script>
 </body>
 </html>
