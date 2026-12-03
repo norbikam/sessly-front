@@ -80,7 +80,12 @@
     nav.actions .link, nav.actions .btn { font-size: 15px; }
     .link { color: var(--ink); }
     .btn { background: var(--accent); color: #fff; padding-inline: 16px; }
-    .btn.light { background: #fff; color: var(--accent-deep); }
+    .btn.light,
+    .btn.light:link,
+    .btn.light:visited,
+    .btn.light:hover,
+    .btn.light:focus,
+    .btn.light:active { background: #fff; color: #4c1d95; }
     h1, h2, .amount { font-family: Manrope, "Segoe UI", system-ui, sans-serif; letter-spacing: -0.03em; margin: 0; font-weight: 800; }
     h1 { font-size: clamp(2rem, 8vw, 3.4rem); line-height: 1.02; }
     h2 { font-size: clamp(1.45rem, 3vw, 2rem); }
@@ -149,8 +154,9 @@
       .hero { padding-top: 48px; }
     }
     @media (hover: hover) and (pointer: fine) {
-      .btn:hover { background: var(--accent-deep); }
-      .btn.light:hover { background: #f3eefe; }
+      .btn:hover { background: var(--accent-deep); color: #fff; }
+      .btn.light:hover,
+      .btn.light:focus { background: #f3eefe; color: #4c1d95; }
       .link:hover, .foot a:hover { color: var(--accent); }
       .tile:hover, .step:hover { border-color: #c4b5fd; }
     }

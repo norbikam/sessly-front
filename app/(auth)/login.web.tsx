@@ -78,7 +78,13 @@ export default function WebLogin() {
             </View>
           </Pressable>
         </View>
-        <Button title="Zaloguj się" onPress={() => { void submit(); }} loading={loading} />
+        <Button
+          title="Zaloguj się"
+          onPress={() => { void submit(); }}
+          loading={loading}
+          style={{ backgroundColor: '#6d28d9' }}
+          textStyle={{ color: '#fff' }}
+        />
         <Link href="/forgot-password" style={styles.secondary}>Nie pamiętam hasła</Link>
         <Pressable onPress={() => router.push('/register' as never)}>
           <Text style={styles.secondary}>Nie masz konta? <Text style={styles.strong}>Załóż konto</Text></Text>
