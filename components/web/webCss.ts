@@ -113,6 +113,36 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
   height: auto !important;
 }
 [data-testid="sessly-shell"] a { color: inherit; text-decoration: none; }
+[data-testid="sessly-shell"] a.sessly-cta,
+[data-testid="sessly-shell"] a.sessly-cta:link,
+[data-testid="sessly-shell"] a.sessly-cta:visited,
+[data-testid="sessly-shell"] a.sessly-cta:hover,
+[data-testid="sessly-shell"] a.sessly-cta:focus,
+[data-testid="sessly-shell"] a.sessly-cta:active,
+[data-testid="sessly-shell"] a.sessly-drawer-cta,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:link,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:visited,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:hover,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:focus,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:active {
+  color: #fff !important;
+  background: #6d28d9 !important;
+}
+[data-testid="sessly-shell"] a.sessly-cta:hover,
+[data-testid="sessly-shell"] a.sessly-cta:focus,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:hover,
+[data-testid="sessly-shell"] a.sessly-drawer-cta:focus {
+  background: #4c1d95 !important;
+}
+[data-testid="sessly-shell"] a.sessly-link-on,
+[data-testid="sessly-shell"] a.sessly-link-on:link,
+[data-testid="sessly-shell"] a.sessly-link-on:visited,
+[data-testid="sessly-shell"] a.sessly-link-on:hover,
+[data-testid="sessly-shell"] a.sessly-link-on:focus,
+[data-testid="sessly-shell"] a.sessly-link-on:active {
+  color: #4c1d95 !important;
+  background: #f3eefe !important;
+}
 [data-testid="sessly-nav-toggle"] { display: none; }
 a[aria-label="Sessly, strona główna"] {
   display: inline-flex !important;

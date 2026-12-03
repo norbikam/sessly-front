@@ -82,13 +82,37 @@ html { scrollbar-gutter: stable; }
   cursor: pointer;
 }
 
-.sessly-link-on { background: #f3eefe; color: #4c1d95; }
-
-.sessly-cta {
-  padding-inline: 14px;
-  background: #6d28d9;
-  color: #fff;
+a.sessly-link-on,
+a.sessly-link-on:link,
+a.sessly-link-on:visited,
+a.sessly-link-on:hover,
+a.sessly-link-on:focus,
+a.sessly-link-on:active {
+  background: #f3eefe;
+  color: #4c1d95 !important;
 }
+
+a.sessly-cta,
+a.sessly-cta:link,
+a.sessly-cta:visited,
+a.sessly-cta:hover,
+a.sessly-cta:focus,
+a.sessly-cta:active,
+a.sessly-drawer-cta,
+a.sessly-drawer-cta:link,
+a.sessly-drawer-cta:visited,
+a.sessly-drawer-cta:hover,
+a.sessly-drawer-cta:focus,
+a.sessly-drawer-cta:active {
+  background: #6d28d9;
+  color: #fff !important;
+}
+a.sessly-cta,
+a.sessly-drawer-cta { padding-inline: 14px; }
+a.sessly-cta:hover,
+a.sessly-cta:focus,
+a.sessly-drawer-cta:hover,
+a.sessly-drawer-cta:focus { background: #4c1d95; }
 
 .sessly-slot { width: 88px; height: 44px; flex: none; }
 
@@ -151,7 +175,8 @@ html { scrollbar-gutter: stable; }
   padding-top: 4px;
   padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
-.sessly-drawer-link {
+.sessly-drawer-link,
+a.sessly-drawer-cta {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -163,6 +188,14 @@ html { scrollbar-gutter: stable; }
   text-decoration: none;
   text-align: left;
   cursor: pointer;
+}
+a.sessly-drawer-cta {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #6d28d9;
+  color: #fff !important;
 }
 
 html.sessly-menu-open,

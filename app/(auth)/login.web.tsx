@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -65,7 +65,18 @@ export default function WebLogin() {
         />
         <View style={styles.row}>
           <Text style={styles.remember}>Zapamiętaj mnie</Text>
-          <Switch value={remember} onValueChange={setRemember} trackColor={{ true: '#6d28d9', false: '#e6e1f0' }} />
+          <Pressable
+            testID="remember-switch"
+            accessibilityRole="switch"
+            accessibilityLabel="Zapamiętaj mnie"
+            accessibilityState={{ checked: remember }}
+            onPress={() => setRemember((value) => !value)}
+            style={[styles.switchTrack, remember ? styles.switchOn : styles.switchOff]}
+          >
+            <View style={[styles.switchKnob, remember ? styles.switchKnobOn : null]}>
+              {remember ? <Text style={styles.switchMark}>✓</Text> : null}
+            </View>
+          </Pressable>
         </View>
         <Button title="Zaloguj się" onPress={() => { void submit(); }} loading={loading} />
         <Link href="/forgot-password" style={styles.secondary}>Nie pamiętam hasła</Link>
@@ -91,6 +102,21 @@ const styles = StyleSheet.create({
   error: { color: '#9f1239', fontWeight: '700', marginBottom: 8 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   remember: { fontWeight: '700', color: '#3f3a4c' },
+  switchTrack: { width: 52, height: 32, borderRadius: 16, padding: 3, flexDirection: 'row', alignItems: 'center' },
+  switchOff: { backgroundColor: '#d9d3e6', borderWidth: 1, borderColor: '#8b849c' },
+  switchOn: { backgroundColor: '#6d28d9', borderWidth: 1, borderColor: '#4c1d95' },
+  switchKnob: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#4c1d95',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  switchKnobOn: { marginLeft: 'auto' },
+  switchMark: { color: '#4c1d95', fontWeight: '800', fontSize: 14, lineHeight: 16 },
   secondary: { marginTop: 12, color: '#6d28d9', fontWeight: '700' },
   strong: { fontWeight: '800' },
 });

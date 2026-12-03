@@ -281,6 +281,27 @@ h1 {
   font-weight: 800;
   cursor: pointer;
 }
+a.btn:not(.btn-ghost),
+a.btn:not(.btn-ghost):link,
+a.btn:not(.btn-ghost):visited,
+a.btn:not(.btn-ghost):hover,
+a.btn:not(.btn-ghost):focus,
+a.btn:not(.btn-ghost):active,
+button.go,
+button.go:hover,
+button.go:focus,
+button.go:active {
+  color: #fff;
+}
+.biz .btn,
+.biz .btn:link,
+.biz .btn:visited,
+.biz .btn:hover,
+.biz .btn:focus,
+.biz .btn:active {
+  background: #fff;
+  color: var(--accent-deep);
+}
 
 .note:not(:empty) {
   margin: 10px 2px 0;

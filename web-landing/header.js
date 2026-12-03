@@ -76,7 +76,7 @@ export function headerHtml(state) {
         <button type="button" class="sessly-drawer-link sessly-menu-danger" data-sessly-signout>Wyloguj się</button>`;
     } else {
       accountWide = `${linkHtml('/login', 'Zaloguj się', pathname, 'sessly-link')}<a class="sessly-cta" href="/register">Załóż konto</a>`;
-      accountDrawer = `${linkHtml('/login', 'Zaloguj się', pathname, 'sessly-drawer-link')}${linkHtml('/register', 'Załóż konto', pathname, 'sessly-drawer-link')}`;
+      accountDrawer = `${linkHtml('/login', 'Zaloguj się', pathname, 'sessly-drawer-link')}<a class="sessly-drawer-cta" href="/register">Załóż konto</a>`;
     }
   }
   return `

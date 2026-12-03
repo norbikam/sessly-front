@@ -284,6 +284,20 @@ try {
           return { left: Math.round(box.left), right: Math.round(box.right), lang: document.documentElement.lang };
         });
       }
+      if ((item.path === '/' || item.path === '/home') && !item.user && width === 1280) {
+        const cta = await page.evaluate(() => {
+          const el = document.querySelector('a.sessly-cta');
+          const active = document.querySelector('a.sessly-link-on');
+          const read = (node) => {
+            if (!node) return null;
+            const style = getComputedStyle(node);
+            return { color: style.color, bg: style.backgroundColor };
+          };
+          return { cta: read(el), active: read(active) };
+        });
+        if (!cta.cta || cta.cta.color !== 'rgb(255, 255, 255)') fail(label, `Załóż konto text is ${cta.cta && cta.cta.color}`);
+        if (cta.active && cta.active.color === 'rgb(255, 255, 255)') fail(label, 'active nav pill text is white on a light background');
+      }
       if (item.path === '/login' && !item.user && width === 1280) {
         await page.waitForSelector('[style*="ionicons"]', { timeout: 8000 });
         const icon = await page.evaluate(async () => {
