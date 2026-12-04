@@ -210,6 +210,10 @@
   }
 
   const PLACE_KEY = 'sessly_user_place';
+  // Same windows as utils/userPlace.ts. The timeout must cover the permission prompt.
+  const GEO_MAX_AGE_MS = 600000;
+  const GEO_PROMPT_TIMEOUT_MS = 120000;
+  const GEO_FIX_TIMEOUT_MS = 20000;
 
   function readPlace() {
     try { return JSON.parse(localStorage.getItem(PLACE_KEY) || 'null'); } catch { return null; }
@@ -217,6 +221,37 @@
 
   function writePlace(value) {
     try { localStorage.setItem(PLACE_KEY, JSON.stringify(value)); } catch { /* private mode */ }
+  }
+
+  function forgetStaleDenial() {
+    const saved = readPlace();
+    if (saved?.status !== 'denied') return;
+    try { localStorage.removeItem(PLACE_KEY); } catch { /* private mode */ }
+  }
+
+  async function geolocationPermission() {
+    try {
+      if (!navigator.permissions?.query) return 'prompt';
+      const status = await navigator.permissions.query({ name: 'geolocation' });
+      if (status.state === 'granted' || status.state === 'denied') return status.state;
+    } catch { /* The permission name is unsupported. Treat it as a prompt. */ }
+    return 'prompt';
+  }
+
+  function applyStoredGrant() {
+    const saved = readPlace();
+    if (saved?.status !== 'granted' || !Number.isFinite(saved.latitude) || !Number.isFinite(saved.longitude)) return;
+    if (state.near && state.near.lat === saved.latitude && state.near.lng === saved.longitude) return;
+    state.near = { lat: saved.latitude, lng: saved.longitude };
+    paintCities();
+    render();
+  }
+
+  async function reconcilePlace() {
+    const permission = await geolocationPermission();
+    // A saved refusal only counts while the browser still reports "denied".
+    if (permission === 'prompt' || permission === 'granted') forgetStaleDenial();
+    if (permission === 'granted' || permission === 'prompt') applyStoredGrant();
   }
 
   function nearestCityName() {
@@ -502,17 +537,20 @@
       return;
     }
     if (noteEl) noteEl.textContent = 'Szukam Twojej lokalizacji…';
-    navigator.geolocation.getCurrentPosition((position) => {
-      applyNear(position.coords.latitude, position.coords.longitude);
-    }, (error) => {
-      const denied = error && error.code === 1;
-      if (denied) writePlace({ status: 'denied' });
-      if (noteEl) {
-        noteEl.textContent = denied
-          ? 'Lokalizacja jest wyłączona. Wpisz miasto ręcznie.'
-          : 'Nie udało się odczytać lokalizacji. Wpisz miasto ręcznie.';
-      }
-    }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 });
+    void geolocationPermission().then((permission) => {
+      const timeout = permission === 'granted' ? GEO_FIX_TIMEOUT_MS : GEO_PROMPT_TIMEOUT_MS;
+      navigator.geolocation.getCurrentPosition((position) => {
+        applyNear(position.coords.latitude, position.coords.longitude);
+      }, (error) => {
+        const denied = error && error.code === 1;
+        if (denied) writePlace({ status: 'denied' });
+        if (noteEl) {
+          noteEl.textContent = denied
+            ? 'Lokalizacja jest wyłączona. Wpisz miasto ręcznie.'
+            : 'Nie udało się odczytać lokalizacji. Wpisz miasto ręcznie.';
+        }
+      }, { enableHighAccuracy: false, timeout, maximumAge: GEO_MAX_AGE_MS });
+    });
   });
 
   document.addEventListener('click', (event) => {
@@ -549,10 +587,6 @@
   });
 
   readUrl();
-  const savedPlace = readPlace();
-  if (!state.near && savedPlace && savedPlace.status === 'granted' && Number.isFinite(savedPlace.latitude) && Number.isFinite(savedPlace.longitude)) {
-    state.near = { lat: savedPlace.latitude, lng: savedPlace.longitude };
-  }
   paintAccount();
   paintCities();
   if (filtering()) {
@@ -564,4 +598,12 @@
     paintMap(catalog.businesses);
   }
   void refreshCatalog();
+  void reconcilePlace();
+  if (navigator.permissions?.query) {
+    navigator.permissions.query({ name: 'geolocation' }).then((status) => {
+      const sync = () => { void reconcilePlace(); };
+      if (typeof status.addEventListener === 'function') status.addEventListener('change', sync);
+      else status.onchange = sync;
+    }).catch(() => {});
+  }
 })();
