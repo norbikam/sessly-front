@@ -114,9 +114,27 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
 [data-testid="sessly-appointments"] > a,
 [data-testid="sessly-notifications"] [role="button"] {
   display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
   width: 100% !important;
   align-self: stretch !important;
+  text-decoration: none !important;
+  color: inherit !important;
   box-sizing: border-box;
+}
+[data-testid="sessly-appointment-filters"] {
+  position: sticky;
+  top: 65px;
+  z-index: 5;
+  background: #f5f3f8;
+  overflow: visible;
+}
+[data-testid="sessly-appointment-name"] {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden !important;
+  white-space: normal !important;
 }
 [data-testid="sessly-map-frame"] {
   height: 420px !important;

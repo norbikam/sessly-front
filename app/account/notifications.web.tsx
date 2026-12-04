@@ -57,6 +57,8 @@ export default function WebNotifications() {
                 alignSelf: 'stretch',
                 width: '100%',
                 minHeight: 56,
+                flexDirection: 'column',
+                alignItems: 'stretch',
                 backgroundColor: item.read_at ? '#fff' : '#f3eefe',
                 borderRadius: 16,
                 borderWidth: 1,
@@ -66,7 +68,7 @@ export default function WebNotifications() {
               }}
             >
               <Text style={{ fontWeight: '800', color: '#16141f' }}>{item.title}</Text>
-              <Text style={{ color: '#3f3a4c', fontWeight: '600' }}>{item.body}</Text>
+              {item.body ? <Text style={{ color: '#5c5670', fontWeight: '600' }}>{item.body}</Text> : null}
             </Pressable>
           ))}
         </View>
