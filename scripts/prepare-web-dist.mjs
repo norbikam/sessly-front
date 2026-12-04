@@ -127,6 +127,10 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
   <meta name="twitter:image" content="${escapeHtml(OG_IMAGE)}" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/marketplace/fonts.css" />
   <style>
     body { margin:0; font-family: Manrope, "Segoe UI", system-ui, sans-serif; background:#f7f2ff; color:#1a1030; }

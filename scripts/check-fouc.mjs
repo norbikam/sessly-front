@@ -154,6 +154,26 @@ try {
           problems.push(`${label}: logged-out auth links are missing before JavaScript`);
         }
       }
+      if (route === '/map') {
+        const map = await blocked.evaluate(() => {
+          const frame = document.querySelector('[data-testid="sessly-map-frame"]');
+          const caption = [...document.querySelectorAll('div')].find((el) => (el.textContent || '').trim() === 'Dane mapy © OpenStreetMap');
+          const footer = document.querySelector('[data-testid="sessly-footer"]');
+          if (!frame || !caption || !footer) return { missing: true };
+          const frameBox = frame.getBoundingClientRect();
+          const captionBox = caption.getBoundingClientRect();
+          const footerBox = footer.getBoundingClientRect();
+          return {
+            missing: false,
+            frameH: Math.round(frameBox.height),
+            captionBottom: Math.round(captionBox.bottom),
+            footerTop: Math.round(footerBox.top),
+          };
+        });
+        if (map.missing) problems.push(`${label}: map frame or caption missing`);
+        else if (map.frameH < 420) problems.push(`${label}: map frame is ${map.frameH}px before JavaScript`);
+        else if (map.captionBottom > map.footerTop + 1) problems.push(`${label}: map caption overlaps the footer`);
+      }
       await blocked.screenshot({ path: shotName(route, width, 'early') });
     }
     await context.close();

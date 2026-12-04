@@ -96,7 +96,7 @@ export default function WebMap() {
           {busy ? 'Szukam lokalizacji…' : place?.status === 'denied' ? 'Lokalizacja wyłączona — spróbuj ponownie' : 'Użyj mojej lokalizacji'}
         </Text>
       </Pressable>
-      <View style={{ height: 420, borderRadius: 20, overflow: 'hidden', marginTop: 16, backgroundColor: '#e7eef2' }}>
+      <View testID="sessly-map-frame" style={{ height: 420, minHeight: 420, borderRadius: 20, overflow: 'hidden', marginTop: 16, backgroundColor: '#e7eef2' }}>
         <OsmMapView
           center={{
             latitude: origin?.latitude ?? (focus?.latitude != null ? Number(focus.latitude) : 54.46),

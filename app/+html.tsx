@@ -25,6 +25,10 @@ export default function Root({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         <ScrollViewStyleReset />
         {headNodes}
+        <link rel="preload" href="/marketplace/fonts/manrope-latin-600-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-600-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/marketplace/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-800-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="stylesheet" href="/marketplace/fonts.css" />
         <link rel="stylesheet" href="/marketplace/chrome.css" />
         <style id="sessly-web-shell-css" dangerouslySetInnerHTML={{ __html: WEB_CSS }} />

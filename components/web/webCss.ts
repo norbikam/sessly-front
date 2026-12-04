@@ -90,6 +90,22 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
 [data-testid="sessly-main"] {
   flex: 1 0 auto !important;
 }
+/* react-native-web atomic classes for position:absolute and inset 0.
+   The navigator uses them until JS runs, which lifts the map caption onto the footer. */
+[data-testid="sessly-main"] .r-u8s1d.r-1p0dtai.r-1d2f490.r-zchlnj.r-ipm5af {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  height: auto !important;
+  flex: none !important;
+}
+[data-testid="sessly-map-frame"] {
+  height: 420px !important;
+  min-height: 420px !important;
+  flex-shrink: 0 !important;
+}
 [data-testid="sessly-footer"] {
   position: static !important;
   z-index: auto !important;
