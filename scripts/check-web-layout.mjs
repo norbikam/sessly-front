@@ -381,6 +381,20 @@ try {
         else if (Math.abs(edges.bizLeft - edges.contentLeft) > 1 || Math.abs(edges.bizRight - edges.contentRight) > 1) {
           fail(label, `salon banner ${edges.bizLeft}–${edges.bizRight} is off the column ${edges.contentLeft}–${edges.contentRight}`);
         }
+        const offer = await page.evaluate(() => {
+          const el = document.querySelector('.biz .btn');
+          if (!el) return { missing: true };
+          const style = getComputedStyle(el);
+          return { missing: false, color: style.color, bg: style.backgroundColor };
+        });
+        if (offer.missing) fail(label, 'Oferta dla firm is missing');
+        else if (offer.color === 'rgb(255, 255, 255)' || offer.bg === 'rgb(255, 255, 255)' && offer.color === 'rgb(255, 255, 255)') {
+          fail(label, `Oferta dla firm is ${offer.color} on ${offer.bg}`);
+        } else if (offer.bg !== 'rgb(255, 255, 255)') {
+          fail(label, `Oferta dla firm background is ${offer.bg}`);
+        } else if (offer.color === 'rgb(255, 255, 255)') {
+          fail(label, 'Oferta dla firm text is white on white');
+        }
       }
       await page.close();
     }
