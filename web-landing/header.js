@@ -165,7 +165,18 @@ export function bindSesslyHeader(root, actions = {}) {
       if (typeof actions.onSignOut === 'function') actions.onSignOut();
       return;
     }
-    if (target.closest('a')) setMenu(root, false);
+    const anchor = target.closest('a');
+    if (anchor && typeof actions.onNavigate === 'function') {
+      const url = new URL(anchor.href, window.location.origin);
+      const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
+      if (!modified && anchor.target !== '_blank' && url.origin === window.location.origin && url.protocol !== 'mailto:') {
+        event.preventDefault();
+        setMenu(root, false);
+        actions.onNavigate(`${url.pathname}${url.search}${url.hash}`);
+        return;
+      }
+    }
+    if (anchor) setMenu(root, false);
   };
   const onKey = (event) => {
     if (event.key === 'Escape' && root.dataset.menuOpen === 'true') setMenu(root, false);

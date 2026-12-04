@@ -18,5 +18,5 @@ export function closeSesslyMenu(root?: HTMLElement | null): void;
 
 export function bindSesslyHeader(
   root: HTMLElement,
-  actions?: { onSignOut?: () => void },
+  actions?: { onSignOut?: () => void; onNavigate?: (href: string) => void },
 ): () => void;
