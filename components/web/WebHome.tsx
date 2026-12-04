@@ -9,6 +9,9 @@ import { categoryLabel } from '../../utils/categories';
 import { pluralCount, FIRM_FORMS } from '../../utils/plural';
 import { SalonCard, salonCardFromBusiness } from './SalonCard';
 import { WebPage } from './WebShell';
+import { useUserPlace } from '../../hooks/useUserPlace';
+import { citiesWithUserFirst, distanceKm, formatKm, nearestCity } from '../../utils/geo';
+import { writeUserPlace } from '../../utils/userPlace';
 import type { Business } from '../../types/api';
 
 const FALLBACK: BusinessCategory[] = [
@@ -32,6 +35,7 @@ export function WebHome() {
   const [categories, setCategories] = useState<BusinessCategory[]>(FALLBACK);
   const [loading, setLoading] = useState(true);
   const [upcoming, setUpcoming] = useState(0);
+  const { place, busy, request } = useUserPlace();
 
   useEffect(() => {
     let alive = true;
@@ -66,17 +70,42 @@ export function WebHome() {
     return () => { alive = false; };
   }, [isLoggedIn]);
 
+  const latitude = place?.status === 'granted' ? place.latitude : undefined;
+  const longitude = place?.status === 'granted' ? place.longitude : undefined;
+  const userCity = place?.city
+    || (latitude != null && longitude != null ? nearestCity({ latitude, longitude }, businesses) : '');
+
+  useEffect(() => {
+    if (latitude == null || longitude == null || place?.city || !userCity) return;
+    void writeUserPlace({ status: 'granted', latitude, longitude, city: userCity });
+  }, [latitude, longitude, place?.city, userCity]);
+
+  const cities = useMemo(
+    () => citiesWithUserFirst(businesses.map((item) => item.city || ''), userCity),
+    [businesses, userCity],
+  );
+
   const visible = useMemo(() => {
     const q = applied.query.trim().toLocaleLowerCase('pl');
     const town = applied.city.trim().toLocaleLowerCase('pl');
-    return businesses.filter((item) => {
+    const rows = businesses.filter((item) => {
       if (applied.category && item.category !== applied.category) return false;
       if (town && !`${item.city || ''}`.toLocaleLowerCase('pl').includes(town)) return false;
       if (!q) return true;
       const hay = `${item.name} ${item.category_label || ''} ${item.localized_description || item.description || ''}`.toLocaleLowerCase('pl');
       return hay.includes(q);
     });
-  }, [applied, businesses]);
+    if (latitude == null || longitude == null) return rows.map((item) => ({ item, distance: null as string | null }));
+    const origin = { latitude, longitude };
+    return rows
+      .map((item) => {
+        const km = item.latitude != null && item.longitude != null
+          ? distanceKm(origin, { latitude: Number(item.latitude), longitude: Number(item.longitude) })
+          : null;
+        return { item, distance: km == null ? null : formatKm(km), km };
+      })
+      .sort((a, b) => (a.km ?? Number.POSITIVE_INFINITY) - (b.km ?? Number.POSITIVE_INFINITY));
+  }, [applied, businesses, latitude, longitude]);
 
   const firstName = user?.first_name;
   const title = !isLoading && isLoggedIn && firstName ? `Cześć, ${firstName}` : 'Umów wizytę';
@@ -132,6 +161,32 @@ export function WebHome() {
           <Text style={styles.goText}>Szukaj</Text>
         </Pressable>
       </View>
+      <Pressable
+        style={styles.locate}
+        onPress={() => { void request(); }}
+        disabled={busy}
+        accessibilityRole="button"
+      >
+        <Text style={styles.locateText}>
+          {busy ? 'Szukam lokalizacji…' : place?.status === 'denied' ? 'Lokalizacja wyłączona — spróbuj ponownie' : userCity ? `W pobliżu: ${userCity}` : 'Użyj mojej lokalizacji'}
+        </Text>
+      </Pressable>
+      {cities.length ? (
+        <View style={styles.cities} accessibilityLabel="Miasta">
+          {cities.slice(0, 8).map((name) => (
+            <Pressable
+              key={name}
+              style={[styles.cityChip, city === name && styles.cityChipOn]}
+              onPress={() => {
+                setCity(name);
+                setApplied((prev) => ({ ...prev, city: name }));
+              }}
+            >
+              <Text style={[styles.cityChipText, city === name && styles.catTextOn]}>{name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <Text style={styles.h2}>Kategorie</Text>
       <View style={styles.cats}>
         <Pressable onPress={() => { setCategory(''); setApplied((prev) => ({ ...prev, category: '' })); }} style={[styles.cat, !category && styles.catOn]}>
@@ -166,11 +221,12 @@ export function WebHome() {
               <Text style={styles.emptyTitle}>Brak wyników</Text>
               <Text style={styles.emptyBody}>Zmień frazę, miasto albo kategorię.</Text>
             </View>
-          ) : visible.map((item) => (
+          ) : visible.map(({ item, distance }) => (
             <SalonCard
               key={item.id || item.slug}
               salon={salonCardFromBusiness(item)}
               featured={visible.length <= 2}
+              distance={distance}
             />
           ))}
         </View>
@@ -216,6 +272,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   goText: { color: '#fff', fontWeight: '800' },
+  locate: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#ddd6fe',
+    backgroundColor: '#f3eefe',
+  },
+  locateText: { color: '#4c1d95', fontWeight: '800', lineHeight: 40 },
+  cities: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  cityChip: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#e6e1f0',
+    backgroundColor: '#fff',
+  },
+  cityChipOn: { backgroundColor: '#6d28d9', borderColor: '#6d28d9' },
+  cityChipText: { color: '#16141f', fontWeight: '800', lineHeight: 36 },
   h2: { marginTop: 28, fontSize: 22, fontWeight: '800', color: '#16141f' },
   cats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   cat: {

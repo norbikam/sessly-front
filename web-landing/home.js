@@ -209,6 +209,40 @@
     </div>${extra}`;
   }
 
+  const PLACE_KEY = 'sessly_user_place';
+
+  function readPlace() {
+    try { return JSON.parse(localStorage.getItem(PLACE_KEY) || 'null'); } catch { return null; }
+  }
+
+  function writePlace(value) {
+    try { localStorage.setItem(PLACE_KEY, JSON.stringify(value)); } catch { /* private mode */ }
+  }
+
+  function nearestCityName() {
+    if (!state.near) return '';
+    let best = null;
+    for (const business of catalog.businesses) {
+      if (business.lat == null || business.lng == null || !business.city) continue;
+      const km = distanceKm(business);
+      if (km == null) continue;
+      if (!best || km < best.km) best = { city: business.city, km };
+    }
+    return best ? best.city : '';
+  }
+
+  function paintCities() {
+    const cities = document.getElementById('cities');
+    if (!cities) return;
+    const preferred = nearestCityName();
+    const names = [...new Set(catalog.businesses.map((item) => item.city).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'pl'));
+    const ordered = preferred
+      ? [preferred, ...names.filter((name) => name.localeCompare(preferred, 'pl', { sensitivity: 'accent' }) !== 0)]
+      : names;
+    cities.innerHTML = ordered.map((city) => `<option value="${escapeHtml(city)}"></option>`).join('');
+  }
+
   function distanceKm(business) {
     if (!state.near || business.lat == null || business.lng == null) return null;
     const rad = (value) => (value * Math.PI) / 180;
@@ -245,8 +279,11 @@
     return list
       .map((business) => ({ ...business, distanceKm: distanceKm(business) }))
       .sort((a, b) => {
-        if (state.near && a.distanceKm != null && b.distanceKm != null && a.distanceKm !== b.distanceKm) {
-          return a.distanceKm - b.distanceKm;
+        if (state.near) {
+          if (a.distanceKm == null && b.distanceKm == null) return a.name.localeCompare(b.name, 'pl');
+          if (a.distanceKm == null) return 1;
+          if (b.distanceKm == null) return -1;
+          if (a.distanceKm !== b.distanceKm) return a.distanceKm - b.distanceKm;
         }
         return a.name.localeCompare(b.name, 'pl');
       });
@@ -431,12 +468,7 @@
       const after = next.map((item) => item.slug).join('|');
       catalog.businesses = next;
       if (before !== after || filtering()) render();
-      const cities = document.getElementById('cities');
-      if (cities) {
-        const names = [...new Set(next.map((item) => item.city).filter(Boolean))]
-          .sort((a, b) => a.localeCompare(b, 'pl'));
-        cities.innerHTML = names.map((city) => `<option value="${escapeHtml(city)}"></option>`).join('');
-      }
+      paintCities();
     } catch {
       /* Baked-in catalog stays usable when the API is blocked (for example from localhost). */
     }
@@ -453,6 +485,17 @@
     document.getElementById('wyniki')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
+  function applyNear(lat, lng) {
+    state.near = { lat, lng };
+    state.city = '';
+    if (cityInput) cityInput.value = '';
+    writePlace({ status: 'granted', latitude: lat, longitude: lng });
+    paintCities();
+    if (noteEl) noteEl.textContent = 'Salony ułożone od najbliższych.';
+    syncUrl();
+    render();
+  }
+
   document.getElementById('near')?.addEventListener('click', () => {
     if (!navigator.geolocation) {
       if (noteEl) noteEl.textContent = 'Ta przeglądarka nie udostępnia lokalizacji. Wpisz miasto.';
@@ -460,17 +503,13 @@
     }
     if (noteEl) noteEl.textContent = 'Szukam Twojej lokalizacji…';
     navigator.geolocation.getCurrentPosition((position) => {
-      state.near = { lat: position.coords.latitude, lng: position.coords.longitude };
-      state.city = '';
-      cityInput.value = '';
-      if (noteEl) noteEl.textContent = 'Salony ułożone od najbliższych.';
-      syncUrl();
-      render();
+      applyNear(position.coords.latitude, position.coords.longitude);
     }, (error) => {
       const denied = error && error.code === 1;
+      if (denied) writePlace({ status: 'denied' });
       if (noteEl) {
         noteEl.textContent = denied
-          ? 'Przeglądarka zablokowała lokalizację. Wpisz miasto ręcznie.'
+          ? 'Lokalizacja jest wyłączona. Wpisz miasto ręcznie.'
           : 'Nie udało się odczytać lokalizacji. Wpisz miasto ręcznie.';
       }
     }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 });
@@ -510,7 +549,12 @@
   });
 
   readUrl();
+  const savedPlace = readPlace();
+  if (!state.near && savedPlace && savedPlace.status === 'granted' && Number.isFinite(savedPlace.latitude) && Number.isFinite(savedPlace.longitude)) {
+    state.near = { lat: savedPlace.latitude, lng: savedPlace.longitude };
+  }
   paintAccount();
+  paintCities();
   if (filtering()) {
     qInput.value = state.q;
     cityInput.value = state.city;
