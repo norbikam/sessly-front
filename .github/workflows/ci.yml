@@ -27,3 +27,4 @@ jobs:
       - run: node scripts/check-hydration.mjs
       - run: node scripts/check-refresh.mjs
       - run: node scripts/check-web-layout.mjs
+      - run: node scripts/check-user-location.mjs

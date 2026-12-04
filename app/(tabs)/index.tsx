@@ -33,18 +33,22 @@ import { Seo } from '../../components/Seo';
 import { formatApiError } from '../../api/errors';
 import { confirm, notify } from '../../utils/notify';
 import { firmWord, serviceWord } from '../../utils/plural';
+import { useUserPlace } from '../../hooks/useUserPlace';
+import { citiesWithUserFirst, distanceKm, formatKm, nearestCity } from '../../utils/geo';
+import { writeUserPlace } from '../../utils/userPlace';
 import { PROMO_PROMPT_BODY, PROMO_PROMPT_TITLE } from '../../constants/legalUi';
 import { customerPromoConsents } from '../../api/compliance';
 import { updateCurrentUser } from '../../api/auth';
 const SORT_KEY = '@sessly_sort_preference';
 
-type SortOption = 'name-asc' | 'name-desc' | 'newest' | 'rating';
+type SortOption = 'name-asc' | 'name-desc' | 'newest' | 'rating' | 'distance';
 
 const SORT_OPTIONS = [
   { value: 'name-asc' as const, labelKey: 'home.sortNameAsc', icon: 'arrow-up-outline' },
   { value: 'name-desc' as const, labelKey: 'home.sortNameDesc', icon: 'arrow-down-outline' },
   { value: 'newest' as const, labelKey: 'home.sortNewest', icon: 'sparkles-outline' },
   { value: 'rating' as const, labelKey: 'home.sortRating', icon: 'star-outline' },
+  { value: 'distance' as const, labelKey: 'home.sortDistance', icon: 'navigate-outline' },
 ];
 
 function useDebounce<T>(value: T, delay: number): T {
@@ -119,6 +123,12 @@ function HomeListHeader({
   onLogin,
   onAccount,
   onAppointments,
+  locationLabel,
+  locationBusy,
+  onUseLocation,
+  cities,
+  selectedCity,
+  onSelectCity,
 }: {
   isLoggedIn: boolean;
   firstName?: string | null;
@@ -139,6 +149,12 @@ function HomeListHeader({
   onLogin: () => void;
   onAccount: () => void;
   onAppointments: () => void;
+  locationLabel: string;
+  locationBusy: boolean;
+  onUseLocation: () => void;
+  cities: string[];
+  selectedCity: string;
+  onSelectCity: (city: string) => void;
 }) {
   return (
     <View style={styles.headerWrapper}>
@@ -201,6 +217,10 @@ function HomeListHeader({
             placeholder={t('home.search')}
           />
         </View>
+        <TouchableOpacity style={styles.locatePill} onPress={onUseLocation} disabled={locationBusy} accessibilityRole="button">
+          <Ionicons name="locate" size={16} color="#6d28d9" />
+          <Text style={styles.locatePillText}>{locationLabel}</Text>
+        </TouchableOpacity>
 
         {isLoggedIn && upcomingAppointments > 0 ? (
           <TouchableOpacity style={styles.upcomingPill} onPress={onAppointments}>
@@ -239,6 +259,27 @@ function HomeListHeader({
             );
           }}
         />
+        {cities.length ? (
+          <FlatList
+            horizontal
+            keyboardShouldPersistTaps="handled"
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoriesScroll}
+            data={cities}
+            keyExtractor={(item) => item}
+            renderItem={({ item }) => {
+              const isActive = selectedCity === item;
+              return (
+                <TouchableOpacity
+                  style={[styles.categoryChip, isActive && styles.categoryChipActive]}
+                  onPress={() => onSelectCity(isActive ? '' : item)}
+                >
+                  <Text style={[styles.categoryText, isActive && styles.categoryTextActive]}>{item}</Text>
+                </TouchableOpacity>
+              );
+            }}
+          />
+        ) : null}
         <LinearGradient
           pointerEvents="none"
           colors={['rgba(248,250,252,0)', '#F8FAFC']}
@@ -403,15 +444,29 @@ export default function HomeScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortOption>('name-asc');
+  const [preferDistance, setPreferDistance] = useState(true);
   const [showSortModal, setShowSortModal] = useState(false);
+  const [selectedCity, setSelectedCity] = useState('');
+  const { place, busy: locationBusy, request } = useUserPlace();
   
   const debouncedSearch = useDebounce(searchQuery, 500);
+  const latitude = place?.status === 'granted' ? place.latitude : undefined;
+  const longitude = place?.status === 'granted' ? place.longitude : undefined;
+  const hasOrigin = latitude != null && longitude != null;
+  const activeSort: SortOption = hasOrigin && preferDistance && sortBy === 'name-asc' ? 'distance' : sortBy;
+  const userCity = place?.city
+    || (latitude != null && longitude != null ? nearestCity({ latitude, longitude }, businesses) : '');
+
+  useEffect(() => {
+    if (latitude == null || longitude == null || place?.city || !userCity) return;
+    void writeUserPlace({ status: 'granted', latitude, longitude, city: userCity });
+  }, [latitude, longitude, place?.city, userCity]);
 
   useEffect(() => {
     const loadSortPreference = async () => {
       try {
         const saved = await AsyncStorage.getItem(SORT_KEY);
-        if (saved) setSortBy(saved as SortOption);
+        if (saved && saved !== 'name-asc') setSortBy(saved as SortOption);
       } catch (error) {
         console.error('Failed to load sort preference:', error);
       }
@@ -428,6 +483,7 @@ export default function HomeScreen() {
   };
 
   const handleSortSelect = (sort: SortOption) => {
+    setPreferDistance(sort === 'distance');
     setSortBy(sort);
     saveSortPreference(sort);
   };
@@ -534,7 +590,7 @@ export default function HomeScreen() {
   const sortedBusinesses = useMemo(() => {
     if (!Array.isArray(businesses)) return [];
     const sorted = [...businesses];
-    switch (sortBy) {
+    switch (activeSort) {
       case 'name-asc': sorted.sort((a, b) => a.name.localeCompare(b.name)); break;
       case 'name-desc': sorted.sort((a, b) => b.name.localeCompare(a.name)); break;
       case 'newest':
@@ -543,9 +599,26 @@ export default function HomeScreen() {
       case 'rating':
         sorted.sort((a, b) => (Number(b.rating_avg) || -1) - (Number(a.rating_avg) || -1) || a.name.localeCompare(b.name, 'pl'));
         break;
+      case 'distance':
+        if (latitude == null || longitude == null) break;
+        sorted.sort((a, b) => {
+          const origin = { latitude, longitude };
+          const left = a.latitude != null && a.longitude != null
+            ? distanceKm(origin, { latitude: Number(a.latitude), longitude: Number(a.longitude) })
+            : Number.POSITIVE_INFINITY;
+          const right = b.latitude != null && b.longitude != null
+            ? distanceKm(origin, { latitude: Number(b.latitude), longitude: Number(b.longitude) })
+            : Number.POSITIVE_INFINITY;
+          return left - right || a.name.localeCompare(b.name, 'pl');
+        });
+        break;
+    }
+    if (selectedCity) {
+      const town = selectedCity.toLocaleLowerCase('pl');
+      return sorted.filter((item) => `${item.city || ''}`.toLocaleLowerCase('pl').includes(town));
     }
     return sorted;
-  }, [businesses, sortBy]);
+  }, [businesses, activeSort, latitude, longitude, selectedCity]);
 
   const formatBusinessAddress = (business: Business): string => {
     if (business.address) return business.address;
@@ -575,6 +648,20 @@ export default function HomeScreen() {
       onLogin={() => router.push('/(auth)/login')}
       onAccount={() => router.push('/(tabs)/account')}
       onAppointments={() => router.push('/(tabs)/appointments')}
+      locationBusy={locationBusy}
+      locationLabel={
+        locationBusy
+          ? t('home.locationBusy')
+          : place?.status === 'denied'
+            ? t('home.locationDenied')
+            : userCity
+              ? t('home.nearCity', undefined, { city: userCity })
+              : t('home.useLocation')
+      }
+      onUseLocation={() => { void request(); }}
+      cities={citiesWithUserFirst(businesses.map((item) => item.city || ''), userCity).slice(0, 12)}
+      selectedCity={selectedCity}
+      onSelectCity={setSelectedCity}
     />
   );
 
@@ -584,6 +671,10 @@ export default function HomeScreen() {
     
     const imageUrl = item.cover_image || item.logo_url;
     const address = formatBusinessAddress(item);
+    const km = latitude != null && longitude != null && item.latitude != null && item.longitude != null
+      ? distanceKm({ latitude, longitude }, { latitude: Number(item.latitude), longitude: Number(item.longitude) })
+      : null;
+    const placeLine = km == null ? address : address ? `${formatKm(km)} · ${address}` : formatKm(km);
 
     const categoryDisplay = item.category_label
       || categoryLabel(item.category, language, t('category.fallback'));
@@ -614,10 +705,10 @@ export default function HomeScreen() {
 
           <Text style={styles.categoryLabel}>{categoryDisplay}</Text>
 
-          {address ? (
+          {placeLine ? (
             <View style={styles.addressRow}>
               <Ionicons name="location-outline" size={16} color={Colors.light.textSecondary} />
-              <Text style={styles.addressText} numberOfLines={1}>{address}</Text>
+              <Text style={styles.addressText} numberOfLines={1}>{placeLine}</Text>
             </View>
           ) : null}
           
@@ -708,7 +799,7 @@ export default function HomeScreen() {
         visible={showSortModal} 
         onClose={() => setShowSortModal(false)} 
         onSelect={handleSortSelect} 
-        currentSort={sortBy}
+        currentSort={activeSort}
         t={t}
       />
       <LoginRequiredModal
@@ -764,6 +855,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden'
   },
   
+  locatePill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: '#fff', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, marginTop: 12, gap: 6 },
+  locatePillText: { color: '#6d28d9', fontSize: 14, fontWeight: '800' },
   upcomingPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.2)', alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12, marginTop: 12, gap: 6 },
   upcomingText: { color: '#fff', fontSize: 13, fontWeight: '600' },
 
