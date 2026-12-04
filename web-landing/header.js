@@ -23,6 +23,28 @@ function isActive(href, pathname) {
   return path === href || path.startsWith(`${href}/`);
 }
 
+/** Screens that live in the Expo app. Everything else is a static document. */
+const SPA_PREFIXES = [
+  '/home',
+  '/map',
+  '/favorites',
+  '/appointments',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/verify-email',
+  '/account',
+  '/business',
+  '/category',
+  '/appointment',
+  '/notifications',
+];
+
+export function isSpaPath(href) {
+  const path = pathOf(String(href || '/').split('#')[0]);
+  return SPA_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
+
 function linkHtml(href, label, pathname, className) {
   const on = isActive(href, pathname) ? ' sessly-link-on' : '';
   return `<a class="${className}${on}" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
@@ -35,10 +57,11 @@ export function headerHtml(state) {
   const drawer = NAV.map((item) => linkHtml(item.href, item.label, pathname, 'sessly-drawer-link')).join('');
   const firmWide = linkHtml('/dla-firm', 'Dla firm', pathname, 'sessly-link');
   const firmDrawer = linkHtml('/dla-firm', 'Dla firm', pathname, 'sessly-drawer-link');
-  let accountWide = '<span class="sessly-slot" aria-hidden="true"></span>';
-  let accountDrawer = '';
-  if (!state.loading) {
-    if (user) {
+  const guestWide = `${linkHtml('/login', 'Zaloguj się', pathname, 'sessly-link')}<a class="sessly-cta" href="/register">Załóż konto</a>`;
+  const guestDrawer = `${linkHtml('/login', 'Zaloguj się', pathname, 'sessly-drawer-link')}<a class="sessly-drawer-cta" href="/register">Załóż konto</a>`;
+  let accountWide = guestWide;
+  let accountDrawer = guestDrawer;
+  if (user && !state.loading) {
       const name = user.first_name || user.username || 'Konto';
       const safeName = escapeHtml(name);
       const unread = Number(state.unread) || 0;
@@ -74,10 +97,6 @@ export function headerHtml(state) {
         ${linkHtml('/account/preferences', 'Ustawienia', pathname, 'sessly-drawer-link')}
         ${team ? linkHtml(user.role === 'staff' ? '/business/staff-home' : '/business', 'Panel salonu', pathname, 'sessly-drawer-link') : ''}
         <button type="button" class="sessly-drawer-link sessly-menu-danger" data-sessly-signout>Wyloguj się</button>`;
-    } else {
-      accountWide = `${linkHtml('/login', 'Zaloguj się', pathname, 'sessly-link')}<a class="sessly-cta" href="/register">Załóż konto</a>`;
-      accountDrawer = `${linkHtml('/login', 'Zaloguj się', pathname, 'sessly-drawer-link')}<a class="sessly-drawer-cta" href="/register">Załóż konto</a>`;
-    }
   }
   return `
     <div class="sessly-frame sessly-header-inner" data-testid="sessly-header-inner">
@@ -169,7 +188,7 @@ export function bindSesslyHeader(root, actions = {}) {
     if (anchor && typeof actions.onNavigate === 'function') {
       const url = new URL(anchor.href, window.location.origin);
       const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
-      if (!modified && anchor.target !== '_blank' && url.origin === window.location.origin && url.protocol !== 'mailto:') {
+      if (!modified && anchor.target !== '_blank' && url.origin === window.location.origin && isSpaPath(url.pathname)) {
         event.preventDefault();
         setMenu(root, false);
         actions.onNavigate(`${url.pathname}${url.search}${url.hash}`);

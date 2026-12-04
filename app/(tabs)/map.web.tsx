@@ -9,6 +9,25 @@ import { useUserPlace } from '../../hooks/useUserPlace';
 import { distanceKm, formatKm } from '../../utils/geo';
 import type { Business } from '../../types/api';
 
+function readRememberedPlace(): { latitude: number; longitude: number } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value = JSON.parse(window.localStorage.getItem('sessly_user_place') || 'null') as {
+      status?: string;
+      latitude?: number;
+      longitude?: number;
+    } | null;
+    const latitude = Number(value?.latitude);
+    const longitude = Number(value?.longitude);
+    if (value?.status === 'granted' && Number.isFinite(latitude) && Number.isFinite(longitude)) {
+      return { latitude, longitude };
+    }
+  } catch {
+    /* Ignore a broken saved place. */
+  }
+  return null;
+}
+
 export default function WebMap() {
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,9 +73,10 @@ export default function WebMap() {
       .sort((a, b) => (a.km ?? Number.POSITIVE_INFINITY) - (b.km ?? Number.POSITIVE_INFINITY));
   }, [businesses, latitude, longitude]);
 
+  const remembered = useMemo(() => readRememberedPlace(), []);
   const origin = useMemo(
-    () => (latitude != null && longitude != null ? { latitude, longitude } : null),
-    [latitude, longitude],
+    () => (latitude != null && longitude != null ? { latitude, longitude } : remembered),
+    [latitude, longitude, remembered],
   );
   const focus = ranked.find((row) => String(row.item.id) === selected)?.item
     || (origin ? null : ranked.find((row) => row.item.latitude != null)?.item);
@@ -82,7 +102,7 @@ export default function WebMap() {
             latitude: origin?.latitude ?? (focus?.latitude != null ? Number(focus.latitude) : 54.46),
             longitude: origin?.longitude ?? (focus?.longitude != null ? Number(focus.longitude) : 17.03),
           }}
-          zoom={origin ? 13 : focus ? 12 : 6}
+          zoom={origin ? 13 : 12}
           markers={markers}
           userLocation={origin}
           onMarkerPress={(id) => setSelected(id)}

@@ -148,6 +148,12 @@ try {
       await blocked.goto(`${origin}${route}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
       const state = await headerState(blocked);
       assertStyled(label, state, width);
+      if (route === '/home' && width >= 861) {
+        const menu = await blocked.locator('[data-testid="sessly-nav-wide"]').innerText();
+        if (!menu.includes('Zaloguj się') || !menu.includes('Załóż konto')) {
+          problems.push(`${label}: logged-out auth links are missing before JavaScript`);
+        }
+      }
       await blocked.screenshot({ path: shotName(route, width, 'early') });
     }
     await context.close();

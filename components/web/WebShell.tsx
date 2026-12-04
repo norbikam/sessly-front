@@ -3,7 +3,7 @@ import { Link, usePathname, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationsContext';
-import { bindSesslyHeader, closeSesslyMenu, headerHtml } from '../../web-landing/header';
+import { bindSesslyHeader, closeSesslyMenu, headerHtml, isSpaPath } from '../../web-landing/header';
 import { WEB_CSS } from './webCss';
 
 function useWebAssets(pathname: string) {
@@ -67,6 +67,14 @@ function useWebAssets(pathname: string) {
   }, [pathname]);
 }
 
+function ShellLink({ href, children, fine = false }: { href: string; children: ReactNode; fine?: boolean }) {
+  const path = href.split('#')[0];
+  if (isSpaPath(path)) {
+    return <Link href={href as never} style={fine ? styles.footerFineLink : styles.footerLink}>{children}</Link>;
+  }
+  return createElement('a', { href, className: fine ? 'sessly-footer-fine' : 'sessly-footer-link' }, children);
+}
+
 export function WebShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -122,22 +130,22 @@ export function WebShell({ children }: { children: ReactNode }) {
             <Text style={styles.footerNote}>NIP 8393264130 · REGON 544267740 · KRS 0001228185</Text>
           </View>
           <View style={styles.footerCol} accessibilityLabel="Produkt">
-            <Link href="/map" style={styles.footerLink}>Mapa salonów</Link>
-            <Link href="/dla-firm" style={styles.footerLink}>Dla firm</Link>
-            <Link href="/login" style={styles.footerLink}>Zaloguj się</Link>
-            <Link href="/register" style={styles.footerLink}>Załóż konto</Link>
+            <ShellLink href="/map">Mapa salonów</ShellLink>
+            <ShellLink href="/dla-firm">Dla firm</ShellLink>
+            <ShellLink href="/login">Zaloguj się</ShellLink>
+            <ShellLink href="/register">Załóż konto</ShellLink>
           </View>
           <View style={styles.footerCol} accessibilityLabel="Informacje prawne">
-            <Link href="/privacy" style={styles.footerLink}>Polityka prywatności</Link>
-            <Link href="/terms" style={styles.footerLink}>Regulamin</Link>
-            <Link href="/cennik" style={styles.footerLink}>Cennik</Link>
-            <Link href="/umowa-powierzenia" style={styles.footerLink}>Umowa powierzenia</Link>
-            <Link href="/ranking" style={styles.footerLink}>Kolejność wyników</Link>
-            <Link href="/usun-konto" style={styles.footerLink}>Usunięcie konta</Link>
-            <Link href="mailto:support@sessly.pl" style={styles.footerLink}>support@sessly.pl</Link>
+            <ShellLink href="/privacy">Polityka prywatności</ShellLink>
+            <ShellLink href="/terms">Regulamin</ShellLink>
+            <ShellLink href="/cennik">Cennik</ShellLink>
+            <ShellLink href="/umowa-powierzenia">Umowa powierzenia</ShellLink>
+            <ShellLink href="/ranking">Kolejność wyników</ShellLink>
+            <ShellLink href="/usun-konto">Usunięcie konta</ShellLink>
+            {createElement('a', { href: 'mailto:support@sessly.pl', className: 'sessly-footer-link' }, 'support@sessly.pl')}
             <Text style={styles.footerFine} testID="sessly-footer-note">
               Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap.{' '}
-              <Link href="/privacy#11" style={styles.footerFineLink}>Polityka prywatności</Link>
+              <ShellLink href="/privacy#11" fine>Polityka prywatności</ShellLink>
             </Text>
           </View>
         </View>

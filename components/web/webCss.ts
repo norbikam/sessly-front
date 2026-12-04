@@ -113,6 +113,14 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
   height: auto !important;
 }
 [data-testid="sessly-shell"] a { color: inherit; text-decoration: none; }
+a.sessly-footer-link,
+a.sessly-footer-fine {
+  font-weight: 800;
+  color: inherit;
+  text-decoration: none;
+}
+a.sessly-footer-link { font-size: 15px; min-height: 32px; display: inline-flex; align-items: center; }
+a.sessly-footer-fine { font-size: 12px; font-weight: 700; color: #5c5670; }
 [data-testid="sessly-shell"] a.sessly-cta,
 [data-testid="sessly-shell"] a.sessly-cta:link,
 [data-testid="sessly-shell"] a.sessly-cta:visited,

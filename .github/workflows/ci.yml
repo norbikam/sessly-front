@@ -29,3 +29,4 @@ jobs:
       - run: node scripts/check-web-layout.mjs
       - run: node scripts/check-user-location.mjs
       - run: node scripts/check-fouc.mjs
+      - run: node scripts/check-site-links.mjs

@@ -14,6 +14,8 @@ export type HeaderState = {
 
 export function headerHtml(state: HeaderState): string;
 
+export function isSpaPath(href: string): boolean;
+
 export function closeSesslyMenu(root?: HTMLElement | null): void;
 
 export function bindSesslyHeader(
