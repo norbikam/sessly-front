@@ -124,11 +124,6 @@ export function WebShell({ children }: { children: ReactNode }) {
       <View style={styles.main} testID="sessly-main">{children}</View>
       <View style={styles.footer} testID="sessly-footer">
         <View style={styles.footerGrid} testID="sessly-footer-grid">
-          <View style={styles.footerCol}>
-            <Text style={styles.footerStrong}>SESSLY sp. z o.o.</Text>
-            <Text style={styles.footerNote}>ul. Wileńska 39 Box 99, 76-200 Słupsk</Text>
-            <Text style={styles.footerNote}>NIP 8393264130 · REGON 544267740 · KRS 0001228185</Text>
-          </View>
           <View style={styles.footerCol} accessibilityLabel="Produkt">
             <ShellLink href="/map">Mapa salonów</ShellLink>
             <ShellLink href="/dla-firm">Dla firm</ShellLink>
@@ -149,6 +144,9 @@ export function WebShell({ children }: { children: ReactNode }) {
             </Text>
           </View>
         </View>
+        <Text style={styles.footerCopy} testID="sessly-footer-copy">
+          <ShellLink href="/terms" fine>© 2026 SESSLY sp. z o.o.</ShellLink>
+        </Text>
       </View>
     </View>
   );
@@ -274,8 +272,7 @@ const styles = StyleSheet.create({
   },
   footerGrid: { width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 20 },
   footerCol: { gap: 8, alignItems: 'flex-start' },
-  footerStrong: { fontWeight: '800', color: '#16141f', fontSize: 15 },
-  footerNote: { color: '#3f3a4c', fontWeight: '600', fontSize: 15 },
+  footerCopy: { width: '100%', maxWidth: 1180, alignSelf: 'center', marginTop: 16, color: '#8b849c', fontSize: 12, fontWeight: '600' },
   footerLink: { fontWeight: '800', color: '#16141f', fontSize: 15, minHeight: 32 },
   footerFine: { marginTop: 12, color: '#5c5670', fontWeight: '600', fontSize: 13, lineHeight: 19 },
   footerFineLink: { fontWeight: '800', color: '#16141f', fontSize: 13 },

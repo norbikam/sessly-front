@@ -105,7 +105,22 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
   align-items: start;
 }
 @media (min-width: 768px) {
-  [data-testid="sessly-footer-grid"] { grid-template-columns: 1.4fr 1fr 1fr; }
+  [data-testid="sessly-footer-grid"] { grid-template-columns: 1fr 1fr; }
+}
+[data-testid="sessly-footer-copy"] {
+  width: min(1180px, 100%);
+  max-width: 1180px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+  box-sizing: border-box;
+}
+[data-testid="sessly-footer-copy"] a {
+  color: #8b849c !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  min-height: 0 !important;
 }
 [data-testid="sessly-footer-note"] a {
   display: inline !important;

@@ -151,8 +151,8 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
     <h1>${escapeHtml(title)}</h1>
     ${body}
     <footer>
-      SESSLY sp. z o.o. · ul. Wileńska 39 Box 99, 76-200 Słupsk · NIP 8393264130 ·
-      <a href="mailto:support@sessly.pl">support@sessly.pl</a>
+      <a href="/terms" style="color:#8b849c;font-size:12px;font-weight:600;text-decoration:none;">© 2026 SESSLY sp. z o.o.</a>
+      · <a href="mailto:support@sessly.pl">support@sessly.pl</a>
       <nav class="legal-links" aria-label="Dokumenty">
         <a href="/">Strona główna</a>
         <a href="/privacy">Prywatność</a>
