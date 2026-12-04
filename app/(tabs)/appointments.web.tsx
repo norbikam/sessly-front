@@ -73,7 +73,7 @@ export default function WebAppointments() {
           Zaloguj się, aby zobaczyć wizyty
         </Link>
       ) : (
-        <View style={{ marginTop: 18, gap: 12 }}>
+        <View style={{ marginTop: 18, gap: 12, width: '100%', maxWidth: 720, alignSelf: 'center' }} testID="sessly-appointments">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {FILTERS.map((item) => (
               <Pressable
@@ -101,6 +101,8 @@ export default function WebAppointments() {
               key={item.id}
               href={`/appointment/${item.id}` as never}
               style={{
+                alignSelf: 'stretch',
+                width: '100%',
                 backgroundColor: '#fff',
                 borderRadius: 16,
                 borderWidth: 1,

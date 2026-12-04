@@ -101,6 +101,23 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
   height: auto !important;
   flex: none !important;
 }
+[data-testid="sessly-settings"] a,
+[data-testid="sessly-settings"] [role="button"] {
+  display: flex !important;
+  width: 100% !important;
+  align-self: stretch !important;
+  text-decoration: none !important;
+  box-sizing: border-box;
+}
+[data-testid="sessly-settings-row"]:hover { background: #f7f4fc; }
+[data-testid="sessly-settings-row"]:active { background: #efeaf8; }
+[data-testid="sessly-appointments"] > a,
+[data-testid="sessly-notifications"] [role="button"] {
+  display: flex !important;
+  width: 100% !important;
+  align-self: stretch !important;
+  box-sizing: border-box;
+}
 [data-testid="sessly-map-frame"] {
   height: 420px !important;
   min-height: 420px !important;
