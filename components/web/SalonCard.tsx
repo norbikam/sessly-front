@@ -20,9 +20,10 @@ type Props = {
   onToggleFavorite?: () => void;
   /** Desktop home: image on the left, details on the right, like the landing. */
   featured?: boolean;
+  distance?: string | null;
 };
 
-export function SalonCard({ salon, favorite, onToggleFavorite, featured = false }: Props) {
+export function SalonCard({ salon, favorite, onToggleFavorite, featured = false, distance }: Props) {
   const initial = (salon.name || '?').trim().charAt(0).toUpperCase();
   const place = [salon.address, salon.city].filter(Boolean).join(', ') || salon.city || '';
   return (
@@ -41,7 +42,7 @@ export function SalonCard({ salon, favorite, onToggleFavorite, featured = false 
           {salon.category ? <Text style={styles.kicker}>{salon.category}</Text> : null}
           <Text style={styles.name} numberOfLines={2}>{salon.name}</Text>
           {salon.description ? <Text style={styles.desc} numberOfLines={2}>{salon.description}</Text> : null}
-          {place ? <Text style={styles.addr} numberOfLines={1}>{place}</Text> : null}
+          {place ? <Text style={styles.addr} numberOfLines={1}>{distance ? `${distance} · ${place}` : place}</Text> : distance ? <Text style={styles.addr}>{distance}</Text> : null}
           {salon.servicesCount ? (
             <Text style={styles.meta}>{pluralCount(salon.servicesCount, SERVICE_FORMS)}</Text>
           ) : null}

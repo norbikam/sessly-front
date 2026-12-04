@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { getBusinesses } from '../../api/business';
 import { OsmMapView } from '../../components/OsmMapView';
 import { Seo } from '../../components/Seo';
 import { SalonCard, salonCardFromBusiness } from '../../components/web/SalonCard';
 import { WebPage } from '../../components/web/WebShell';
+import { useUserPlace } from '../../hooks/useUserPlace';
+import { distanceKm, formatKm } from '../../utils/geo';
 import type { Business } from '../../types/api';
 
 export default function WebMap() {
@@ -12,6 +14,9 @@ export default function WebMap() {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { place, busy, request } = useUserPlace();
+  const latitude = place?.status === 'granted' ? place.latitude : undefined;
+  const longitude = place?.status === 'granted' ? place.longitude : undefined;
 
   useEffect(() => {
     let alive = true;
@@ -37,21 +42,49 @@ export default function WebMap() {
     }];
   }), [businesses, selected]);
 
-  const focus = businesses.find((item) => String(item.id) === selected) || businesses.find((item) => item.latitude != null);
+  const ranked = useMemo(() => {
+    const origin = latitude != null && longitude != null ? { latitude, longitude } : null;
+    return businesses
+      .map((item) => {
+        const km = origin && item.latitude != null && item.longitude != null
+          ? distanceKm(origin, { latitude: Number(item.latitude), longitude: Number(item.longitude) })
+          : null;
+        return { item, km };
+      })
+      .sort((a, b) => (a.km ?? Number.POSITIVE_INFINITY) - (b.km ?? Number.POSITIVE_INFINITY));
+  }, [businesses, latitude, longitude]);
+
+  const origin = useMemo(
+    () => (latitude != null && longitude != null ? { latitude, longitude } : null),
+    [latitude, longitude],
+  );
+  const focus = ranked.find((row) => String(row.item.id) === selected)?.item
+    || (origin ? null : ranked.find((row) => row.item.latitude != null)?.item);
 
   return (
     <WebPage title="Mapa" lede="Salony beauty i wellness, które możesz umówić online.">
       <Seo title="Mapa" description="Mapa salonów Sessly." path="/map" />
       {loading ? <ActivityIndicator color="#6d28d9" style={{ marginTop: 24 }} /> : null}
       {error ? <Text style={{ color: '#9f1239', fontWeight: '700', marginTop: 12 }}>{error}</Text> : null}
+      <Pressable
+        onPress={() => { void request(); }}
+        disabled={busy}
+        accessibilityRole="button"
+        style={{ alignSelf: 'flex-start', marginTop: 12, minHeight: 40, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#f3eefe' }}
+      >
+        <Text style={{ color: '#4c1d95', fontWeight: '800', lineHeight: 40 }}>
+          {busy ? 'Szukam lokalizacji…' : place?.status === 'denied' ? 'Lokalizacja wyłączona — spróbuj ponownie' : 'Użyj mojej lokalizacji'}
+        </Text>
+      </Pressable>
       <View style={{ height: 420, borderRadius: 20, overflow: 'hidden', marginTop: 16, backgroundColor: '#e7eef2' }}>
         <OsmMapView
           center={{
-            latitude: focus?.latitude != null ? Number(focus.latitude) : 54.46,
-            longitude: focus?.longitude != null ? Number(focus.longitude) : 17.03,
+            latitude: origin?.latitude ?? (focus?.latitude != null ? Number(focus.latitude) : 54.46),
+            longitude: origin?.longitude ?? (focus?.longitude != null ? Number(focus.longitude) : 17.03),
           }}
-          zoom={focus ? 12 : 6}
+          zoom={origin ? 13 : focus ? 12 : 6}
           markers={markers}
+          userLocation={origin}
           onMarkerPress={(id) => setSelected(id)}
           style={{ flex: 1 }}
         />
@@ -60,9 +93,9 @@ export default function WebMap() {
         Dane mapy © OpenStreetMap
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 16 }}>
-        {businesses.map((item) => (
+        {ranked.map(({ item, km }) => (
           <View key={item.id} style={{ flexGrow: 1, flexBasis: 280 }}>
-            <SalonCard salon={salonCardFromBusiness(item)} />
+            <SalonCard salon={salonCardFromBusiness(item)} distance={km == null ? null : formatKm(km)} />
           </View>
         ))}
       </View>

@@ -9,7 +9,6 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,6 +20,8 @@ import { Business } from '../../types/api';
 import { notify } from '../../utils/notify';
 import { Seo } from '../../components/Seo';
 import Colors from '../../constants/Colors';
+import { formatKm } from '../../utils/geo';
+import { requestUserPlace, restoreUserPlace } from '../../utils/userPlace';
 
 type Coordinates = { latitude: number; longitude: number };
 type NearbyRow = { business: Business; distance: number | null };
@@ -109,40 +110,35 @@ export default function MapScreen() {
   }, []);
 
   useEffect(() => {
-    void Promise.resolve().then(() => loadBusinesses());
+    let alive = true;
+    void (async () => {
+      const stored = await restoreUserPlace().catch(() => null);
+      if (!alive) return;
+      if (stored?.status === 'denied') setLocationDenied(true);
+      if (stored?.status === 'granted' && stored.latitude != null && stored.longitude != null) {
+        const coords = { latitude: stored.latitude, longitude: stored.longitude };
+        setPosition(coords);
+        await loadBusinesses(coords, 25);
+        return;
+      }
+      await loadBusinesses();
+    })();
+    return () => { alive = false; };
   }, [loadBusinesses]);
 
   const locate = async () => {
+    setLocating(true);
     try {
-      setLocating(true);
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (permission.status !== 'granted') {
-        const blocked = locationDenied || permission.canAskAgain === false;
-        setLocationDenied(true);
-        notify(
-          'Brak dostępu',
-          blocked
-            ? 'Lokalizacja jest wyłączona. Otwórz ustawienia systemu i zezwól Sessly na lokalizację.'
-            : 'Włącz lokalizację, aby zobaczyć firmy w okolicy.',
-        );
-        if (blocked) {
-          await Linking.openSettings().catch(() => undefined);
-        }
+      const next = await requestUserPlace();
+      if (!next || next.status !== 'granted' || next.latitude == null || next.longitude == null) {
+        setLocationDenied(next?.status === 'denied');
         return;
       }
+      const coords = { latitude: next.latitude, longitude: next.longitude };
       setLocationDenied(false);
-      const current = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const coords = {
-        latitude: current.coords.latitude,
-        longitude: current.coords.longitude,
-      };
       setPosition(coords);
       setLoading(true);
       await loadBusinesses(coords, radiusKm);
-    } catch (error: any) {
-      notify('Lokalizacja niedostępna', error?.message || 'Nie udało się ustalić pozycji.');
     } finally {
       setLocating(false);
     }
@@ -240,7 +236,7 @@ export default function MapScreen() {
             </Text>
           </View>
           {item.distance != null ? (
-            <Text style={styles.distance}>{item.distance.toFixed(1)} km</Text>
+            <Text style={styles.distance}>{formatKm(item.distance)}</Text>
           ) : null}
           <Ionicons name="chevron-forward" size={18} color={Colors.accent} />
         </TouchableOpacity>
@@ -258,7 +254,9 @@ export default function MapScreen() {
           <Text style={[styles.subtitle, { color: muted }, isDesktop && styles.subtitleDesktop]}>
             {position
               ? `W okolicy do ${radiusKm} km · pierwsze kliknięcie zaznacza, drugie otwiera salon`
-              : 'Pierwsze kliknięcie pinezki zaznacza salon, drugie go otwiera'}
+              : locationDenied
+                ? 'Lokalizacja wyłączona. Mapa pokazuje salony jak dotychczas.'
+                : 'Pierwsze kliknięcie pinezki zaznacza salon, drugie go otwiera'}
           </Text>
         </View>
         <TouchableOpacity style={styles.locationButton} onPress={locate} disabled={locating}>
@@ -303,7 +301,7 @@ export default function MapScreen() {
             <OsmMapView
               style={styles.map}
               center={mapCenter}
-              zoom={position ? 12 : 11}
+              zoom={position ? 13 : 11}
               markers={markers}
               userLocation={position}
               onMarkerPress={selectFromMap}
