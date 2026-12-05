@@ -90,7 +90,8 @@ async function headerState(page) {
     const nav = document.querySelector('[data-testid="sessly-nav-wide"]');
     const burger = document.querySelector('[data-testid="sessly-nav-toggle"]');
     const link = document.querySelector('[data-testid="sessly-nav-wide"] a');
-    const chrome = !!document.querySelector('link[href="/marketplace/chrome.css"], link[href$="/marketplace/chrome.css"]');
+    const chrome = !!document.getElementById('sessly-chrome')
+      || !!document.querySelector('link[href="/marketplace/chrome.css"], link[href$="/marketplace/chrome.css"]');
     const shell = !!document.getElementById('sessly-web-shell-css') || document.documentElement.dataset.sessly === 'marketplace';
     if (!inner || !header) return { missing: true, chrome, shell };
     const box = link ? link.getBoundingClientRect() : { x: 0 };

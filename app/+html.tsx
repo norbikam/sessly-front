@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { WEB_CSS } from '../components/web/webCss';
+
+const CHROME_CSS = readFileSync(join(process.cwd(), 'web-landing/chrome.css'), 'utf8');
 
 type DocumentContext = {
   htmlAttributes?: HTMLAttributes<HTMLHtmlElement>;
@@ -23,6 +27,7 @@ export default function Root({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <style id="sessly-chrome" dangerouslySetInnerHTML={{ __html: CHROME_CSS }} />
         <ScrollViewStyleReset />
         {headNodes}
         <link rel="preload" href="/marketplace/fonts/manrope-latin-600-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
@@ -30,7 +35,6 @@ export default function Root({ children }: { children: ReactNode }) {
         <link rel="preload" href="/marketplace/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-800-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="stylesheet" href="/marketplace/fonts.css" />
-        <link rel="stylesheet" href="/marketplace/chrome.css" />
         <style id="sessly-web-shell-css" dangerouslySetInnerHTML={{ __html: WEB_CSS }} />
       </head>
       <body {...bodyAttributes}>

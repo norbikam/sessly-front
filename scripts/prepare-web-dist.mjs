@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publishMarketplace } from './marketplace-page.mjs';
 import { headerHtml, sessionBootSnippet } from '../web-landing/header.js';
+import { inlineChrome } from './inline-chrome.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -133,7 +134,6 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
   <link rel="preload" href="/marketplace/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/marketplace/fonts.css" />
-  <link rel="stylesheet" href="/marketplace/chrome.css" />
   <style>
     body { margin:0; font-family: Manrope, "Segoe UI", system-ui, sans-serif; background:#f7f2ff; color:#1a1030; }
     .wrap { width:min(820px, calc(100% - 2rem)); margin:0 auto; padding:2rem 0 4rem; }
@@ -179,13 +179,13 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
 }
 
 function writeLegal(slug, title, description, mdFile, extraFooter = '') {
-  const html = mdToHtmlDocument({
+  const html = inlineChrome(mdToHtmlDocument({
     title,
     description,
     slug,
     markdown: fs.readFileSync(path.join(legalDir, mdFile), 'utf8'),
     extraFooter,
-  });
+  }));
   // Expo static export may use nested folders; cover both shapes.
   fs.writeFileSync(path.join(dist, `${slug}.html`), html);
   const nested = path.join(dist, slug);
@@ -265,12 +265,12 @@ function readTsTemplate(name) {
 }
 
 function publishGeneratedPage(slug, title, description, body) {
-  const html = mdToHtmlDocument({
+  const html = inlineChrome(mdToHtmlDocument({
     title,
     description,
     slug,
     markdown: body,
-  });
+  }));
   fs.writeFileSync(path.join(dist, `${slug}.html`), html);
   const nested = path.join(dist, slug);
   fs.mkdirSync(nested, { recursive: true });

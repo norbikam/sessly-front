@@ -25,7 +25,7 @@ function useWebAssets(pathname: string) {
       document.head.appendChild(style);
     }
     const chromeId = 'sessly-chrome-css';
-    if (!document.getElementById(chromeId) && !document.querySelector('link[href="/marketplace/chrome.css"]')) {
+    if (!document.getElementById('sessly-chrome') && !document.getElementById(chromeId) && !document.querySelector('link[href="/marketplace/chrome.css"]')) {
       const link = document.createElement('link');
       link.id = chromeId;
       link.rel = 'stylesheet';
