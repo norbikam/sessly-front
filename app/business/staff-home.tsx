@@ -13,6 +13,7 @@ import Colors from '@/constants/Colors';
 import { useLocation } from '@/contexts/LocationContext';
 import { NotificationBell } from '@/components/ui/NotificationBell';
 import { Appointment } from '@/types/api';
+import { formatPlDayTime } from '@/utils/intlSafe';
 
 export default function StaffHome() {
   const router = useRouter();
@@ -140,7 +141,7 @@ export default function StaffHome() {
             <TouchableOpacity key={item.id} style={styles.apt} onPress={() => router.push('/business/schedule' as any)}>
               <View>
                 <Text style={styles.aptName}>{client}</Text>
-                <Text style={styles.aptMeta}>{item.service?.name} · {date?.toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text>
+                <Text style={styles.aptMeta}>{item.service?.name} · {date ? formatPlDayTime(date) : ''}</Text>
               </View>
               <Text style={[styles.aptStatus, item.status === 'pending' && { color: '#D97706' }]}>
                 {item.status === 'pending' ? 'Oczekuje' : 'Potwierdzona'}

@@ -5,8 +5,10 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Seo } from '../../components/Seo';
 import { WebPage } from '../../components/web/WebShell';
+import { SocialAuthSection } from '../../components/auth/SocialAuthSection';
 import { useAuth } from '../../contexts/AuthContext';
 import { getApiErrorPayload } from '../../api/errors';
+import { destinationAfterLogin } from '../../utils/destinationAfterLogin';
 import { sanitizeInternalPath } from '../../utils/safeUrl';
 
 export default function WebLogin() {
@@ -29,8 +31,8 @@ export default function WebLogin() {
     setLoading(true);
     setError('');
     try {
-      await login({ username: username.trim(), password }, remember);
-      router.replace(afterLogin as never);
+      const signedIn = await login({ username: username.trim(), password }, remember);
+      router.replace(destinationAfterLogin(signedIn, afterLogin, 'web') as never);
     } catch (err: unknown) {
       const payload = getApiErrorPayload(err);
       setError(payload.code === 'EMAIL_NOT_VERIFIED'
@@ -85,6 +87,7 @@ export default function WebLogin() {
           style={{ backgroundColor: '#6d28d9' }}
           textStyle={{ color: '#fff' }}
         />
+        <SocialAuthSection remember={remember} nextPath={afterLogin} />
         <Link href="/forgot-password" style={styles.secondary}>Nie pamiętam hasła</Link>
         <Pressable onPress={() => router.push('/register' as never)}>
           <Text style={styles.secondary}>Nie masz konta? <Text style={styles.strong}>Załóż konto</Text></Text>

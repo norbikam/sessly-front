@@ -1,14 +1,4 @@
-const rulesCache = new Map<string, Intl.PluralRules>();
-
-function rulesFor(locale: string): Intl.PluralRules {
-  const key = locale || 'pl';
-  let rules = rulesCache.get(key);
-  if (!rules) {
-    rules = new Intl.PluralRules(key);
-    rulesCache.set(key, rules);
-  }
-  return rules;
-}
+export type PluralCategory = 'one' | 'few' | 'many' | 'other';
 
 export type PluralForms = {
   one: string;
@@ -18,18 +8,26 @@ export type PluralForms = {
 };
 
 /**
- * Polish (and other Intl) plural category.
- * 1 usługa, 2–4 usługi, 5+ usług, 12–14 usług, 22 usługi.
+ * Plural category without Intl.PluralRules. Hermes on Android does not
+ * implement that constructor, and `new Intl.PluralRules` crashes the home screen.
+ * Polish: 1 usługa, 2–4 usługi, 5+ usług, 12–14 usług, 22 usługi.
  */
-export function pluralCategory(count: number, locale = 'pl'): Intl.LDMLPluralRule {
-  const value = Number.isFinite(count) ? Math.abs(count) : 0;
-  return rulesFor(locale).select(value);
+export function pluralCategory(count: number, locale = 'pl'): PluralCategory {
+  const value = Number.isFinite(count) ? Math.floor(Math.abs(count)) : 0;
+  const lang = (locale || 'pl').toLowerCase();
+  if (lang.startsWith('en')) return value === 1 ? 'one' : 'other';
+  if (!lang.startsWith('pl')) return value === 1 ? 'one' : 'other';
+  if (value === 1) return 'one';
+  const mod10 = value % 10;
+  const mod100 = value % 100;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'few';
+  return 'many';
 }
 
 export function pluralForm(count: number, forms: PluralForms, locale = 'pl'): string {
   const category = pluralCategory(count, locale);
   if (category === 'one') return forms.one;
-  if (category === 'few' || category === 'two') return forms.few;
+  if (category === 'few') return forms.few;
   if (category === 'many') return forms.many;
   return forms.other || forms.many;
 }

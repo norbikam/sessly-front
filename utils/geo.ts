@@ -1,3 +1,5 @@
+import { formatPlNumber } from './intlSafe';
+
 export type Coordinates = { latitude: number; longitude: number };
 
 export function distanceKm(origin: Coordinates, target: Coordinates): number {
@@ -16,7 +18,7 @@ export function formatKm(km: number): string {
   if (!Number.isFinite(km) || km < 0) return '';
   if (km < 1) return `${Math.max(1, Math.round(km * 1000))} m`;
   const digits = km < 10 ? 1 : 0;
-  return `${km.toLocaleString('pl-PL', { minimumFractionDigits: digits, maximumFractionDigits: digits })} km`;
+  return `${formatPlNumber(km, digits)} km`;
 }
 
 export function nearestCity<T extends { city?: string | null; latitude?: number | null; longitude?: number | null }>(

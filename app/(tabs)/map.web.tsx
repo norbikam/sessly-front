@@ -5,9 +5,29 @@ import { OsmMapView } from '../../components/OsmMapView';
 import { Seo } from '../../components/Seo';
 import { SalonCard, salonCardFromBusiness } from '../../components/web/SalonCard';
 import { WebPage } from '../../components/web/WebShell';
+import { ClientOnly } from '../../components/web/ClientOnly';
 import { useUserPlace } from '../../hooks/useUserPlace';
 import { distanceKm, formatKm } from '../../utils/geo';
 import type { Business } from '../../types/api';
+
+function readRememberedPlace(): { latitude: number; longitude: number } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value = JSON.parse(window.localStorage.getItem('sessly_user_place') || 'null') as {
+      status?: string;
+      latitude?: number;
+      longitude?: number;
+    } | null;
+    const latitude = Number(value?.latitude);
+    const longitude = Number(value?.longitude);
+    if (value?.status === 'granted' && Number.isFinite(latitude) && Number.isFinite(longitude)) {
+      return { latitude, longitude };
+    }
+  } catch {
+    /* Ignore a broken saved place. */
+  }
+  return null;
+}
 
 export default function WebMap() {
   const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -54,14 +74,16 @@ export default function WebMap() {
       .sort((a, b) => (a.km ?? Number.POSITIVE_INFINITY) - (b.km ?? Number.POSITIVE_INFINITY));
   }, [businesses, latitude, longitude]);
 
+  const remembered = useMemo(() => readRememberedPlace(), []);
   const origin = useMemo(
-    () => (latitude != null && longitude != null ? { latitude, longitude } : null),
-    [latitude, longitude],
+    () => (latitude != null && longitude != null ? { latitude, longitude } : remembered),
+    [latitude, longitude, remembered],
   );
   const focus = ranked.find((row) => String(row.item.id) === selected)?.item
     || (origin ? null : ranked.find((row) => row.item.latitude != null)?.item);
 
   return (
+    <ClientOnly>
     <WebPage title="Mapa" lede="Salony beauty i wellness, które możesz umówić online.">
       <Seo title="Mapa" description="Mapa salonów Sessly." path="/map" />
       {loading ? <ActivityIndicator color="#6d28d9" style={{ marginTop: 24 }} /> : null}
@@ -76,13 +98,13 @@ export default function WebMap() {
           {busy ? 'Szukam lokalizacji…' : place?.status === 'denied' ? 'Lokalizacja wyłączona — spróbuj ponownie' : 'Użyj mojej lokalizacji'}
         </Text>
       </Pressable>
-      <View style={{ height: 420, borderRadius: 20, overflow: 'hidden', marginTop: 16, backgroundColor: '#e7eef2' }}>
+      <View testID="sessly-map-frame" style={{ height: 420, minHeight: 420, borderRadius: 20, overflow: 'hidden', marginTop: 16, backgroundColor: '#e7eef2' }}>
         <OsmMapView
           center={{
             latitude: origin?.latitude ?? (focus?.latitude != null ? Number(focus.latitude) : 54.46),
             longitude: origin?.longitude ?? (focus?.longitude != null ? Number(focus.longitude) : 17.03),
           }}
-          zoom={origin ? 13 : focus ? 12 : 6}
+          zoom={origin ? 13 : 12}
           markers={markers}
           userLocation={origin}
           onMarkerPress={(id) => setSelected(id)}
@@ -100,5 +122,6 @@ export default function WebMap() {
         ))}
       </View>
     </WebPage>
+    </ClientOnly>
   );
 }

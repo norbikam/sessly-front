@@ -145,6 +145,7 @@ test('vercel.json sends the production security headers', () => {
   assert.match(headers['Content-Security-Policy'] || '', /js\.stripe\.com/);
   assert.match(headers['Content-Security-Policy'] || '', /tile\.openstreetmap\.org/);
   assert.match(headers['Content-Security-Policy'] || '', /api\.sessly\.pl/);
+  assert.match(headers['Content-Security-Policy'] || '', /accounts\.google\.com/);
   assert.match(headers['Permissions-Policy'] || '', /camera=\(\)/);
   assert.equal(headers['X-Frame-Options'], 'DENY');
   assert.doesNotMatch(headers['Content-Security-Policy'] || '', /unsafe-eval/);

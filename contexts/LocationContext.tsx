@@ -110,8 +110,16 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     [locations, refreshUser, updateUser]
   );
 
+  const value = useMemo(() => ({
+    locations,
+    activeLocation,
+    selectLocation,
+    refreshLocations: refreshUser,
+    isReady,
+  }), [locations, activeLocation, selectLocation, refreshUser, isReady]);
+
   return (
-    <LocationContext.Provider value={{ locations, activeLocation, selectLocation, refreshLocations: refreshUser, isReady }}>
+    <LocationContext.Provider value={value}>
       {children}
     </LocationContext.Provider>
   );

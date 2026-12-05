@@ -731,9 +731,10 @@ a.btn.btn-on-dark:focus {
 
 .foot-grid { display: grid; gap: 20px; }
 
-.site-footer strong { color: var(--ink); }
-
 .site-footer p { margin: 6px 0 0; font-weight: 600; }
+
+.foot-copy { margin: 18px 0 0; font-size: 12px; font-weight: 600; color: #8b849c; }
+.foot-copy a { color: inherit; font-weight: 600; text-decoration: none; min-height: 0; }
 
 .foot-links {
   display: flex;
@@ -782,7 +783,7 @@ a.btn.btn-on-dark:focus {
     justify-content: space-between;
     padding: 26px 28px;
   }
-  .foot-grid { grid-template-columns: 1.4fr 1fr 1fr; }
+  .foot-grid { grid-template-columns: 1fr 1fr; }
   .block { margin-top: 28px; }
 }
 

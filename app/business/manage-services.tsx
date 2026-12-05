@@ -72,8 +72,7 @@ function ServiceRow({
   const [imageBroken, setImageBroken] = useState(false);
   const showImage = Boolean(item.image_url) && !imageBroken;
 
-  return (
-    <ScaleDecorator>
+  const row = (
       <View style={[styles.serviceItem, inactive && styles.serviceItemInactive, isActive && styles.serviceItemDragging]}>
         <View style={styles.orderControls}>
           <TouchableOpacity
@@ -143,8 +142,9 @@ function ServiceRow({
           <Ionicons name="trash-outline" size={20} color="#EF4444" />
         </TouchableOpacity>
       </View>
-    </ScaleDecorator>
   );
+  if (Platform.OS === 'web') return row;
+  return <ScaleDecorator>{row}</ScaleDecorator>;
 }
 
 export default function ManageServicesScreen() {
@@ -348,7 +348,7 @@ export default function ManageServicesScreen() {
               {savingOrder
                 ? 'Zapisywanie kolejności…'
                 : Platform.OS === 'web'
-                  ? 'Chwyć ≡ i przeciągnij w górę/dół (w obrębie kategorii).'
+                  ? 'Kolejność zmienisz strzałkami przy usłudze.'
                   : t('services.dragHint')}
             </Text>
             {serviceGroups.map((group) => {
@@ -379,13 +379,20 @@ export default function ManageServicesScreen() {
                   </TouchableOpacity>
                   {!collapsed ? (
                     <View style={styles.groupBody}>
-                      <NestableDraggableFlatList
-                        data={group.services}
-                        keyExtractor={(item) => String(item.id)}
-                        onDragEnd={({ data }) => reorderGroup(group.id, data)}
-                        activationDistance={Platform.OS === 'web' ? 4 : 10}
-                        renderItem={renderService(group.id, group.services)}
-                      />
+                      {Platform.OS === 'web' ? (
+                        group.services.map((item) => {
+                          const Row = renderService(group.id, group.services);
+                          return <Row key={String(item.id)} item={item} drag={() => {}} isActive={false} getIndex={() => 0} />;
+                        })
+                      ) : (
+                        <NestableDraggableFlatList
+                          data={group.services}
+                          keyExtractor={(item) => String(item.id)}
+                          onDragEnd={({ data }) => reorderGroup(group.id, data)}
+                          activationDistance={10}
+                          renderItem={renderService(group.id, group.services)}
+                        />
+                      )}
                     </View>
                   ) : null}
                 </View>
@@ -436,7 +443,8 @@ const styles = StyleSheet.create({
   groupBody: { paddingHorizontal: 10, paddingBottom: 8 },
   serviceItem: {
     backgroundColor: '#F8FAFC', padding: 14, borderRadius: 14, marginBottom: 8,
-    flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#EEF2F7',
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', borderWidth: 1, borderColor: '#EEF2F7',
+    width: '100%',
   },
   serviceItemInactive: { opacity: 0.72, backgroundColor: '#F1F5F9' },
   serviceItemDragging: { borderColor: Colors.light.accent, backgroundColor: '#FAF8FF' },
@@ -470,7 +478,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center',
   },
   groupCount: { color: '#475569', fontSize: 12, fontWeight: '800' },
-  serviceInfo: { flex: 1, paddingRight: 10 },
+  serviceInfo: { width: '100%', minWidth: 0, paddingTop: 8 },
   serviceName: { fontSize: 16, fontWeight: '700', color: Colors.light.text, marginBottom: 4 },
   inactiveText: { color: '#64748B' },
   serviceMeta: { flexDirection: 'row', alignItems: 'center' },

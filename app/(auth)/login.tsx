@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
-  Platform, TouchableOpacity, Switch, ActivityIndicator,
+  Platform, TouchableOpacity, ActivityIndicator,
   Keyboard,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,6 +9,7 @@ import { RemoteImage as Image } from '../../components/RemoteImage';
 import { goBackToApp } from '../../utils/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui/Button';
+import AppSwitch from '../../components/ui/AppSwitch';
 import { Input } from '../../components/ui/Input';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,6 +20,8 @@ import { useResponsive } from '../../hooks/useResponsive';
 import { getApiErrorPayload } from '../../api/errors';
 import { askPassword } from '../../utils/feedback';
 import { Seo } from '../../components/Seo';
+import { SocialAuthSection } from '../../components/auth/SocialAuthSection';
+import { destinationAfterLogin } from '../../utils/destinationAfterLogin';
 import { sanitizeInternalPath } from '../../utils/safeUrl';
 
 export default function LoginScreen() {
@@ -53,8 +56,8 @@ export default function LoginScreen() {
     setNeedsVerification(false);
 
     try {
-      await login({ username: username.trim(), password }, rememberLogin);
-      router.replace(afterLogin as never);
+      const signedIn = await login({ username: username.trim(), password }, rememberLogin);
+      router.replace(destinationAfterLogin(signedIn, afterLogin, 'native') as never);
     } catch (error: any) {
       const payload = getApiErrorPayload(error);
       let errorMessage = payload.message || error?.message || 'Nieprawidłowa nazwa użytkownika lub hasło';
@@ -86,8 +89,9 @@ export default function LoginScreen() {
         if (!entered) return;
         password = entered;
       }
+      const account = savedAccounts.find((item) => item.id === accountId);
       await switchAccount(accountId, password);
-      router.replace(afterLogin as never);
+      router.replace(destinationAfterLogin(account?.user || {}, afterLogin, 'native') as never);
     } catch (error: any) {
       setLoginError(error?.message || 'Nie udało się przełączyć konta.');
     } finally {
@@ -227,11 +231,11 @@ export default function LoginScreen() {
 
             <View style={styles.loginOptions}>
               <View style={styles.rememberRow}>
-                <Switch
+                <AppSwitch
                   value={rememberLogin}
                   onValueChange={setRememberLogin}
-                  trackColor={{ false: '#CBD5E1', true: '#C4B5FD' }}
-                  thumbColor={rememberLogin ? Colors.light.accent : '#fff'}
+                  trackColor={{ false: '#E5E5EA', true: '#6d28d9' }}
+                  accessibilityLabel="Zapamiętaj mnie"
                 />
                 <Text style={styles.rememberText}>{t('auth.remember')}</Text>
               </View>
@@ -252,6 +256,8 @@ export default function LoginScreen() {
               <Text style={styles.dividerText}>{t('auth.or')}</Text>
               <View style={styles.divider} />
             </View>
+
+            <SocialAuthSection divider={false} remember={rememberLogin} nextPath={afterLogin} />
 
             <View style={styles.registerContainer}>
               <Text style={styles.registerText}>{t('auth.noAccount')} </Text>

@@ -20,6 +20,10 @@
   <meta name="twitter:image" content="https://sessly.pl/brand/sessly-mark.png" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/marketplace/fonts.css" />
   <link rel="stylesheet" href="/marketplace/chrome.css" />
   <style>
@@ -125,8 +129,9 @@
       font-weight: 600;
     }
     .foot { display: grid; gap: 20px; }
-    .foot strong { color: var(--ink); }
     .foot p { margin: 6px 0 0; }
+    .foot-copy { margin: 18px 0 0; font-size: 12px; font-weight: 600; color: #8b849c; }
+    .foot-copy a { color: inherit; font-weight: 600; text-decoration: none; min-height: 0; display: inline; }
     .foot a { color: var(--ink); font-weight: 800; text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
     .foot nav { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
     .foot-note { margin: 12px 0 0; color: #5c5670; font-size: 13px; line-height: 1.45; font-weight: 600; }
@@ -142,7 +147,7 @@
     @media (min-width: 768px) {
       .tiles, .steps { grid-template-columns: 1fr 1fr; }
       .hero { padding-top: 40px; }
-      .foot { grid-template-columns: 1.4fr 1fr 1fr; }
+      .foot { grid-template-columns: 1fr 1fr; }
     }
     @media (min-width: 1024px) {
       .hero-grid { grid-template-columns: 1.15fr .85fr; align-items: start; gap: 28px; }
@@ -181,7 +186,7 @@
           <p class="amount">@@NET@@ zł <small>netto / mc</small></p>
           <p class="gross">@@GROSS@@ zł brutto za lokalizację</p>
           <p class="trial">@@TRIAL@@, za każdą lokalizację.</p>
-          <p class="note">Po 90 dniach opłata jest w App Store lub Google Play. Na sessly.pl widać status — zakup jest w aplikacji mobilnej.</p>
+          <p class="note">Po 90 dniach płacisz kartą na sessly.pl (Stripe) albo w aplikacji mobilnej przez App Store lub Google Play.</p>
           <div class="actions">
             <a class="btn light" href="/register?role=business">Załóż konto salonu</a>
             <a class="link" href="/login" style="color:#fff">Mam konto</a>
@@ -251,16 +256,13 @@
     </section>
   </main>
   <footer class="site-footer" data-testid="sessly-footer">
-    <div class="wrap foot">
-      <div>
-        <strong>SESSLY sp. z o.o.</strong>
-        <p>ul. Wileńska 39 Box 99, 76-200 Słupsk<br />NIP 8393264130 · REGON 544267740 · KRS 0001228185</p>
-      </div>
+    <div class="wrap">
+    <div class="foot">
       <nav aria-label="Produkt">
         <a href="/map">Mapa salonów</a>
         <a href="/dla-firm">Dla firm</a>
-        <a href="/login">Zaloguj się</a>
-        <a href="/register">Załóż konto</a>
+        <a class="sessly-guest" href="/login">Zaloguj się</a>
+        <a class="sessly-guest" href="/register">Załóż konto</a>
       </nav>
       <nav aria-label="Informacje prawne">
         <a href="/privacy">Polityka prywatności</a>
@@ -268,10 +270,11 @@
         <a href="/cennik">Cennik</a>
         <a href="/umowa-powierzenia">Umowa powierzenia</a>
         <a href="/ranking">Kolejność wyników</a>
-        <a href="/usun-konto">Usunięcie konta</a>
         <a href="mailto:support@sessly.pl">support@sessly.pl</a>
         <p class="foot-note">Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap. <a href="/privacy#11">Polityka prywatności</a></p>
       </nav>
+    </div>
+    <p class="foot-copy"><a href="/terms">© 2026 Sessly</a></p>
     </div>
   </footer>
   <script type="module" src="/marketplace/header.js"></script>

@@ -18,7 +18,10 @@ import { TERMS_VERSION } from '../../constants/legalVersions';
 import { ConsentLabel } from '../../components/legal/ConsentLabel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getPasswordRuleStatus, getPasswordValidationError } from '../../utils/password';
+import { SocialAuthSection } from '../../components/auth/SocialAuthSection';
 import { Seo } from '../../components/Seo';
+import { socialButtonsAvailable } from '../../utils/socialAuth';
+import Constants from 'expo-constants';
 
 type Role = 'customer' | 'business_owner';
 
@@ -67,6 +70,13 @@ export default function RegisterScreen() {
   const [role, setRole] = useState<Role>(
     requestedRole === 'business' || requestedRole === 'business_owner' ? 'business_owner' : 'customer',
   );
+  const social = socialButtonsAvailable({
+    platform: Platform.OS === 'web' ? 'web' : Platform.OS === 'ios' ? 'ios' : 'android',
+    expoGo: Platform.OS !== 'web' && Constants.executionEnvironment === 'storeClient',
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+    appleEnabled: process.env.EXPO_PUBLIC_APPLE_SIGNIN === '1',
+  });
   const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -291,6 +301,14 @@ export default function RegisterScreen() {
           </TouchableOpacity>
         </View>
 
+        {role === 'customer' ? (
+          <SocialAuthSection divider={false} remember caption="albo wypełnij formularz" />
+        ) : social.google || social.apple ? (
+          <Text testID="social-business-note" style={styles.socialNote}>
+            Konto salonu zakładamy formularzem. Google i Apple nie tworzą konta firmowego — zaloguj istniejące konto na ekranie logowania.
+          </Text>
+        ) : null}
+
         <View style={styles.formCard}>
           {formError ? <Text style={styles.formError}>{formError}</Text> : null}
           <Text style={styles.sectionTitle}>Twoje Dane</Text>
@@ -472,6 +490,7 @@ const styles = StyleSheet.create({
 
   formCard: { backgroundColor: '#fff', padding: 20, borderRadius: 24, marginBottom: 20, shadowColor: '#4C1D95', shadowOffset: {width:0, height:4}, shadowOpacity: 0.04, shadowRadius: 10, elevation: 2 },
   formError: { fontSize: 14, color: '#EF4444', fontWeight: '700', marginBottom: 12 },
+  socialNote: { color: '#475569', fontSize: 13, lineHeight: 18, marginBottom: 12 },
   sectionTitle: { fontSize: 18, fontWeight: '800', color: Colors.light.text, marginBottom: 16 },
   businessHint: { fontSize: 13, color: Colors.light.textSecondary, lineHeight: 20, marginBottom: 14 },
   
