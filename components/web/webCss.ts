@@ -73,10 +73,15 @@ html.sessly-menu-open body {
   z-index: 30 !important;
   background: #fff !important;
 }
+html.sessly-menu-open [data-testid="sessly-shell"] {
+  position: relative !important;
+  z-index: 70 !important;
+}
 html.sessly-menu-open [data-testid="sessly-header"] {
   position: fixed !important;
   left: 0 !important;
   right: 0 !important;
+  z-index: 70 !important;
   height: 100dvh !important;
   max-height: 100dvh !important;
   display: flex !important;
@@ -84,6 +89,16 @@ html.sessly-menu-open [data-testid="sessly-header"] {
   overflow: hidden !important;
   overscroll-behavior: none;
   background: #fff !important;
+}
+[data-testid="email-verification-banner"] {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  overflow-wrap: anywhere;
+}
+[data-testid="email-verification-banner"] input {
+  min-width: 0 !important;
+  max-width: 100% !important;
 }
 html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
   flex: 1 1 auto !important;

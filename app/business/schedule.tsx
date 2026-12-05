@@ -73,6 +73,7 @@ export default function ScheduleScreen() {
   const cardColor = useThemeColor({}, 'card');
   const { isDesktopUp } = useResponsive();
   const { activeLocation } = useLocation();
+  const locationSlug = activeLocation?.slug ?? null;
   const { user } = useAuth();
   const canManage = user?.role === 'business_owner';
   const insets = useSafeAreaInsets();
@@ -136,21 +137,20 @@ export default function ScheduleScreen() {
   useEffect(() => {
     const init = async () => {
       try {
-        const slug = activeLocation?.slug;
-        if (!slug) {
+        if (!locationSlug) {
           setLoading(false);
           return;
         }
         setLoading(true);
-        setBusinessSlug(slug);
-        await Promise.all([loadScheduleForSlug(slug), loadCatalogForSlug(slug)]);
+        setBusinessSlug(locationSlug);
+        await Promise.all([loadScheduleForSlug(locationSlug), loadCatalogForSlug(locationSlug)]);
       } catch (e) {
         console.error('Error initializing business schedule:', e);
         setLoading(false);
       }
     };
     init();
-  }, [activeLocation, loadCatalogForSlug, loadScheduleForSlug]);
+  }, [locationSlug, loadCatalogForSlug, loadScheduleForSlug]);
 
   const onRefresh = () => {
     setRefreshing(true);

@@ -15,6 +15,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { notify } from '../utils/notify';
 
 const RESEND_COOLDOWN_SEC = 60;
+const STATUS_POLL_MS = 60_000;
 
 export function EmailVerificationBanner() {
   const insets = useSafeAreaInsets();
@@ -36,19 +37,35 @@ export function EmailVerificationBanner() {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
-  // Re-check verification status after magic-link confirm / focus back on the tab.
+  // One check on mount (and when the signed-in address changes), then at most
+  // every 60s, plus when the tab is focused again. refreshUser is stable, so
+  // this does not re-subscribe on the render that the request itself causes.
   useEffect(() => {
     if (!isLoggedIn || !user?.email) return undefined;
     if (user.email_verified || user.email_verified_at) return undefined;
-    void refreshUser();
 
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
+    let cancelled = false;
+    const check = () => {
+      if (!cancelled) void refreshUser();
+    };
+    check();
+    const interval = setInterval(check, STATUS_POLL_MS);
+
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      return () => {
+        cancelled = true;
+        clearInterval(interval);
+      };
+    }
     const onFocus = () => {
-      void refreshUser();
+      if (document.visibilityState === 'hidden') return;
+      check();
     };
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);
     return () => {
+      cancelled = true;
+      clearInterval(interval);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
     };
@@ -90,6 +107,7 @@ export function EmailVerificationBanner() {
 
   return (
     <View
+      testID="email-verification-banner"
       style={[
         styles.wrap,
         { paddingTop: Math.max(insets.top, Platform.OS === 'web' ? 12 : 8) },
@@ -143,44 +161,61 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#B45309',
-    zIndex: 50,
+    // Below the sticky header (30) and the open mobile menu (70).
+    zIndex: 20,
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
+    alignSelf: 'stretch',
   },
   title: {
     color: '#FFFBEB',
     fontSize: 15,
     fontWeight: '800',
     marginBottom: 4,
+    maxWidth: '100%',
   },
   subtitle: {
     color: '#FDE68A',
     fontSize: 13,
     lineHeight: 18,
     marginBottom: 10,
+    maxWidth: '100%',
   },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     alignItems: 'center',
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
   },
   codeInput: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 140,
+    minWidth: 0,
+    maxWidth: '100%',
     height: 44,
     borderRadius: 12,
     backgroundColor: 'rgba(0,0,0,0.22)',
     color: '#FFFBEB',
     fontSize: 20,
     fontWeight: '800',
-    letterSpacing: 6,
+    letterSpacing: 4,
     paddingHorizontal: 12,
   },
   confirmBtn: {
     height: 44,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     borderRadius: 12,
     backgroundColor: '#FBBF24',
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 110,
+    flexGrow: 0,
+    flexShrink: 0,
+    maxWidth: '100%',
   },
   confirmText: {
     color: '#111827',

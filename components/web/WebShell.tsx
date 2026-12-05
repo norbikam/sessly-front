@@ -127,8 +127,17 @@ export function WebShell({ children }: { children: ReactNode }) {
           <View style={styles.footerCol} accessibilityLabel="Produkt">
             <ShellLink href="/map">Mapa salonów</ShellLink>
             <ShellLink href="/dla-firm">Dla firm</ShellLink>
-            <ShellLink href="/login">Zaloguj się</ShellLink>
-            <ShellLink href="/register">Załóż konto</ShellLink>
+            {isLoggedIn ? (
+              <>
+                <ShellLink href="/account">Konto</ShellLink>
+                <ShellLink href="/account/preferences">Ustawienia</ShellLink>
+              </>
+            ) : (
+              <>
+                <ShellLink href="/login">Zaloguj się</ShellLink>
+                <ShellLink href="/register">Załóż konto</ShellLink>
+              </>
+            )}
           </View>
           <View style={styles.footerCol} accessibilityLabel="Informacje prawne">
             <ShellLink href="/privacy">Polityka prywatności</ShellLink>
