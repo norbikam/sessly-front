@@ -143,6 +143,7 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
     h2, h3 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; margin:2rem 0 0.75rem; font-size:1.35rem; font-weight:800; }
     h3 { font-size:1.12rem; }
     p, li, pre { line-height:1.65; color:#3f3a4c; font-weight:500; }
+    .wrap, .wrap p, .wrap li, .wrap a, .wrap pre { overflow-wrap:anywhere; }
     hr { border:0; border-top:1px solid rgba(76,29,149,.16); margin:1.5rem 0; }
     ul { padding-left:1.2rem; }
     .meta { color:#6d28d9; font-weight:700; }

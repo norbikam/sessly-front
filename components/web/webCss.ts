@@ -22,10 +22,10 @@ html.sessly-menu-open body {
   display: block !important;
 }
 [data-testid="sessly-shell"] {
+  min-height: 100dvh !important;
   font-family: Manrope, "Segoe UI", system-ui, sans-serif;
   color: #16141f;
   background: #f5f3f8;
-  min-height: 100vh;
   height: auto !important;
   overflow: visible !important;
   display: flex !important;
@@ -34,6 +34,12 @@ html.sessly-menu-open body {
 }
 [data-testid="sessly-shell"] * {
   font-family: Manrope, "Segoe UI", system-ui, sans-serif !important;
+}
+/* iOS Safari zooms a focused field when its text is under 16px. */
+[data-testid="sessly-shell"] input,
+[data-testid="sessly-shell"] textarea,
+[data-testid="sessly-shell"] select {
+  font-size: 16px !important;
 }
 /* Icon glyphs live in their own families. The rule above would paint them as empty boxes. */
 [data-testid="sessly-shell"] [style*="material"] { font-family: material !important; }

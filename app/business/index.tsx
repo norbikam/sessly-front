@@ -503,10 +503,10 @@ export default function BusinessDashboard() {
               onPress={() => router.push({ pathname: '/business/schedule', params: { filter: 'completed' } } as any)}
             />
           </View>
-          {stats.top_services.length ? (
+          {(stats.top_services ?? []).length ? (
             <View style={styles.topServices}>
               <Text style={styles.topServicesTitle}>Najpopularniejsze usługi</Text>
-              {stats.top_services.map((service) => (
+              {(stats.top_services ?? []).map((service) => (
                 <TouchableOpacity
                   key={service.name}
                   style={styles.topServiceRow}
