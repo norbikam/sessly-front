@@ -277,6 +277,9 @@ html.sessly-menu-open body {
     top: 0;
     left: 0;
     right: 0;
+    /* Above the email-verification banner (z-index 20). The banner is a
+       sibling of the shell, so the open drawer has to beat it here too. */
+    z-index: 70;
     height: 100dvh;
     max-height: 100dvh;
     display: flex;

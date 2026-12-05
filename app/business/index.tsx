@@ -134,6 +134,7 @@ export default function BusinessDashboard() {
   const { isDesktopUp: isDesktop } = useResponsive();
   const { user, logout } = useAuth();
   const { activeLocation } = useLocation();
+  const locationSlug = activeLocation?.slug ?? null;
   const [business, setBusiness] = useState<any>(null);
   const [appointments, setAppointments] = useState<any[]>([]);
   const [stats, setStats] = useState<BusinessStats | null>(null);
@@ -149,11 +150,11 @@ export default function BusinessDashboard() {
 
   const loadData = useCallback(async () => {
     try {
-      if (!activeLocation) {
+      if (!locationSlug) {
         setBusiness(null);
         return;
       }
-      const biz = await getBusinessDetail(activeLocation.slug);
+      const biz = await getBusinessDetail(locationSlug);
       setBusiness(biz);
       if (biz?.slug) {
         const [apts, businessStats] = await Promise.all([
@@ -169,7 +170,7 @@ export default function BusinessDashboard() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [activeLocation]);
+  }, [locationSlug]);
 
   useFocusEffect(
     useCallback(() => {
