@@ -136,7 +136,6 @@ export function WebShell({ children }: { children: ReactNode }) {
             <ShellLink href="/cennik">Cennik</ShellLink>
             <ShellLink href="/umowa-powierzenia">Umowa powierzenia</ShellLink>
             <ShellLink href="/ranking">Kolejność wyników</ShellLink>
-            <ShellLink href="/usun-konto">Usunięcie konta</ShellLink>
             {createElement('a', { href: 'mailto:support@sessly.pl', className: 'sessly-footer-link' }, 'support@sessly.pl')}
             <Text style={styles.footerFine} testID="sessly-footer-note">
               Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap.{' '}
@@ -145,7 +144,7 @@ export function WebShell({ children }: { children: ReactNode }) {
           </View>
         </View>
         <Text style={styles.footerCopy} testID="sessly-footer-copy">
-          <ShellLink href="/terms" fine>© 2026 SESSLY sp. z o.o.</ShellLink>
+          <ShellLink href="/terms" fine>© 2026 Sessly</ShellLink>
         </Text>
       </View>
     </View>

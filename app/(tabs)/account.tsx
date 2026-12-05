@@ -17,7 +17,7 @@ import { useResponsive } from '../../hooks/useResponsive';
 import { useNotifications } from '../../contexts/NotificationsContext';
 import { Seo } from '../../components/Seo';
 import { askPassword } from '../../utils/feedback';
-import { notify } from '../../utils/notify';
+import { confirm, notify } from '../../utils/notify';
 
 function LocationSwitcher() {
   const { locations, activeLocation, selectLocation } = useLocation();
@@ -363,12 +363,6 @@ export default function AccountScreen() {
                 <Text style={styles.menuItemText}>{exporting ? 'Przygotowuję plik…' : 'Pobierz moje dane'}</Text>
                 <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
               </TouchableOpacity>
-              <View style={styles.menuDivider} />
-              <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/account/delete-account')}>
-                <View style={styles.menuIconBox}><Ionicons name="trash-outline" size={20} color="#DC2626" /></View>
-                <Text style={[styles.menuItemText, { color: '#DC2626' }]}>Usuń konto</Text>
-                <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
-              </TouchableOpacity>
             </View>
           </View>
 
@@ -383,6 +377,22 @@ export default function AccountScreen() {
           }}>
             <Ionicons name="log-out-outline" size={22} color="#EF4444" />
             <Text style={styles.logoutText}>{t('account.logout')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.deleteLink}
+            onPress={() => {
+              void confirm({
+                title: 'Usunąć konto?',
+                message: 'Przejdziesz do potwierdzenia hasłem. Tej operacji nie da się cofnąć.',
+                confirmText: 'Kontynuuj',
+                cancelText: 'Anuluj',
+                destructive: true,
+              }).then((accepted) => {
+                if (accepted) router.push('/account/delete-account');
+              });
+            }}
+          >
+            <Text style={styles.deleteLinkText}>Usuń konto</Text>
           </TouchableOpacity>
 
         </View>
@@ -475,4 +485,6 @@ const styles = StyleSheet.create({
 
   logoutButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 16, backgroundColor: '#FEF2F2', borderRadius: 16, gap: 8 },
   logoutText: { fontSize: 16, fontWeight: '700', color: '#EF4444' },
+  deleteLink: { alignSelf: 'center', marginTop: 8, minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
+  deleteLinkText: { color: '#DC2626', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
 });

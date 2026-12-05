@@ -161,7 +161,7 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
     <h1>${escapeHtml(title)}</h1>
     ${body}
     <footer>
-      <a href="/terms" style="color:#8b849c;font-size:12px;font-weight:600;text-decoration:none;">© 2026 SESSLY sp. z o.o.</a>
+      <a href="/terms" style="color:#8b849c;font-size:12px;font-weight:600;text-decoration:none;">© 2026 Sessly</a>
       · <a href="mailto:support@sessly.pl">support@sessly.pl</a>
       <nav class="legal-links" aria-label="Dokumenty">
         <a href="/">Strona główna</a>
@@ -170,7 +170,6 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
         <a href="/cennik">Cennik</a>
         <a href="/umowa-powierzenia">Umowa powierzenia</a>
         <a href="/ranking">Kolejność wyników</a>
-        <a href="/usun-konto">Usunięcie konta</a>
         <a href="/dla-firm">Dla firm</a>
       </nav>
     </footer>

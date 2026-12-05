@@ -1,11 +1,12 @@
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RemoteImage as Image } from '../../components/RemoteImage';
 import { Seo } from '../../components/Seo';
 import { WebPage } from '../../components/web/WebShell';
 import { useAuth } from '../../contexts/AuthContext';
+import { confirm } from '../../utils/feedback';
 
-type Row = { href: string; label: string; note: string; danger?: boolean };
+type Row = { href: string; label: string; note: string };
 
 const ACCOUNT: Row[] = [
   { href: '/account/edit-profile', label: 'Edytuj profil', note: 'Imię, zdjęcie i dane kontaktowe' },
@@ -22,7 +23,6 @@ const PRIVACY: Row[] = [
   { href: '/account/privacy', label: 'Prywatność', note: 'Eksport i widoczność danych' },
   { href: '/account/support', label: 'Pomoc', note: 'Kontakt z Sessly' },
   { href: '/account/legal', label: 'Dokumenty', note: 'Regulamin i polityka prywatności' },
-  { href: '/account/delete-account', label: 'Usuń konto', note: 'Trwałe zamknięcie konta', danger: true },
 ];
 
 function SettingsGroup({ title, rows }: { title: string; rows: Row[] }) {
@@ -37,7 +37,7 @@ function SettingsGroup({ title, rows }: { title: string; rows: Row[] }) {
               testID="sessly-settings-row"
             >
               <View style={styles.copy}>
-                <Text style={[styles.label, item.danger && styles.danger]}>{item.label}</Text>
+                <Text style={styles.label}>{item.label}</Text>
                 <Text style={styles.note}>{item.note}</Text>
               </View>
               <Text style={styles.chevron} accessibilityElementsHidden>›</Text>
@@ -50,6 +50,7 @@ function SettingsGroup({ title, rows }: { title: string; rows: Row[] }) {
 }
 
 export default function WebAccount() {
+  const router = useRouter();
   const { user, isLoading, logout } = useAuth();
   const name = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || user?.username || 'Twoje konto';
   const team = user?.role === 'business_owner' || user?.role === 'staff';
@@ -100,6 +101,23 @@ export default function WebAccount() {
             style={({ pressed }) => [styles.logout, pressed && styles.logoutPressed]}
           >
             <Text style={styles.logoutText}>Wyloguj się</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              void confirm({
+                title: 'Usunąć konto?',
+                message: 'Przejdziesz do potwierdzenia hasłem. Tej operacji nie da się cofnąć.',
+                confirmText: 'Kontynuuj',
+                cancelText: 'Anuluj',
+                destructive: true,
+              }).then((accepted) => {
+                if (accepted) router.push('/account/delete-account' as never);
+              });
+            }}
+            style={styles.deleteLink}
+          >
+            <Text style={styles.deleteText}>Usuń konto</Text>
           </Pressable>
         </View>
       )}
@@ -165,7 +183,6 @@ const styles = StyleSheet.create({
   rowBorder: { borderBottomWidth: 1, borderBottomColor: '#efeaf6' },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   label: { fontWeight: '800', fontSize: 16, color: '#16141f' },
-  danger: { color: '#9f1239' },
   note: { color: '#5c5670', fontWeight: '600', fontSize: 13 },
   chevron: { color: '#8b849c', fontSize: 22, fontWeight: '600', lineHeight: 22 },
   logout: {
@@ -181,4 +198,6 @@ const styles = StyleSheet.create({
   },
   logoutPressed: { backgroundColor: '#fdf2f4' },
   logoutText: { color: '#9f1239', fontWeight: '800', fontSize: 16 },
+  deleteLink: { alignSelf: 'center', marginTop: 18, minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
+  deleteText: { color: '#9f1239', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
 });
