@@ -8,6 +8,7 @@ import { WebPage } from '../../components/web/WebShell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getApiErrorPayload } from '../../api/errors';
 import { sanitizeInternalPath } from '../../utils/safeUrl';
+import { panelHome } from '../../utils/accountRole';
 
 export default function WebLogin() {
   const router = useRouter();
@@ -29,8 +30,8 @@ export default function WebLogin() {
     setLoading(true);
     setError('');
     try {
-      await login({ username: username.trim(), password }, remember);
-      router.replace(afterLogin as never);
+      const signedIn = await login({ username: username.trim(), password }, remember);
+      router.replace((nextRaw ? afterLogin : panelHome(signedIn.role)) as never);
     } catch (err: unknown) {
       const payload = getApiErrorPayload(err);
       setError(payload.code === 'EMAIL_NOT_VERIFIED'

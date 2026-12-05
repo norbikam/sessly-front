@@ -6,6 +6,7 @@ import { Appointment } from '../../types/api';
 import Colors from '../../constants/Colors';
 import { useColorScheme } from '../../hooks/useColorScheme';
 import { appointmentClientName, staffDisplayName } from '../../utils/staffName';
+import { formatPlClock, formatPlDate } from '../../utils/intlSafe';
 
 const START_HOUR = 7;
 const END_HOUR = 21;
@@ -57,7 +58,7 @@ export function CalendarGrid({ appointments, onAppointmentPress, daysToShow }: P
       <View style={[styles.toolbar, { borderBottomColor: palette.border }]}>
         <View>
           <Text style={[styles.rangeTitle, { color: palette.text }]}>
-            {days[0].toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })} – {days[days.length - 1].toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}
+            {formatPlDate(days[0], { day: 'numeric', month: 'short' }, String(days[0].getDate()))} – {formatPlDate(days[days.length - 1], { day: 'numeric', month: 'short' }, String(days[days.length - 1].getDate()))}
           </Text>
           <Text style={[styles.rangeHint, { color: palette.textSecondary }]}>{dayCount === 7 ? 'Widok tygodnia' : `${dayCount}-dniowy widok mobilny`}</Text>
         </View>
@@ -77,7 +78,7 @@ export function CalendarGrid({ appointments, onAppointmentPress, daysToShow }: P
             <View style={{ width: TIME_WIDTH }} />
             {days.map((day) => (
               <View key={day.toISOString()} style={[styles.dayHeader, { width: columnWidth, borderLeftColor: palette.border }]}>
-                <Text style={[styles.weekday, { color: palette.textSecondary }]}>{day.toLocaleDateString('pl-PL', { weekday: 'short' }).toUpperCase()}</Text>
+                <Text style={[styles.weekday, { color: palette.textSecondary }]}>{formatPlDate(day, { weekday: 'short' }, '').toUpperCase()}</Text>
                 <View style={[styles.dayNumber, sameDay(day, today) && styles.dayNumberToday]}>
                   <Text style={[styles.dayNumberText, { color: palette.text }, sameDay(day, today) && styles.dayNumberTextToday]}>{day.getDate()}</Text>
                 </View>
@@ -127,7 +128,7 @@ export function CalendarGrid({ appointments, onAppointmentPress, daysToShow }: P
                     onPress={() => onAppointmentPress(appointment)}
                   >
                     <Text style={[styles.eventTime, { color: statusColor }]}>
-                      {start.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}
+                      {formatPlClock(start)}
                     </Text>
                     <Text style={[styles.eventTitle, { color: palette.text }]} numberOfLines={1}>{appointment.service?.name || 'Wizyta'}</Text>
                     <Text style={[styles.eventClient, { color: palette.textSecondary }]} numberOfLines={1}>

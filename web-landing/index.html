@@ -35,6 +35,10 @@
   <meta name="twitter:image" content="https://sessly.pl/brand/sessly-mark.png" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/marketplace/fonts.css" />
   <link rel="stylesheet" href="/marketplace/leaflet/leaflet.css" />
   <link rel="stylesheet" href="/marketplace/home.css" />
@@ -131,11 +135,8 @@
   </main>
 
   <footer class="site-footer" data-testid="sessly-footer">
-    <div class="wrap foot-grid">
-      <div>
-        <strong>SESSLY sp. z o.o.</strong>
-        <p>ul. Wileńska 39 Box 99, 76-200 Słupsk<br />NIP 8393264130 · REGON 544267740 · KRS 0001228185</p>
-      </div>
+    <div class="wrap">
+    <div class="foot-grid">
       <nav class="foot-links" aria-label="Produkt">
         <a href="/map">Mapa salonów</a>
         <a href="/dla-firm">Dla firm</a>
@@ -148,10 +149,11 @@
         <a href="/cennik">Cennik</a>
         <a href="/umowa-powierzenia">Umowa powierzenia</a>
         <a href="/ranking">Kolejność wyników</a>
-        <a href="/usun-konto">Usunięcie konta</a>
         <a href="mailto:support@sessly.pl">support@sessly.pl</a>
         <p class="foot-note">Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap. <a href="/privacy#11">Polityka prywatności</a></p>
       </nav>
+    </div>
+    <p class="foot-copy"><a href="/terms">© 2026 Sessly</a></p>
     </div>
   </footer>
   <script type="application/json" id="sessly-catalog">@@CATALOG@@</script>

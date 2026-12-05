@@ -116,7 +116,7 @@ export default function StaffScreen() {
         <TouchableOpacity style={styles.back} onPress={() => goBackToApp(router, '/(tabs)')}>
           <Ionicons name="arrow-back" size={23} color={palette.text} />
         </TouchableOpacity>
-        <View>
+        <View style={styles.headerCopy}>
           <Text style={[styles.title, { color: palette.text }]}>Pracownicy</Text>
           <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
             Sub-konta dla: {activeLocation?.name || 'wybranego miejsca'}
@@ -236,9 +236,10 @@ export default function StaffScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingBottom: 16, borderBottomWidth: 1 },
+  headerCopy: { flex: 1, minWidth: 0 },
   back: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   title: { fontSize: 22, fontWeight: '900' },
-  subtitle: { fontSize: 12, marginTop: 2 },
+  subtitle: { fontSize: 12, marginTop: 2, flexShrink: 1 },
   inviteCard: { margin: 16, padding: 18, borderRadius: 18 },
   cardTitle: { fontSize: 17, fontWeight: '800' },
   hint: { fontSize: 12, lineHeight: 18, marginTop: 4, marginBottom: 14 },
@@ -248,8 +249,8 @@ const styles = StyleSheet.create({
   },
   avatarPreview: { width: '100%', height: '100%' },
   input: { height: 50, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, marginBottom: 10 },
-  row: { flexDirection: 'row', gap: 10 },
-  half: { flex: 1 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  half: { flexGrow: 1, flexBasis: 140, minWidth: 140 },
   addButton: { height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.light.accent, marginTop: 4 },
   addButtonText: { color: '#fff', fontWeight: '800' },
   loader: { marginTop: 40 },

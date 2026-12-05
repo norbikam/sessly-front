@@ -3,6 +3,8 @@
  * Salon cards are real HTML so crawlers see the catalog without running the app.
  */
 import fs from 'node:fs';
+import { headerHtml, sessionBootSnippet } from '../web-landing/header.js';
+import { inlineChrome } from './inline-chrome.mjs';
 import path from 'node:path';
 
 const SITE_URL = (process.env.EXPO_PUBLIC_WEB_URL || 'https://sessly.pl').replace(/\/+$/, '');
@@ -335,6 +337,16 @@ async function loadCatalog() {
   }
 }
 
+function withStaticHeader(html, pathname) {
+  const filled = headerHtml({ pathname, user: null, loading: false, unread: 0 });
+  const next = html.replace(
+    '<div id="sessly-header-root"></div>',
+    `<div id="sessly-header-root" class="sessly-header" data-testid="sessly-header">${filled}</div>${sessionBootSnippet}`,
+  );
+  if (next === html) throw new Error(`Missing header root on ${pathname}`);
+  return next;
+}
+
 function writePage(dist, slug, html) {
   fs.writeFileSync(path.join(dist, `${slug}.html`), html);
   const nested = path.join(dist, slug);
@@ -376,7 +388,7 @@ export async function publishMarketplace(dist, landingDir) {
   if (cards.length && !html.includes(escapeHtml(cards[0].name))) {
     throw new Error('Homepage HTML is missing the public salon name.');
   }
-  fs.writeFileSync(path.join(dist, 'index.html'), html);
+  fs.writeFileSync(path.join(dist, 'index.html'), inlineChrome(withStaticHeader(html, '/')));
 
   let firms = firmTemplate
     .replaceAll('@@NET@@', escapeHtml(plan.net))
@@ -386,7 +398,7 @@ export async function publishMarketplace(dist, landingDir) {
   if (/fonts\.googleapis\.com|99 zł|3 miesiące/.test(`${html}\n${firms}`)) {
     throw new Error('Homepage still references Google fonts, 99 zł, or 3 miesiące.');
   }
-  writePage(dist, 'dla-firm', firms);
+  writePage(dist, 'dla-firm', inlineChrome(withStaticHeader(firms, '/dla-firm')));
 
   const assets = path.join(dist, 'marketplace');
   fs.mkdirSync(assets, { recursive: true });

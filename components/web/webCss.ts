@@ -22,10 +22,10 @@ html.sessly-menu-open body {
   display: block !important;
 }
 [data-testid="sessly-shell"] {
-  font-family: Manrope, "Segoe UI", system-ui, sans-serif;
+  min-height: 100dvh !important;
+  font-family: Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
   color: #16141f;
   background: #f5f3f8;
-  min-height: 100vh;
   height: auto !important;
   overflow: visible !important;
   display: flex !important;
@@ -33,7 +33,13 @@ html.sessly-menu-open body {
   -webkit-font-smoothing: antialiased;
 }
 [data-testid="sessly-shell"] * {
-  font-family: Manrope, "Segoe UI", system-ui, sans-serif !important;
+  font-family: Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif !important;
+}
+/* iOS Safari zooms a focused field when its text is under 16px. */
+[data-testid="sessly-shell"] input,
+[data-testid="sessly-shell"] textarea,
+[data-testid="sessly-shell"] select {
+  font-size: 16px !important;
 }
 /* Icon glyphs live in their own families. The rule above would paint them as empty boxes. */
 [data-testid="sessly-shell"] [style*="material"] { font-family: material !important; }
@@ -90,6 +96,57 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
 [data-testid="sessly-main"] {
   flex: 1 0 auto !important;
 }
+/* react-native-web atomic classes for position:absolute and inset 0.
+   The navigator uses them until JS runs, which lifts the map caption onto the footer. */
+[data-testid="sessly-main"] .r-u8s1d.r-1p0dtai.r-1d2f490.r-zchlnj.r-ipm5af {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  height: auto !important;
+  flex: none !important;
+}
+[data-testid="sessly-settings"] a,
+[data-testid="sessly-settings"] [role="button"] {
+  display: flex !important;
+  width: 100% !important;
+  align-self: stretch !important;
+  text-decoration: none !important;
+  box-sizing: border-box;
+}
+[data-testid="sessly-settings-row"]:hover { background: #f7f4fc; }
+[data-testid="sessly-settings-row"]:active { background: #efeaf8; }
+[data-testid="sessly-appointments"] > a,
+[data-testid="sessly-notifications"] [role="button"] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  align-self: stretch !important;
+  text-decoration: none !important;
+  color: inherit !important;
+  box-sizing: border-box;
+}
+[data-testid="sessly-appointment-filters"] {
+  position: sticky;
+  top: 65px;
+  z-index: 5;
+  background: #f5f3f8;
+  overflow: visible;
+}
+[data-testid="sessly-appointment-name"] {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden !important;
+  white-space: normal !important;
+}
+[data-testid="sessly-map-frame"] {
+  height: 420px !important;
+  min-height: 420px !important;
+  flex-shrink: 0 !important;
+}
 [data-testid="sessly-footer"] {
   position: static !important;
   z-index: auto !important;
@@ -105,7 +162,22 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
   align-items: start;
 }
 @media (min-width: 768px) {
-  [data-testid="sessly-footer-grid"] { grid-template-columns: 1.4fr 1fr 1fr; }
+  [data-testid="sessly-footer-grid"] { grid-template-columns: 1fr 1fr; }
+}
+[data-testid="sessly-footer-copy"] {
+  width: min(1180px, 100%);
+  max-width: 1180px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+  box-sizing: border-box;
+}
+[data-testid="sessly-footer-copy"] a {
+  color: #8b849c !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  min-height: 0 !important;
 }
 [data-testid="sessly-footer-note"] a {
   display: inline !important;
@@ -113,6 +185,14 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
   height: auto !important;
 }
 [data-testid="sessly-shell"] a { color: inherit; text-decoration: none; }
+a.sessly-footer-link,
+a.sessly-footer-fine {
+  font-weight: 800;
+  color: inherit;
+  text-decoration: none;
+}
+a.sessly-footer-link { font-size: 15px; min-height: 32px; display: inline-flex; align-items: center; }
+a.sessly-footer-fine { font-size: 12px; font-weight: 700; color: #5c5670; }
 [data-testid="sessly-shell"] a.sessly-cta,
 [data-testid="sessly-shell"] a.sessly-cta:link,
 [data-testid="sessly-shell"] a.sessly-cta:visited,

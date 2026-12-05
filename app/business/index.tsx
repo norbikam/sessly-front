@@ -21,6 +21,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { NotificationBell } from '@/components/ui/NotificationBell';
 import { appointmentClientName, staffDisplayName } from '@/utils/staffName';
 import { polishGreeting } from '@/utils/warsawTime';
+import { formatPlClock, formatPlMonthShort } from '@/utils/intlSafe';
 import { confirm, notify } from '@/utils/notify';
 
 const ACTIONS = [
@@ -391,7 +392,7 @@ export default function BusinessDashboard() {
                   </Text>
                   <Text style={[styles.aptMonth, isToday && styles.aptMonthToday]}>
                     {d
-                      ? d.toLocaleString('pl-PL', { month: 'short' }).toUpperCase()
+                      ? formatPlMonthShort(d).toUpperCase()
                       : '---'}
                   </Text>
                 </View>
@@ -402,12 +403,7 @@ export default function BusinessDashboard() {
                   <View style={styles.aptMeta}>
                     <Ionicons name="time-outline" size={13} color="#94A3B8" />
                     <Text style={styles.aptTime}>
-                      {d
-                        ? d.toLocaleTimeString('pl-PL', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                        : '--:--'}
+                      {d ? formatPlClock(d) : '--:--'}
                     </Text>
                     <Text style={styles.aptDot}>·</Text>
                     <Ionicons name="person-outline" size={13} color="#94A3B8" />
@@ -507,10 +503,10 @@ export default function BusinessDashboard() {
               onPress={() => router.push({ pathname: '/business/schedule', params: { filter: 'completed' } } as any)}
             />
           </View>
-          {stats.top_services.length ? (
+          {(stats.top_services ?? []).length ? (
             <View style={styles.topServices}>
               <Text style={styles.topServicesTitle}>Najpopularniejsze usługi</Text>
-              {stats.top_services.map((service) => (
+              {(stats.top_services ?? []).map((service) => (
                 <TouchableOpacity
                   key={service.name}
                   style={styles.topServiceRow}

@@ -20,6 +20,7 @@ import { Seo } from '../../components/Seo';
 import { appointmentChangeDecision } from '../../utils/appointmentRules';
 import { confirm, notify } from '../../utils/notify';
 import { formatApiError } from '../../api/errors';
+import { formatPlClock, formatPlDate } from '../../utils/intlSafe';
 
 export default function AppointmentDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -240,12 +241,12 @@ export default function AppointmentDetailScreen() {
   const formatDate = (dateStr: string) => {
     try {
       const date = new Date(dateStr);
-      return date.toLocaleDateString('pl-PL', {
+      return formatPlDate(date, {
         weekday: 'long',
         year: 'numeric',
         month: 'long',
         day: 'numeric',
-      });
+      }, dateStr);
     } catch {
       return dateStr;
     }
@@ -254,10 +255,7 @@ export default function AppointmentDetailScreen() {
   const formatTime = (dateStr: string) => {
     try {
       const date = new Date(dateStr);
-      return date.toLocaleTimeString('pl-PL', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+      return formatPlClock(date);
     } catch {
       return dateStr;
     }

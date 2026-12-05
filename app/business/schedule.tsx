@@ -23,6 +23,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarGrid } from '../../components/business/CalendarGrid';
 import { CompletedAppointmentsList } from '../../components/business/CompletedAppointmentsList';
+import { formatPlClock, formatPlDateTime, formatPlDayTime, formatPlMonthShort } from '../../utils/intlSafe';
 import {
   MobileDayCalendar,
   localDateIso,
@@ -302,12 +303,12 @@ export default function ScheduleScreen() {
   const handleAppointmentPress = (appointment: Appointment) => {
     const start = new Date(appointment.start);
     const proposed = appointment.proposed_start
-      ? new Date(appointment.proposed_start).toLocaleString('pl-PL')
+      ? formatPlDateTime(new Date(appointment.proposed_start))
       : null;
     const staff = staffDisplayName(appointment.staff);
     const details = [
       appointment.service?.name || 'Wizyta',
-      `Termin: ${start.toLocaleString('pl-PL')}`,
+      `Termin: ${formatPlDateTime(start)}`,
       proposed ? `Propozycja: ${proposed}` : null,
       appointmentClientName(appointment),
       staff ? `Pracownik: ${staff}` : 'Pracownik: nieprzypisany',
@@ -354,20 +355,12 @@ export default function ScheduleScreen() {
     const staffName = staffDisplayName(item.staff);
 
     const appointmentDate = item.start ? new Date(item.start) : null;
-    const timeString = appointmentDate
-      ? appointmentDate.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
-      : '--:--';
+    const timeString = appointmentDate ? formatPlClock(appointmentDate) : '--:--';
     const dateString = appointmentDate
-      ? appointmentDate.toLocaleDateString('pl-PL', { weekday: 'short', month: 'short', day: 'numeric' })
+      ? `${appointmentDate.getDate()} ${formatPlMonthShort(appointmentDate)}`
       : '';
     const proposedLabel = item.proposed_start
-      ? new Date(item.proposed_start).toLocaleString('pl-PL', {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-        })
+      ? formatPlDayTime(new Date(item.proposed_start))
       : null;
 
     return (

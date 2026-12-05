@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publishMarketplace } from './marketplace-page.mjs';
+import { headerHtml, sessionBootSnippet } from '../web-landing/header.js';
+import { inlineChrome } from './inline-chrome.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -127,16 +129,21 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
   <meta name="twitter:image" content="${escapeHtml(OG_IMAGE)}" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/marketplace/fonts.css" />
   <style>
     body { margin:0; font-family: Manrope, "Segoe UI", system-ui, sans-serif; background:#f7f2ff; color:#1a1030; }
     .wrap { width:min(820px, calc(100% - 2rem)); margin:0 auto; padding:2rem 0 4rem; }
-    a { color:#6d28d9; }
+    .wrap a { color:#6d28d9; }
     .back { display:inline-block; margin-bottom:1.5rem; font-weight:700; text-decoration:none; min-height:44px; }
     h1 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; font-size:clamp(1.8rem,4vw,2.4rem); font-weight:800; margin:0 0 1rem; }
     h2, h3 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; margin:2rem 0 0.75rem; font-size:1.35rem; font-weight:800; }
     h3 { font-size:1.12rem; }
     p, li, pre { line-height:1.65; color:#3f3a4c; font-weight:500; }
+    .wrap, .wrap p, .wrap li, .wrap a, .wrap pre { overflow-wrap:anywhere; }
     hr { border:0; border-top:1px solid rgba(76,29,149,.16); margin:1.5rem 0; }
     ul { padding-left:1.2rem; }
     .meta { color:#6d28d9; font-weight:700; }
@@ -146,13 +153,16 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
   </style>
 </head>
 <body>
+  <header class="sessly-header" id="sessly-header-root" data-testid="sessly-header">${headerHtml({ pathname: `/${slug}`, user: null, loading: false, unread: 0 })}</header>
+  ${sessionBootSnippet}
+  <script type="module" src="/marketplace/header.js"></script>
   <div class="wrap">
     <a class="back" href="/">← Sessly</a>
     <h1>${escapeHtml(title)}</h1>
     ${body}
     <footer>
-      SESSLY sp. z o.o. · ul. Wileńska 39 Box 99, 76-200 Słupsk · NIP 8393264130 ·
-      <a href="mailto:support@sessly.pl">support@sessly.pl</a>
+      <a href="/terms" style="color:#8b849c;font-size:12px;font-weight:600;text-decoration:none;">© 2026 Sessly</a>
+      · <a href="mailto:support@sessly.pl">support@sessly.pl</a>
       <nav class="legal-links" aria-label="Dokumenty">
         <a href="/">Strona główna</a>
         <a href="/privacy">Prywatność</a>
@@ -160,7 +170,6 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
         <a href="/cennik">Cennik</a>
         <a href="/umowa-powierzenia">Umowa powierzenia</a>
         <a href="/ranking">Kolejność wyników</a>
-        <a href="/usun-konto">Usunięcie konta</a>
         <a href="/dla-firm">Dla firm</a>
       </nav>
     </footer>
@@ -170,13 +179,13 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
 }
 
 function writeLegal(slug, title, description, mdFile, extraFooter = '') {
-  const html = mdToHtmlDocument({
+  const html = inlineChrome(mdToHtmlDocument({
     title,
     description,
     slug,
     markdown: fs.readFileSync(path.join(legalDir, mdFile), 'utf8'),
     extraFooter,
-  });
+  }));
   // Expo static export may use nested folders; cover both shapes.
   fs.writeFileSync(path.join(dist, `${slug}.html`), html);
   const nested = path.join(dist, slug);
@@ -256,12 +265,12 @@ function readTsTemplate(name) {
 }
 
 function publishGeneratedPage(slug, title, description, body) {
-  const html = mdToHtmlDocument({
+  const html = inlineChrome(mdToHtmlDocument({
     title,
     description,
     slug,
     markdown: body,
-  });
+  }));
   fs.writeFileSync(path.join(dist, `${slug}.html`), html);
   const nested = path.join(dist, slug);
   fs.mkdirSync(nested, { recursive: true });

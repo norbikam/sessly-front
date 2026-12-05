@@ -31,7 +31,7 @@ type RegisterData = RegisterRequest;
 type AuthContextType = {
   user: User | null;
   isLoggedIn: boolean;
-  login: (credentials: Credentials, remember?: boolean) => Promise<void>;
+  login: (credentials: Credentials, remember?: boolean) => Promise<User>;
   savedAccounts: SavedAccount[];
   switchAccount: (accountId: string, password?: string) => Promise<void>;
   removeSavedAccount: (accountId: string) => Promise<void>;
@@ -119,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSavedAccounts(await rememberAccount(userData, response.access, response.refresh));
       }
       setUser(userData);
+      return userData;
     } catch (error: any) {
       console.error('Login error:', redactError(error));
       throw error;

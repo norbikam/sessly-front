@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   View, Text, StyleSheet, TouchableOpacity, 
-  ActivityIndicator, ScrollView, Switch, TextInput, Platform
+  ActivityIndicator, ScrollView, TextInput, Platform
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
 import apiClient from '../../api/client';
 import Colors from '../../constants/Colors';
+import AppSwitch from '../../components/ui/AppSwitch';
 import { useLocation } from '../../contexts/LocationContext';
 import { notify } from '../../utils/notify';
 import { formatApiError } from '../../api/errors';
@@ -134,11 +135,11 @@ export default function OpeningHoursScreen() {
               <View key={day.id} style={[styles.dayRow, index === 6 && { borderBottomWidth: 0 }]}>
                 <View style={styles.dayInfo}>
                   <Text style={[styles.dayLabel, isClosed && styles.dayLabelClosed]}>{day.label}</Text>
-                  <Switch 
-                    value={!isClosed} 
+                  <AppSwitch
+                    value={!isClosed}
                     onValueChange={(val) => handleUpdateDay(day.id, 'is_closed', !val)}
-                    trackColor={{ false: '#E2E8F0', true: Colors.light.accent }}
-                    style={{ transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }] }}
+                    trackColor={{ false: '#E5E5EA', true: '#6d28d9' }}
+                    accessibilityLabel={day.label}
                   />
                 </View>
 
