@@ -13,6 +13,7 @@ import { Appointment, BusinessStaff } from '../../types/api';
 import Colors from '../../constants/Colors';
 import { useColorScheme } from '../../hooks/useColorScheme';
 import { appointmentClientName, staffDisplayName } from '../../utils/staffName';
+import { formatPlClock, formatPlDate } from '../../utils/intlSafe';
 
 const START_HOUR = 7;
 const END_HOUR = 21;
@@ -148,8 +149,7 @@ export function MobileDayCalendar({
     scrollRef.current?.scrollTo({ y: Math.max(0, y), animated: false });
   }, [dayAppointments, isToday, nowTop, selectedDate]);
 
-  const monthTitle = selectedDate
-    .toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })
+  const monthTitle = formatPlDate(selectedDate, { month: 'long', year: 'numeric' }, String(selectedDate.getFullYear()))
     .replace(/^./, (letter) => letter.toUpperCase());
 
   const onGridPress = (locationY: number) => {
@@ -270,9 +270,9 @@ export function MobileDayCalendar({
               >
                 <View style={[styles.eventInner, { backgroundColor: color }]}>
                   <Text style={styles.eventTime}>
-                    {start.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}
+                    {formatPlClock(start)}
                     {' – '}
-                    {end.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}
+                    {formatPlClock(end)}
                   </Text>
                   <Text style={styles.eventName} numberOfLines={1}>{appointmentClientName(item)}</Text>
                   <Text style={styles.eventMeta} numberOfLines={1}>
