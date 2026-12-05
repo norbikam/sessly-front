@@ -1,8 +1,21 @@
 # Google sign-in and Sign in with Apple — owner setup
 
-The app and the API are wired. Nothing here contains a client id or a secret. Buttons stay hidden until the public client ids below are set, and a native build is required before iOS or Android can show them.
+The Google Cloud project **Sessly** is already created. The consent screen is **External** and still **Testing**, so only the Google accounts listed as test users can finish sign-in. Client ids below are public (they ship in the app). There is no client secret in this repo.
 
-Do these in order. Google will refuse the button until the JavaScript origins match the site the browser is actually on.
+`app.config.js` registers the iOS URL scheme `com.googleusercontent.apps.362980547577-k3vkcfcjec7e2dn0f0uqcpeupnlf7fu7` from the iOS client id. `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` overrides it. The website button still needs `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` at build time (already set on Vercel for production, preview, and development).
+
+## Configured clients
+
+| Client | ID |
+| --- | --- |
+| Web | `362980547577-14cofod96ufbi432555u691633gfvr51.apps.googleusercontent.com` |
+| iOS (`com.sessly.app`) | `362980547577-k3vkcfcjec7e2dn0f0uqcpeupnlf7fu7.apps.googleusercontent.com` |
+| Android, Play signing SHA-1 | `362980547577-lqci1pv6v6u3ff44eeb88il8d3tn9if9.apps.googleusercontent.com` |
+| Android, previous key | `362980547577-td188g937iiaooanh2nkrj5r1rsqnvnb.apps.googleusercontent.com` |
+
+iOS reversed URL scheme: `com.googleusercontent.apps.362980547577-k3vkcfcjec7e2dn0f0uqcpeupnlf7fu7`
+
+Web JavaScript origins already include `https://sessly.pl`, `https://www.sessly.pl`, `http://localhost:8081`, `http://127.0.0.1:8081`, the `Update` branch alias, and `https://sessly-front-git-cursor-google-oauth-6aaf-norbikams-projects.vercel.app`.
 
 ## 1. Google Cloud project
 
@@ -13,8 +26,8 @@ Do these in order. Google will refuse the button until the JavaScript origins ma
    - User support email: **support@sessly.pl**
    - App logo: optional. If you add one, Google reviews it.
    - Application home page: `https://sessly.pl`
-   - Privacy policy: `https://sessly.pl/privacy`
-   - Terms of service: `https://sessly.pl/terms`
+   - Privacy policy: `https://sessly.pl/polityka-prywatnosci` (the consent screen uses this Polish URL; `https://sessly.pl/privacy` is the same document)
+   - Terms of service: `https://sessly.pl/regulamin` (the consent screen uses this Polish URL; `https://sessly.pl/terms` is the same document)
    - Authorized domain: `sessly.pl`
    - Developer contact: your Google account email (the one that owns the Cloud project).
    - Scopes: leave the defaults. The button asks only for `openid`, `email`, and `profile`. Do not add extra Google APIs.
@@ -44,11 +57,11 @@ APIs & Services → Credentials → Create credentials → OAuth client ID. Crea
 - Bundle ID: `com.sessly.app` (from `app.json` → `expo.ios.bundleIdentifier`)
 - App Store ID and Team ID: optional until the app is in App Store Connect. You can add them later.
 
-The iOS client id looks like `123456789-abcdef.apps.googleusercontent.com`. The URL scheme the app registers is the reversed prefix:
+The live iOS client id is `362980547577-k3vkcfcjec7e2dn0f0uqcpeupnlf7fu7.apps.googleusercontent.com`. The URL scheme is the reversed prefix:
 
-`com.googleusercontent.apps.123456789-abcdef`
+`com.googleusercontent.apps.362980547577-k3vkcfcjec7e2dn0f0uqcpeupnlf7fu7`
 
-`app.config.js` derives that scheme from `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` at build time. Set `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` only if you need to override it. The value must start with `com.googleusercontent.apps.`.
+`app.config.js` registers that scheme on every native build. It prefers `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`, then `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, then the client id above. The value must start with `com.googleusercontent.apps.`.
 
 ### Android client
 
@@ -63,13 +76,15 @@ The Android client id is registered so Google will issue a token to that package
 
 ## 3. Where each variable goes
 
-Public client ids are safe to ship in the app. Still do not commit them; set them in the host's env UI.
+Public client ids are safe to ship in the app. Set them in the host's env UI. The values for this project are in the table at the top.
 
-### Vercel (sessly-front, Production and Preview)
+### Vercel (sessly-front, Production, Preview, and Development)
+
+Already set.
 
 | Name | Value |
 | --- | --- |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Web client id |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | `362980547577-14cofod96ufbi432555u691633gfvr51.apps.googleusercontent.com` |
 
 Redeploy after saving. If this variable is missing, the site does not show the button. The Content-Security-Policy in `vercel.json` already allows `https://accounts.google.com` (script, frame, and connect). Do not remove those.
 
@@ -77,8 +92,9 @@ Redeploy after saving. If this variable is missing, the site does not show the b
 
 | Name | Value |
 | --- | --- |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Web client id (required on Android so the ID token has an audience) |
-| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | iOS client id |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | `362980547577-14cofod96ufbi432555u691633gfvr51.apps.googleusercontent.com` (Android ID-token audience) |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | `362980547577-k3vkcfcjec7e2dn0f0uqcpeupnlf7fu7.apps.googleusercontent.com` |
+| `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` | optional; defaults to `com.googleusercontent.apps.362980547577-k3vkcfcjec7e2dn0f0uqcpeupnlf7fu7` |
 | `EXPO_PUBLIC_APPLE_SIGNIN` | `1` — only after step 4 is done |
 
 Then rebuild. Expo Go does not contain the Google native module, and its bundle id is not `com.sessly.app`, so Sign in with Apple cannot be verified against this API from Expo Go.
@@ -96,11 +112,11 @@ Dashboard → sessly-b → Environment. No quotes, no spaces around the commas.
 
 | Name | Value |
 | --- | --- |
-| `GOOGLE_OAUTH_CLIENT_IDS` | `WEB_CLIENT_ID,IOS_CLIENT_ID` |
+| `GOOGLE_OAUTH_CLIENT_IDS` | `362980547577-14cofod96ufbi432555u691633gfvr51.apps.googleusercontent.com,362980547577-k3vkcfcjec7e2dn0f0uqcpeupnlf7fu7.apps.googleusercontent.com,362980547577-lqci1pv6v6u3ff44eeb88il8d3tn9if9.apps.googleusercontent.com,362980547577-td188g937iiaooanh2nkrj5r1rsqnvnb.apps.googleusercontent.com` |
 | `APPLE_BUNDLE_ID` | `com.sessly.app` |
 | `APPLE_SERVICES_ID` | leave empty until you add Sign in with Apple on the web |
 
-Include the Android client id in that comma-separated list as well if you created one. Android ID tokens use the web client id as `aud`; the extra id does not hurt. The API rejects a token whose `aud` is not in this list, and it rejects a token whose email is not verified.
+Android ID tokens use the **web** client id as `aud`. The two Android client ids are in the list so a token minted for either of them is still accepted. The API rejects a token whose `aud` is not in this list, and it rejects a token whose email is not verified.
 
 Save. Render redeploys from `main` only after this pull request is merged. Run migrations on that deploy (`python manage.py migrate` is already in the Render build command).
 

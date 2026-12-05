@@ -3,11 +3,15 @@
  * Map tiles: OpenStreetMap via OsmMapView (free). Geocoding: Nominatim on API.
  * Uses static app.json values via the `config` argument (SDK 58 / expo-doctor).
  */
+// Public OAuth client id (not a secret). Env overrides this for a different iOS client.
+const GOOGLE_IOS_CLIENT_ID =
+  '362980547577-k3vkcfcjec7e2dn0f0uqcpeupnlf7fu7.apps.googleusercontent.com';
+
 /** 123-abc.apps.googleusercontent.com -> com.googleusercontent.apps.123-abc */
 function googleIosUrlScheme() {
   const explicit = process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME || '';
   if (explicit.startsWith('com.googleusercontent.apps.')) return explicit;
-  const clientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '';
+  const clientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || GOOGLE_IOS_CLIENT_ID;
   const suffix = '.apps.googleusercontent.com';
   if (!clientId.endsWith(suffix)) return '';
   const prefix = clientId.slice(0, -suffix.length);
