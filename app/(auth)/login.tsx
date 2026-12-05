@@ -19,6 +19,8 @@ import { useResponsive } from '../../hooks/useResponsive';
 import { getApiErrorPayload } from '../../api/errors';
 import { askPassword } from '../../utils/feedback';
 import { Seo } from '../../components/Seo';
+import { SocialAuthSection } from '../../components/auth/SocialAuthSection';
+import { destinationAfterLogin } from '../../utils/destinationAfterLogin';
 import { sanitizeInternalPath } from '../../utils/safeUrl';
 
 export default function LoginScreen() {
@@ -53,8 +55,8 @@ export default function LoginScreen() {
     setNeedsVerification(false);
 
     try {
-      await login({ username: username.trim(), password }, rememberLogin);
-      router.replace(afterLogin as never);
+      const signedIn = await login({ username: username.trim(), password }, rememberLogin);
+      router.replace(destinationAfterLogin(signedIn, afterLogin, 'native') as never);
     } catch (error: any) {
       const payload = getApiErrorPayload(error);
       let errorMessage = payload.message || error?.message || 'Nieprawidłowa nazwa użytkownika lub hasło';
@@ -86,8 +88,9 @@ export default function LoginScreen() {
         if (!entered) return;
         password = entered;
       }
+      const account = savedAccounts.find((item) => item.id === accountId);
       await switchAccount(accountId, password);
-      router.replace(afterLogin as never);
+      router.replace(destinationAfterLogin(account?.user || {}, afterLogin, 'native') as never);
     } catch (error: any) {
       setLoginError(error?.message || 'Nie udało się przełączyć konta.');
     } finally {
@@ -252,6 +255,8 @@ export default function LoginScreen() {
               <Text style={styles.dividerText}>{t('auth.or')}</Text>
               <View style={styles.divider} />
             </View>
+
+            <SocialAuthSection divider={false} remember={rememberLogin} nextPath={afterLogin} />
 
             <View style={styles.registerContainer}>
               <Text style={styles.registerText}>{t('auth.noAccount')} </Text>
