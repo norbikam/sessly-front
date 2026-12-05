@@ -1,9 +1,23 @@
 /** One header for the static pages and the app shell. */
-const NAV = [
+const CLIENT_NAV = [
   { href: '/home', label: 'Szukaj' },
   { href: '/map', label: 'Mapa' },
   { href: '/favorites', label: 'Ulubione' },
   { href: '/appointments', label: 'Wizyty' },
+  { href: '/dla-firm', label: 'Dla firm' },
+];
+
+const OWNER_NAV = [
+  { href: '/business', label: 'Panel salonu' },
+  { href: '/business/schedule', label: 'Rezerwacje' },
+  { href: '/business/manage-services', label: 'Usługi' },
+  { href: '/business/staff', label: 'Personel' },
+  { href: '/business/subscription', label: 'Płatności' },
+];
+
+const STAFF_NAV = [
+  { href: '/business/staff-home', label: 'Mój grafik' },
+  { href: '/business/schedule', label: 'Kalendarz' },
 ];
 
 function escapeHtml(value) {
@@ -20,7 +34,24 @@ function pathOf(pathname) {
 function isActive(href, pathname) {
   const path = pathOf(pathname);
   if (href === '/home') return path === '/' || path === '/home';
+  if (href === '/business') return path === '/business';
   return path === href || path.startsWith(`${href}/`);
+}
+
+export function isTeamUser(user) {
+  return Boolean(user) && (user.role === 'business_owner' || user.role === 'staff');
+}
+
+export function panelHome(user) {
+  if (user?.role === 'staff') return '/business/staff-home';
+  if (user?.role === 'business_owner') return '/business';
+  return '/home';
+}
+
+function navFor(user) {
+  if (user?.role === 'staff') return STAFF_NAV;
+  if (user?.role === 'business_owner') return OWNER_NAV;
+  return CLIENT_NAV;
 }
 
 /** Screens that live in the Expo app. Everything else is a static document. */
@@ -50,18 +81,27 @@ function linkHtml(href, label, pathname, className) {
   return `<a class="${className}${on}" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
 }
 
+function authWide() {
+  return `<span class="sessly-guest"><a class="sessly-btn-secondary" href="/login">Zaloguj się</a><a class="sessly-cta" href="/register">Załóż konto</a></span>`;
+}
+
+function authDrawer() {
+  return `<div class="sessly-auth sessly-guest">
+    <a class="sessly-btn-secondary" href="/login">Zaloguj się</a>
+    <a class="sessly-btn-primary" href="/register">Załóż konto</a>
+  </div>`;
+}
+
 export function headerHtml(state) {
   const pathname = pathOf(state.pathname);
-  const user = state.user;
-  const wide = NAV.map((item) => linkHtml(item.href, item.label, pathname, 'sessly-link')).join('');
-  const drawer = NAV.map((item) => linkHtml(item.href, item.label, pathname, 'sessly-drawer-link')).join('');
-  const firmWide = linkHtml('/dla-firm', 'Dla firm', pathname, 'sessly-link');
-  const firmDrawer = linkHtml('/dla-firm', 'Dla firm', pathname, 'sessly-drawer-link');
-  const guestWide = `${linkHtml('/login', 'Zaloguj się', pathname, 'sessly-link')}<a class="sessly-cta" href="/register">Załóż konto</a>`;
-  const guestDrawer = `${linkHtml('/login', 'Zaloguj się', pathname, 'sessly-drawer-link')}<a class="sessly-drawer-cta" href="/register">Załóż konto</a>`;
-  let accountWide = guestWide;
-  let accountDrawer = guestDrawer;
-  if (user && !state.loading) {
+  const user = state.user && !state.loading ? state.user : null;
+  const items = navFor(user);
+  const wide = items.map((item) => linkHtml(item.href, item.label, pathname, 'sessly-link')).join('');
+  const drawer = items.map((item) => linkHtml(item.href, item.label, pathname, 'sessly-drawer-link')).join('');
+  const brandHref = user ? panelHome(user) : '/';
+  let accountWide = authWide();
+  let accountDrawer = authDrawer();
+  if (user) {
       const name = user.first_name || user.username || 'Konto';
       const safeName = escapeHtml(name);
       const unread = Number(state.unread) || 0;
@@ -69,13 +109,6 @@ export function headerHtml(state) {
       const avatar = user.avatar_url
         ? `<img class="sessly-avatar" src="${escapeHtml(user.avatar_url)}" alt="" />`
         : `<span class="sessly-avatar sessly-avatar-letter">${escapeHtml((name[0] || '?').toUpperCase())}</span>`;
-      const team = user.role === 'business_owner' || user.role === 'staff';
-      const panel = team
-        ? linkHtml(user.role === 'staff' ? '/business/staff-home' : '/business', 'Panel salonu', pathname, 'sessly-menu-link')
-        : '';
-      const sub = user.role === 'business_owner'
-        ? linkHtml('/business/subscription', 'Subskrypcja', pathname, 'sessly-menu-link')
-        : '';
       accountWide = `
         <a class="sessly-link" href="/account/notifications">${escapeHtml(bell)}</a>
         <span class="sessly-account">
@@ -86,26 +119,27 @@ export function headerHtml(state) {
             ${linkHtml('/account', 'Konto', pathname, 'sessly-menu-link')}
             ${linkHtml('/account/preferences', 'Ustawienia', pathname, 'sessly-menu-link')}
             ${linkHtml('/account/edit-profile', 'Edytuj profil', pathname, 'sessly-menu-link')}
-            ${panel}
-            ${sub}
             <button type="button" class="sessly-menu-link sessly-menu-danger" data-sessly-signout>Wyloguj się</button>
           </span>
         </span>`;
       accountDrawer = `
-        ${linkHtml('/account', 'Konto', pathname, 'sessly-drawer-link')}
-        ${linkHtml('/account/notifications', 'Powiadomienia', pathname, 'sessly-drawer-link')}
-        ${linkHtml('/account/preferences', 'Ustawienia', pathname, 'sessly-drawer-link')}
-        ${team ? linkHtml(user.role === 'staff' ? '/business/staff-home' : '/business', 'Panel salonu', pathname, 'sessly-drawer-link') : ''}
-        <button type="button" class="sessly-drawer-link sessly-menu-danger" data-sessly-signout>Wyloguj się</button>`;
+        <div class="sessly-drawer-account">
+          ${linkHtml('/account', 'Konto', pathname, 'sessly-drawer-link')}
+          ${linkHtml('/account/notifications', 'Powiadomienia', pathname, 'sessly-drawer-link')}
+          ${linkHtml('/account/preferences', 'Ustawienia', pathname, 'sessly-drawer-link')}
+        </div>
+        <div class="sessly-auth">
+          <button type="button" class="sessly-btn-secondary sessly-signout" data-sessly-signout>Wyloguj się</button>
+        </div>`;
   }
   return `
     <div class="sessly-frame sessly-header-inner" data-testid="sessly-header-inner">
-      <a class="sessly-brand" href="/" aria-label="Sessly, strona główna">
+      <a class="sessly-brand" href="${escapeHtml(brandHref)}" aria-label="Sessly, strona główna">
         <img src="/brand/sessly-mark.png" alt="" width="32" height="32" />
         <span>Sessly</span>
       </a>
       <nav class="sessly-nav" data-testid="sessly-nav-wide" aria-label="Główne">
-        ${wide}${firmWide}${accountWide}
+        ${wide}${accountWide}
       </nav>
       <button type="button" class="sessly-burger" data-testid="sessly-nav-toggle" aria-expanded="false" aria-label="Otwórz menu">
         <span data-sessly-burger-icon aria-hidden="true">☰</span>
@@ -113,10 +147,19 @@ export function headerHtml(state) {
     </div>
     <div class="sessly-drawer" data-testid="sessly-nav-drawer" hidden>
       <div class="sessly-frame sessly-drawer-inner">
-        ${drawer}${firmDrawer}${accountDrawer}
+        ${drawer}${accountDrawer}
       </div>
     </div>`;
 }
+
+/** Hide the baked logged-out buttons before the module replaces the header. */
+export const sessionBootSnippet = `<script>
+try {
+  var token = sessionStorage.getItem('access_token') || localStorage.getItem('access_token') || localStorage.getItem('refresh_token') || sessionStorage.getItem('refresh_token');
+  var raw = localStorage.getItem('user') || sessionStorage.getItem('user');
+  if (token && raw) document.documentElement.classList.add('sessly-session');
+} catch (e) {}
+</script>`;
 
 function setScrollLock(open) {
   if (typeof document === 'undefined') return;

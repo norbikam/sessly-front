@@ -5,6 +5,7 @@ import { OsmMapView } from '../../components/OsmMapView';
 import { Seo } from '../../components/Seo';
 import { SalonCard, salonCardFromBusiness } from '../../components/web/SalonCard';
 import { WebPage } from '../../components/web/WebShell';
+import { ClientOnly } from '../../components/web/ClientOnly';
 import { useUserPlace } from '../../hooks/useUserPlace';
 import { distanceKm, formatKm } from '../../utils/geo';
 import type { Business } from '../../types/api';
@@ -82,6 +83,7 @@ export default function WebMap() {
     || (origin ? null : ranked.find((row) => row.item.latitude != null)?.item);
 
   return (
+    <ClientOnly>
     <WebPage title="Mapa" lede="Salony beauty i wellness, które możesz umówić online.">
       <Seo title="Mapa" description="Mapa salonów Sessly." path="/map" />
       {loading ? <ActivityIndicator color="#6d28d9" style={{ marginTop: 24 }} /> : null}
@@ -120,5 +122,6 @@ export default function WebMap() {
         ))}
       </View>
     </WebPage>
+    </ClientOnly>
   );
 }

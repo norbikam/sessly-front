@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publishMarketplace } from './marketplace-page.mjs';
+import { headerHtml, sessionBootSnippet } from '../web-landing/header.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -132,10 +133,11 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
   <link rel="preload" href="/marketplace/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/marketplace/fonts/manrope-latin-ext-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/marketplace/fonts.css" />
+  <link rel="stylesheet" href="/marketplace/chrome.css" />
   <style>
     body { margin:0; font-family: Manrope, "Segoe UI", system-ui, sans-serif; background:#f7f2ff; color:#1a1030; }
     .wrap { width:min(820px, calc(100% - 2rem)); margin:0 auto; padding:2rem 0 4rem; }
-    a { color:#6d28d9; }
+    .wrap a { color:#6d28d9; }
     .back { display:inline-block; margin-bottom:1.5rem; font-weight:700; text-decoration:none; min-height:44px; }
     h1 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; font-size:clamp(1.8rem,4vw,2.4rem); font-weight:800; margin:0 0 1rem; }
     h2, h3 { font-family: Manrope, "Segoe UI", system-ui, sans-serif; margin:2rem 0 0.75rem; font-size:1.35rem; font-weight:800; }
@@ -150,6 +152,9 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
   </style>
 </head>
 <body>
+  <header class="sessly-header" id="sessly-header-root" data-testid="sessly-header">${headerHtml({ pathname: `/${slug}`, user: null, loading: false, unread: 0 })}</header>
+  ${sessionBootSnippet}
+  <script type="module" src="/marketplace/header.js"></script>
   <div class="wrap">
     <a class="back" href="/">← Sessly</a>
     <h1>${escapeHtml(title)}</h1>

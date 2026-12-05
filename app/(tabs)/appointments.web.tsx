@@ -4,6 +4,7 @@ import { Link } from 'expo-router';
 import { getUserAppointments } from '../../api/appointments';
 import { Seo } from '../../components/Seo';
 import { WebPage } from '../../components/web/WebShell';
+import { ClientOnly } from '../../components/web/ClientOnly';
 import { useAuth } from '../../contexts/AuthContext';
 import type { Appointment } from '../../types/api';
 
@@ -83,6 +84,7 @@ export default function WebAppointments() {
   }, [filter, rows]);
 
   return (
+    <ClientOnly>
     <WebPage title="Wizyty" lede="Terminy, które masz umówione w salonach.">
       <Seo title="Wizyty" description="Twoje wizyty w Sessly." path="/appointments" noindex />
       {isLoading || loading ? <ActivityIndicator color="#6d28d9" style={{ marginTop: 28 }} /> : !isLoggedIn ? (
@@ -139,6 +141,7 @@ export default function WebAppointments() {
         </View>
       )}
     </WebPage>
+    </ClientOnly>
   );
 }
 

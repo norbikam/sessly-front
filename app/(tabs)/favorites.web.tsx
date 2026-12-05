@@ -5,12 +5,14 @@ import { useFavorites } from '../../contexts/FavoritesContext';
 import { Seo } from '../../components/Seo';
 import { SalonCard, salonCardFromBusiness } from '../../components/web/SalonCard';
 import { WebPage } from '../../components/web/WebShell';
+import { ClientOnly } from '../../components/web/ClientOnly';
 
 export default function WebFavorites() {
   const { isLoggedIn, isLoading } = useAuth();
   const { favoritesData, toggleFavorite, loading, error, refreshFavorites } = useFavorites();
 
   return (
+    <ClientOnly>
     <WebPage title="Ulubione" lede="Salony, do których chcesz wracać.">
       <Seo title="Ulubione" description="Zapisane salony w Sessly." path="/favorites" noindex />
       {isLoading || (isLoggedIn && loading && favoritesData.length === 0) ? (
@@ -50,5 +52,6 @@ export default function WebFavorites() {
         </View>
       )}
     </WebPage>
+    </ClientOnly>
   );
 }

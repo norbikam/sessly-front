@@ -116,7 +116,7 @@ export function WebShell({ children }: { children: ReactNode }) {
           __html: headerHtml({
             pathname,
             user: isLoggedIn ? user : null,
-            loading: isLoading,
+            loading: isLoading && !isLoggedIn,
             unread: unreadCount,
           }),
         },

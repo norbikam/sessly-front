@@ -3,7 +3,7 @@
  * Salon cards are real HTML so crawlers see the catalog without running the app.
  */
 import fs from 'node:fs';
-import { headerHtml } from '../web-landing/header.js';
+import { headerHtml, sessionBootSnippet } from '../web-landing/header.js';
 import path from 'node:path';
 
 const SITE_URL = (process.env.EXPO_PUBLIC_WEB_URL || 'https://sessly.pl').replace(/\/+$/, '');
@@ -340,7 +340,7 @@ function withStaticHeader(html, pathname) {
   const filled = headerHtml({ pathname, user: null, loading: false, unread: 0 });
   const next = html.replace(
     '<div id="sessly-header-root"></div>',
-    `<div id="sessly-header-root" class="sessly-header" data-testid="sessly-header">${filled}</div>`,
+    `<div id="sessly-header-root" class="sessly-header" data-testid="sessly-header">${filled}</div>${sessionBootSnippet}`,
   );
   if (next === html) throw new Error(`Missing header root on ${pathname}`);
   return next;
