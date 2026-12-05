@@ -9,7 +9,7 @@ import {
 } from '../api/auth';
 import { restoreSession } from '../api/client';
 import { redactError } from '../utils/securityPolicy';
-import { RegisterRequest, User } from '../types/api';
+import { LoginResponse, RegisterRequest, User } from '../types/api';
 import {
   clearUserProfile,
   forgetAccount,
@@ -32,6 +32,7 @@ type AuthContextType = {
   user: User | null;
   isLoggedIn: boolean;
   login: (credentials: Credentials, remember?: boolean) => Promise<User>;
+  completeSocialLogin: (response: LoginResponse, remember?: boolean) => Promise<User>;
   savedAccounts: SavedAccount[];
   switchAccount: (accountId: string, password?: string) => Promise<void>;
   removeSavedAccount: (accountId: string) => Promise<void>;
@@ -108,22 +109,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await saveUserProfile(userData, persist);
   };
 
+  const adoptSession = async (response: LoginResponse, shouldRemember: boolean) => {
+    const userData = response.user;
+    setIsPersistentSession(shouldRemember);
+    await saveToken(response.access, response.refresh, shouldRemember);
+    await persistUser(userData, shouldRemember);
+    if (shouldRemember) {
+      setSavedAccounts(await rememberAccount(userData, response.access, response.refresh));
+    }
+    setUser(userData);
+    return userData;
+  };
+
   const login = async (credentials: Credentials, shouldRemember = false) => {
     try {
-      const response = await apiLogin(credentials);
-      const userData = response.user;
-      setIsPersistentSession(shouldRemember);
-      await saveToken(response.access, response.refresh, shouldRemember);
-      await persistUser(userData, shouldRemember);
-      if (shouldRemember) {
-        setSavedAccounts(await rememberAccount(userData, response.access, response.refresh));
-      }
-      setUser(userData);
-      return userData;
+      return await adoptSession(await apiLogin(credentials), shouldRemember);
     } catch (error: any) {
       console.error('Login error:', redactError(error));
       throw error;
     }
+  };
+
+  const completeSocialLogin = async (response: LoginResponse, shouldRemember = true) => {
+    return adoptSession(response, shouldRemember);
   };
 
   const register = async (data: RegisterData): Promise<{ success: boolean; requiresVerification?: boolean; error?: string }> => {
@@ -221,7 +229,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider value={{ 
       user, 
       isLoggedIn: !!user, 
-      login, 
+      login,
+      completeSocialLogin,
       savedAccounts,
       switchAccount,
       removeSavedAccount,
