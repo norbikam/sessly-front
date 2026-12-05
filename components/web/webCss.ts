@@ -23,7 +23,7 @@ html.sessly-menu-open body {
 }
 [data-testid="sessly-shell"] {
   min-height: 100dvh !important;
-  font-family: Manrope, "Segoe UI", system-ui, sans-serif;
+  font-family: Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
   color: #16141f;
   background: #f5f3f8;
   height: auto !important;
@@ -33,7 +33,7 @@ html.sessly-menu-open body {
   -webkit-font-smoothing: antialiased;
 }
 [data-testid="sessly-shell"] * {
-  font-family: Manrope, "Segoe UI", system-ui, sans-serif !important;
+  font-family: Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif !important;
 }
 /* iOS Safari zooms a focused field when its text is under 16px. */
 [data-testid="sessly-shell"] input,
