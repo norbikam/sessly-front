@@ -4,7 +4,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TouchableOpacity,
   View,
@@ -14,6 +13,7 @@ import { useRouter } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
 
 import Colors from '../../constants/Colors';
+import AppSwitch from '../../components/ui/AppSwitch';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocale } from '../../contexts/LocaleContext';
 import { updateCurrentUser } from '../../api/auth';
@@ -116,19 +116,19 @@ export default function PreferencesScreen() {
         <View style={styles.group}>
           <View style={styles.switchRow}>
             <Text style={styles.switchLabel}>Przypomnienia o wizytach (e-mail)</Text>
-            <Switch value={emailReminders} onValueChange={setEmailReminders} trackColor={{ true: Colors.light.accent }} />
+            <AppSwitch value={emailReminders} onValueChange={setEmailReminders} trackColor={{ false: '#E5E5EA', true: '#6d28d9' }} accessibilityLabel="Przypomnienia o wizytach, e-mail" />
           </View>
           <View style={styles.switchRow}>
             <Text style={styles.switchLabel}>Przypomnienia o wizytach (push)</Text>
-            <Switch value={pushReminders} onValueChange={setPushReminders} trackColor={{ true: Colors.light.accent }} />
+            <AppSwitch value={pushReminders} onValueChange={setPushReminders} trackColor={{ false: '#E5E5EA', true: '#6d28d9' }} accessibilityLabel="Przypomnienia o wizytach, push" />
           </View>
           <View style={styles.switchRow}>
             <Text style={styles.switchLabel}>Promocje i nowości — push</Text>
-            <Switch value={promoPush} onValueChange={setPromoPush} trackColor={{ true: Colors.light.accent }} />
+            <AppSwitch value={promoPush} onValueChange={setPromoPush} trackColor={{ false: '#E5E5EA', true: '#6d28d9' }} accessibilityLabel="Promocje i nowości, push" />
           </View>
           <View style={styles.switchRow}>
             <Text style={styles.switchLabel}>Promocje i nowości — e-mail</Text>
-            <Switch value={promoEmail} onValueChange={setPromoEmail} trackColor={{ true: Colors.light.accent }} />
+            <AppSwitch value={promoEmail} onValueChange={setPromoEmail} trackColor={{ false: '#E5E5EA', true: '#6d28d9' }} accessibilityLabel="Promocje i nowości, e-mail" />
           </View>
         </View>
         <Text style={styles.subtitle}>{PROMO_HINT}</Text>

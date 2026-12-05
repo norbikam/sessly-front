@@ -6,6 +6,7 @@ import { CUSTOMER_DEPOSITS_ENABLED } from '../../constants/config';
 import type { Appointment } from '../../types/api';
 import { appointmentChangeDecision } from '../../utils/appointmentRules';
 import { formatMoney } from '../../utils/currency';
+import { formatPlDateTime } from '../../utils/intlSafe';
 
 export const getStatusInfo = (status: string) => {
   switch (status) {
@@ -56,24 +57,8 @@ export default function AppointmentCard({
     (appointment.status === 'confirmed' || appointment.status === 'pending' || appointment.status === 'proposed')
     && decision.allowed;
 
-  const formattedDate = startDate
-    ? startDate.toLocaleString('pl-PL', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : 'Termin nieustalony';
-  const formattedProposed = proposedDate
-    ? proposedDate.toLocaleString('pl-PL', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : null;
+  const formattedDate = startDate ? formatPlDateTime(startDate) : 'Termin nieustalony';
+  const formattedProposed = proposedDate ? formatPlDateTime(proposedDate) : null;
 
   const businessName =
     appointment.business_name ||

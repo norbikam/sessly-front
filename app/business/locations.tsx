@@ -1,12 +1,13 @@
 import React, { useCallback, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, Platform, ScrollView, Switch, ActivityIndicator,
+  View, Text, StyleSheet, TouchableOpacity, Platform, ScrollView, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { goBackToApp } from '../../utils/navigation';
 import apiClient from '../../api/client';
 import Colors from '../../constants/Colors';
+import AppSwitch from '../../components/ui/AppSwitch';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocation } from '../../contexts/LocationContext';
 import { notify } from '../../utils/notify';
@@ -140,10 +141,11 @@ export default function LocationsScreen() {
                   {togglingId === location.id ? (
                     <ActivityIndicator color={Colors.light.accent} />
                   ) : (
-                    <Switch
+                    <AppSwitch
                       value={active}
                       onValueChange={(value) => toggleActive(location, value)}
-                      trackColor={{ false: '#E2E8F0', true: Colors.light.accent }}
+                      trackColor={{ false: '#E5E5EA', true: '#6d28d9' }}
+                      accessibilityLabel={active ? 'Aktywne' : 'Nieaktywne'}
                     />
                   )}
                   <Text style={styles.switchLabel}>{active ? 'Aktywne' : 'Nieaktywne'}</Text>

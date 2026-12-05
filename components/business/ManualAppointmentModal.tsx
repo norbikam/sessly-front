@@ -18,6 +18,7 @@ import { createManualAppointment } from '../../api/appointments';
 import Colors from '../../constants/Colors';
 import { useColorScheme } from '../../hooks/useColorScheme';
 import { BusinessStaff, Service } from '../../types/api';
+import { formatPlDate } from '../../utils/intlSafe';
 import { useLocale } from '../../contexts/LocaleContext';
 import { localizedName } from '../../utils/localized';
 import { notify } from '../../utils/notify';
@@ -97,11 +98,7 @@ export function ManualAppointmentModal({
   const time = `${hour}:${minute}`;
   const dateLabel = useMemo(() => {
     const value = new Date(`${date}T12:00:00`);
-    return value.toLocaleDateString('pl-PL', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'long',
-    });
+    return formatPlDate(value, { weekday: 'short', day: 'numeric', month: 'long' }, date);
   }, [date]);
 
   const filteredServices = useMemo(() => {

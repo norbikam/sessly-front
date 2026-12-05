@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
-  Platform, TouchableOpacity, Switch, ActivityIndicator,
+  Platform, TouchableOpacity, ActivityIndicator,
   Keyboard,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,6 +9,7 @@ import { RemoteImage as Image } from '../../components/RemoteImage';
 import { goBackToApp } from '../../utils/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui/Button';
+import AppSwitch from '../../components/ui/AppSwitch';
 import { Input } from '../../components/ui/Input';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
@@ -230,11 +231,11 @@ export default function LoginScreen() {
 
             <View style={styles.loginOptions}>
               <View style={styles.rememberRow}>
-                <Switch
+                <AppSwitch
                   value={rememberLogin}
                   onValueChange={setRememberLogin}
-                  trackColor={{ false: '#CBD5E1', true: '#C4B5FD' }}
-                  thumbColor={rememberLogin ? Colors.light.accent : '#fff'}
+                  trackColor={{ false: '#E5E5EA', true: '#6d28d9' }}
+                  accessibilityLabel="Zapamiętaj mnie"
                 />
                 <Text style={styles.rememberText}>{t('auth.remember')}</Text>
               </View>

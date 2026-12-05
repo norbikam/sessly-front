@@ -130,19 +130,6 @@ export default function SupportScreen() {
           <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.card}
-          onPress={() => router.push('/account/delete-account')}
-        >
-          <View style={[styles.iconBox, { backgroundColor: '#FEF2F2' }]}>
-            <Ionicons name="trash-outline" size={22} color="#DC2626" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.cardTitle, { color: '#DC2626' }]}>Usuń konto</Text>
-            <Text style={styles.cardSub}>Trwałe usunięcie danych konta (RODO)</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
-        </TouchableOpacity>
       </ScrollView>
     </View>
   );

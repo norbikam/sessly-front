@@ -1,16 +1,16 @@
 import { createElement, useEffect, useRef, type ReactNode } from 'react';
-import { Link, usePathname } from 'expo-router';
+import { Link, usePathname, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationsContext';
-import { bindSesslyHeader, closeSesslyMenu, headerHtml } from '../../web-landing/header';
+import { bindSesslyHeader, closeSesslyMenu, headerHtml, isSpaPath } from '../../web-landing/header';
 import { WEB_CSS } from './webCss';
 
 function useWebAssets(pathname: string) {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const fontId = 'sessly-web-font';
-    if (!document.getElementById(fontId)) {
+    if (!document.getElementById(fontId) && !document.querySelector('link[href="/marketplace/fonts.css"]')) {
       const link = document.createElement('link');
       link.id = fontId;
       link.rel = 'stylesheet';
@@ -25,7 +25,7 @@ function useWebAssets(pathname: string) {
       document.head.appendChild(style);
     }
     const chromeId = 'sessly-chrome-css';
-    if (!document.getElementById(chromeId)) {
+    if (!document.getElementById('sessly-chrome') && !document.getElementById(chromeId) && !document.querySelector('link[href="/marketplace/chrome.css"]')) {
       const link = document.createElement('link');
       link.id = chromeId;
       link.rel = 'stylesheet';
@@ -67,16 +67,27 @@ function useWebAssets(pathname: string) {
   }, [pathname]);
 }
 
+function ShellLink({ href, children, fine = false }: { href: string; children: ReactNode; fine?: boolean }) {
+  const path = href.split('#')[0];
+  if (isSpaPath(path)) {
+    return <Link href={href as never} style={fine ? styles.footerFineLink : styles.footerLink}>{children}</Link>;
+  }
+  return createElement('a', { href, className: fine ? 'sessly-footer-fine' : 'sessly-footer-link' }, children);
+}
+
 export function WebShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   useWebAssets(pathname);
   const { user, isLoggedIn, isLoading, logout } = useAuth();
   const { unreadCount } = useNotifications();
   const signOutRef = useRef(logout);
+  const routerRef = useRef(router);
   const headerRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     signOutRef.current = logout;
-  }, [logout]);
+    routerRef.current = router;
+  }, [logout, router]);
   useEffect(() => {
     closeSesslyMenu(headerRef.current);
   }, [pathname]);
@@ -84,6 +95,9 @@ export function WebShell({ children }: { children: ReactNode }) {
     const node = headerRef.current;
     if (!node) return undefined;
     return bindSesslyHeader(node, {
+      onNavigate: (href) => {
+        routerRef.current.push(href as never);
+      },
       onSignOut: () => {
         void signOutRef.current().then(() => {
           if (typeof window !== 'undefined') window.location.assign('/');
@@ -102,7 +116,7 @@ export function WebShell({ children }: { children: ReactNode }) {
           __html: headerHtml({
             pathname,
             user: isLoggedIn ? user : null,
-            loading: isLoading,
+            loading: isLoading && !isLoggedIn,
             unread: unreadCount,
           }),
         },
@@ -110,31 +124,28 @@ export function WebShell({ children }: { children: ReactNode }) {
       <View style={styles.main} testID="sessly-main">{children}</View>
       <View style={styles.footer} testID="sessly-footer">
         <View style={styles.footerGrid} testID="sessly-footer-grid">
-          <View style={styles.footerCol}>
-            <Text style={styles.footerStrong}>SESSLY sp. z o.o.</Text>
-            <Text style={styles.footerNote}>ul. Wileńska 39 Box 99, 76-200 Słupsk</Text>
-            <Text style={styles.footerNote}>NIP 8393264130 · REGON 544267740 · KRS 0001228185</Text>
-          </View>
           <View style={styles.footerCol} accessibilityLabel="Produkt">
-            <Link href="/map" style={styles.footerLink}>Mapa salonów</Link>
-            <Link href="/dla-firm" style={styles.footerLink}>Dla firm</Link>
-            <Link href="/login" style={styles.footerLink}>Zaloguj się</Link>
-            <Link href="/register" style={styles.footerLink}>Załóż konto</Link>
+            <ShellLink href="/map">Mapa salonów</ShellLink>
+            <ShellLink href="/dla-firm">Dla firm</ShellLink>
+            <ShellLink href="/login">Zaloguj się</ShellLink>
+            <ShellLink href="/register">Załóż konto</ShellLink>
           </View>
           <View style={styles.footerCol} accessibilityLabel="Informacje prawne">
-            <Link href="/privacy" style={styles.footerLink}>Polityka prywatności</Link>
-            <Link href="/terms" style={styles.footerLink}>Regulamin</Link>
-            <Link href="/cennik" style={styles.footerLink}>Cennik</Link>
-            <Link href="/umowa-powierzenia" style={styles.footerLink}>Umowa powierzenia</Link>
-            <Link href="/ranking" style={styles.footerLink}>Kolejność wyników</Link>
-            <Link href="/usun-konto" style={styles.footerLink}>Usunięcie konta</Link>
-            <Link href="mailto:support@sessly.pl" style={styles.footerLink}>support@sessly.pl</Link>
+            <ShellLink href="/privacy">Polityka prywatności</ShellLink>
+            <ShellLink href="/terms">Regulamin</ShellLink>
+            <ShellLink href="/cennik">Cennik</ShellLink>
+            <ShellLink href="/umowa-powierzenia">Umowa powierzenia</ShellLink>
+            <ShellLink href="/ranking">Kolejność wyników</ShellLink>
+            {createElement('a', { href: 'mailto:support@sessly.pl', className: 'sessly-footer-link' }, 'support@sessly.pl')}
             <Text style={styles.footerFine} testID="sessly-footer-note">
               Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap.{' '}
-              <Link href="/privacy#11" style={styles.footerFineLink}>Polityka prywatności</Link>
+              <ShellLink href="/privacy#11" fine>Polityka prywatności</ShellLink>
             </Text>
           </View>
         </View>
+        <Text style={styles.footerCopy} testID="sessly-footer-copy">
+          <ShellLink href="/terms" fine>© 2026 Sessly</ShellLink>
+        </Text>
       </View>
     </View>
   );
@@ -260,8 +271,7 @@ const styles = StyleSheet.create({
   },
   footerGrid: { width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 20 },
   footerCol: { gap: 8, alignItems: 'flex-start' },
-  footerStrong: { fontWeight: '800', color: '#16141f', fontSize: 15 },
-  footerNote: { color: '#3f3a4c', fontWeight: '600', fontSize: 15 },
+  footerCopy: { width: '100%', maxWidth: 1180, alignSelf: 'center', marginTop: 16, color: '#8b849c', fontSize: 12, fontWeight: '600' },
   footerLink: { fontWeight: '800', color: '#16141f', fontSize: 15, minHeight: 32 },
   footerFine: { marginTop: 12, color: '#5c5670', fontWeight: '600', fontSize: 13, lineHeight: 19 },
   footerFineLink: { fontWeight: '800', color: '#16141f', fontSize: 13 },

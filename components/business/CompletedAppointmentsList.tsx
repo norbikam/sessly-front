@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Appointment } from '../../types/api';
 import { appointmentClientName, staffDisplayName } from '../../utils/staffName';
 import Colors from '../../constants/Colors';
+import { formatPlDate, formatPlDayTime } from '../../utils/intlSafe';
 
 type WeekGroup = {
   key: string;
@@ -27,14 +28,16 @@ const startOfWeek = (value: Date) => {
 };
 
 const monthLabel = (value: Date) => {
-  const label = value.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' });
+  const label = formatPlDate(value, { month: 'long', year: 'numeric' }, `${value.getFullYear()}`);
   return label.charAt(0).toUpperCase() + label.slice(1);
 };
 
 const weekLabel = (start: Date) => {
   const end = new Date(start);
   end.setDate(end.getDate() + 6);
-  return `${start.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })} – ${end.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}`;
+  const left = formatPlDate(start, { day: 'numeric', month: 'short' }, String(start.getDate()));
+  const right = formatPlDate(end, { day: 'numeric', month: 'short' }, String(end.getDate()));
+  return `${left} – ${right}`;
 };
 
 const localDateKey = (value: Date) => {
@@ -147,12 +150,7 @@ export function CompletedAppointmentsList({ appointments, onAppointmentPress }: 
                         </View>
                         <View style={styles.visitRight}>
                           <Text style={styles.visitWhen}>
-                            {start?.toLocaleString('pl-PL', {
-                              day: 'numeric',
-                              month: 'short',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
+                            {start ? formatPlDayTime(start) : ''}
                           </Text>
                           <Text style={styles.visitPrice}>{item.service?.price_amount || '0'} zł</Text>
                         </View>

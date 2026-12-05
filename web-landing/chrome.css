@@ -1,4 +1,15 @@
-/* Shared site frame and header. The app shell injects the same rules. */
+/* Shared site frame and header. Inlined into the first HTML so the bar
+   is styled before any stylesheet request. */
+@font-face {
+  font-family: "Manrope Fallback";
+  src: local("Segoe UI"), local("Helvetica Neue"), local("Arial");
+  size-adjust: 105%;
+  ascent-override: 92%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+  font-weight: 500 800;
+  font-display: swap;
+}
 html { scrollbar-gutter: stable; }
 
 .sessly-frame,
@@ -18,7 +29,7 @@ html { scrollbar-gutter: stable; }
   z-index: 30;
   background: #fff;
   border-bottom: 1px solid #e6e1f0;
-  font-family: Manrope, "Segoe UI", system-ui, sans-serif;
+  font-family: Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
   color: #16141f;
 }
 
@@ -77,7 +88,7 @@ html { scrollbar-gutter: stable; }
   border: 0;
   background: transparent;
   color: #16141f;
-  font: 800 15px/1 Manrope, "Segoe UI", system-ui, sans-serif;
+  font: 800 15px/1 Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
   text-decoration: none;
   cursor: pointer;
 }
@@ -151,7 +162,7 @@ a.sessly-drawer-cta:focus { background: #4c1d95; }
   background: transparent;
   border: 0;
   color: #16141f;
-  font: 800 15px/1 Manrope, "Segoe UI", system-ui, sans-serif;
+  font: 800 15px/1 Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
   text-decoration: none;
   text-align: left;
   cursor: pointer;
@@ -179,23 +190,78 @@ a.sessly-drawer-cta:focus { background: #4c1d95; }
 a.sessly-drawer-cta {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 48px;
+  width: 100%;
   padding: 0;
   background: transparent;
   border: 0;
   color: #16141f;
-  font: 800 16px/1.2 Manrope, "Segoe UI", system-ui, sans-serif;
+  font: 800 16px/1.2 Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
   text-decoration: none;
   text-align: left;
   cursor: pointer;
+  box-sizing: border-box;
 }
-a.sessly-drawer-cta {
-  align-self: flex-start;
+.sessly-drawer-account {
   margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e6e1f0;
+}
+.sessly-auth {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e6e1f0;
+  box-sizing: border-box;
+}
+a.sessly-btn-secondary,
+button.sessly-btn-secondary,
+a.sessly-btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  height: 48px;
   padding: 0 16px;
   border-radius: 999px;
+  font: 800 16px/1 Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+a.sessly-btn-secondary,
+button.sessly-btn-secondary {
+  border: 1.5px solid #6d28d9;
+  background: #fff;
+  color: #6d28d9 !important;
+}
+a.sessly-btn-primary,
+a.sessly-btn-primary:link,
+a.sessly-btn-primary:visited,
+a.sessly-btn-primary:hover,
+a.sessly-btn-primary:focus {
+  border: 0;
   background: #6d28d9;
   color: #fff !important;
+}
+button.sessly-signout {
+  border-color: #f0d5dc;
+  color: #9f1239 !important;
+  background: #fff;
+}
+html.sessly-session .sessly-guest { display: none !important; }
+@media (min-width: 861px) {
+  .sessly-nav .sessly-guest { display: inline-flex; align-items: center; gap: 4px; }
+  .sessly-nav a.sessly-btn-secondary,
+  .sessly-nav a.sessly-cta {
+    width: auto;
+    min-height: 44px;
+    height: 44px;
+  }
 }
 
 html.sessly-menu-open,

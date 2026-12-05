@@ -40,7 +40,7 @@ export default function WebNotifications() {
           Zaloguj się
         </Link>
       ) : (
-        <View style={{ marginTop: 16, gap: 10, maxWidth: 760 }}>
+        <View style={{ marginTop: 16, gap: 10, width: '100%', maxWidth: 720, alignSelf: 'center' }} testID="sessly-notifications">
           <Pressable
             onPress={() => { void markAllNotificationsRead().then(() => refresh()); }}
             style={{ alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' }}
@@ -54,6 +54,11 @@ export default function WebNotifications() {
               key={item.id}
               onPress={() => { void mark(item); }}
               style={{
+                alignSelf: 'stretch',
+                width: '100%',
+                minHeight: 56,
+                flexDirection: 'column',
+                alignItems: 'stretch',
                 backgroundColor: item.read_at ? '#fff' : '#f3eefe',
                 borderRadius: 16,
                 borderWidth: 1,
@@ -63,7 +68,7 @@ export default function WebNotifications() {
               }}
             >
               <Text style={{ fontWeight: '800', color: '#16141f' }}>{item.title}</Text>
-              <Text style={{ color: '#3f3a4c', fontWeight: '600' }}>{item.body}</Text>
+              {item.body ? <Text style={{ color: '#5c5670', fontWeight: '600' }}>{item.body}</Text> : null}
             </Pressable>
           ))}
         </View>
