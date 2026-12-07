@@ -252,7 +252,7 @@ a[aria-label="Sessly, strona główna"] {
   align-items: center !important;
   flex-wrap: nowrap !important;
 }
-[data-testid="sessly-nav-wide"] a,
+[data-testid="sessly-nav-wide"] a:not(.sessly-menu-link),
 [data-testid="sessly-account"] {
   display: inline-flex !important;
   align-items: center !important;
@@ -260,15 +260,34 @@ a[aria-label="Sessly, strona główna"] {
   height: 44px !important;
   line-height: 1 !important;
 }
+/* Account menu rows stay full width. The rule above centers nav links only. */
+[data-testid="sessly-nav-wide"] .sessly-menu-link {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  align-self: stretch !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+  padding: 0 14px !important;
+  text-align: left !important;
+  line-height: 1 !important;
+}
+[data-testid="sessly-nav-wide"] .sessly-menu-danger {
+  justify-content: flex-end !important;
+  text-align: right !important;
+  color: #9f1239 !important;
+}
 [data-testid="salon-card-grid"] {
   width: 100%;
   max-width: 360px;
 }
 [data-testid="salon-card-grid"] [data-testid="salon-media"] {
   width: 100%;
-  height: 200px !important;
-  max-height: 200px !important;
-  aspect-ratio: 16 / 9 !important;
+  height: auto !important;
+  max-height: none !important;
+  aspect-ratio: 3 / 2 !important;
   overflow: hidden;
 }
 [data-testid="salon-card-feature"] {
@@ -286,9 +305,9 @@ a[aria-label="Sessly, strona główna"] {
   width: 54% !important;
   max-width: 54%;
   flex: none !important;
-  height: 320px !important;
-  max-height: 340px !important;
-  aspect-ratio: auto !important;
+  height: auto !important;
+  max-height: none !important;
+  aspect-ratio: 3 / 2 !important;
 }
 [data-testid="salon-card-feature"] [data-testid="salon-body"] {
   flex: 1;
@@ -301,7 +320,7 @@ a[aria-label="Sessly, strona główna"] {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 28%;
+  object-position: center;
 }
 @media (max-width: 767px) {
   [data-testid="salon-card-feature"] > a { flex-direction: column !important; min-height: 0; }
@@ -309,8 +328,8 @@ a[aria-label="Sessly, strona główna"] {
     width: 100% !important;
     max-width: 100%;
     height: auto !important;
-    max-height: 220px !important;
-    aspect-ratio: 16 / 9 !important;
+    max-height: none !important;
+    aspect-ratio: 3 / 2 !important;
   }
 }
 @media (max-width: 860px) {
@@ -323,16 +342,15 @@ a[aria-label="Sessly, strona główna"] {
 .sessly-hero {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 7;
-  max-height: 420px;
-  min-height: 200px;
+  aspect-ratio: 3 / 2;
+  max-height: none;
   border-radius: 20px;
   overflow: hidden;
   background: #e7e2ef;
   margin: 4px 0 16px;
 }
 @media (max-width: 800px) {
-  .sessly-hero { aspect-ratio: 16 / 10; max-height: 280px; border-radius: 16px; }
+  .sessly-hero { border-radius: 16px; }
 }
 .sessly-hero-blur {
   position: absolute;
@@ -354,7 +372,7 @@ a[aria-label="Sessly, strona główna"] {
 .sessly-hero-photo {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
 }
 .sessly-hero-empty {

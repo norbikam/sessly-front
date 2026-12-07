@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isHiddenCategory } from '../utils/categoryVisibility.ts';
 import { publishMarketplace } from './marketplace-page.mjs';
 import { headerHtml, sessionBootSnippet } from '../web-landing/header.js';
 import { inlineChrome } from './inline-chrome.mjs';
@@ -26,6 +27,7 @@ const PRIVATE_ROBOTS_PATHS = [
   '/appointment',
   '/notifications',
   '/forgot-password',
+  '/auth/google/callback',
   '/verify-email',
   '/verify-phone',
   '/business/edit-profile',
@@ -198,6 +200,7 @@ mustExist(path.join(landingDir, 'index.html'), 'landing index.html');
 mustExist(path.join(landingDir, 'dla-firm.html'), 'dla-firm page');
 mustExist(path.join(landingDir, 'home.css'), 'marketplace css');
 mustExist(path.join(landingDir, 'home.js'), 'marketplace script');
+mustExist(path.join(landingDir, 'catalogPaint.js'), 'catalog repaint helper');
 mustExist(path.join(landingDir, 'menu.js'), 'menu script');
 mustExist(path.join(landingDir, 'fonts.css'), 'self-hosted fonts');
 mustExist(path.join(legalDir, 'polityka-prywatnosci.md'), 'privacy markdown');
@@ -478,7 +481,9 @@ async function publicCatalogPaths() {
     const list = Array.isArray(categories) ? categories : categories?.results || [];
     for (const item of list) {
       const slug = String(item?.value || item?.slug || '').trim();
-      if (slug && slug !== 'all' && SITEMAP_SLUG.test(slug)) paths.push(`/category/${slug}`);
+      if (slug && slug !== 'all' && !isHiddenCategory(item) && !isHiddenCategory(slug) && SITEMAP_SLUG.test(slug)) {
+        paths.push(`/category/${slug}`);
+      }
     }
   } catch (error) {
     console.warn(`Sitemap: public catalog unavailable (${error.message}). Static pages only.`);
