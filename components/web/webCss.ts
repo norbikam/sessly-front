@@ -69,6 +69,32 @@ html.sessly-menu-open body {
   padding-right: 16px !important;
   box-sizing: border-box !important;
 }
+[data-testid="sessly-nav-drawer"] > .sessly-frame {
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+[data-testid="sessly-nav-drawer"] .sessly-drawer-link {
+  border-radius: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+[data-testid="sessly-nav-drawer"] .sessly-drawer-link:hover,
+[data-testid="sessly-nav-drawer"] .sessly-drawer-link:focus-visible,
+[data-testid="sessly-nav-drawer"] a.sessly-link-on,
+[data-testid="sessly-nav-drawer"] a.sessly-link-on:hover,
+[data-testid="sessly-nav-drawer"] a.sessly-link-on:focus,
+[data-testid="sessly-nav-drawer"] a.sessly-link-on:active {
+  border-radius: 0 !important;
+  background: #f3eefe !important;
+}
 [data-testid="sessly-header"] {
   position: sticky !important;
   top: 0 !important;

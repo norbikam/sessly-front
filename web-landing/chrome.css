@@ -213,6 +213,16 @@ a.sessly-drawer-cta:focus { background: #4c1d95; }
 
 .sessly-drawer { border-top: 1px solid #e6e1f0; background: #fff; }
 .sessly-drawer[hidden] { display: none !important; }
+/* The drawer reuses the page frame. Drop its side inset so a row highlight
+   meets both screen edges. The label keeps its own padding. */
+.sessly-drawer .sessly-frame {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
 .sessly-drawer-inner {
   display: flex;
   flex-direction: column;
@@ -225,15 +235,34 @@ a.sessly-drawer-cta {
   align-items: center;
   min-height: 48px;
   width: 100%;
-  padding: 0;
+  margin: 0;
+  padding: 0 16px;
   background: transparent;
   border: 0;
+  border-radius: 0;
   color: #16141f;
   font: 800 16px/1.2 Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
   text-decoration: none;
   text-align: left;
   cursor: pointer;
   box-sizing: border-box;
+}
+.sessly-drawer-link:hover,
+.sessly-drawer-link:focus-visible,
+a.sessly-drawer-link.sessly-link-on,
+a.sessly-drawer-link.sessly-link-on:link,
+a.sessly-drawer-link.sessly-link-on:visited,
+a.sessly-drawer-link.sessly-link-on:hover,
+a.sessly-drawer-link.sessly-link-on:focus,
+a.sessly-drawer-link.sessly-link-on:active {
+  background: #f3eefe;
+  color: #4c1d95 !important;
+  border-radius: 0;
+}
+.sessly-drawer .sessly-auth {
+  margin-left: 16px;
+  margin-right: 16px;
+  width: auto;
 }
 .sessly-drawer-account {
   margin-top: 8px;
@@ -410,6 +439,7 @@ html.sessly-i18n-pending body { visibility: hidden; }
 html.sessly-menu-open,
 html.sessly-menu-open body {
   overflow: hidden !important;
+  scrollbar-gutter: auto;
 }
 
 @media (max-width: 860px) {
