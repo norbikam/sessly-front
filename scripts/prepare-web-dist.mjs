@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isHiddenCategory } from '../utils/categoryVisibility.ts';
 import { publishMarketplace } from './marketplace-page.mjs';
 import { headerHtml, sessionBootSnippet } from '../web-landing/header.js';
 import { inlineChrome } from './inline-chrome.mjs';
@@ -478,7 +479,9 @@ async function publicCatalogPaths() {
     const list = Array.isArray(categories) ? categories : categories?.results || [];
     for (const item of list) {
       const slug = String(item?.value || item?.slug || '').trim();
-      if (slug && slug !== 'all' && SITEMAP_SLUG.test(slug)) paths.push(`/category/${slug}`);
+      if (slug && slug !== 'all' && !isHiddenCategory(item) && !isHiddenCategory(slug) && SITEMAP_SLUG.test(slug)) {
+        paths.push(`/category/${slug}`);
+      }
     }
   } catch (error) {
     console.warn(`Sitemap: public catalog unavailable (${error.message}). Static pages only.`);

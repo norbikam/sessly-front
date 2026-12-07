@@ -15,6 +15,12 @@ const CATEGORY_VALUES = [
 
 export type CategoryValue = (typeof CATEGORY_VALUES)[number];
 
+export {
+  HIDDEN_CATEGORIES,
+  isHiddenCategory,
+  visibleCategories,
+} from './categoryVisibility';
+
 function asLanguage(language: string): AppLanguage {
   return language === 'en' || language === 'de' ? language : 'pl';
 }

@@ -5,7 +5,7 @@ import { getBusinessCategories, searchBusinesses, type BusinessCategory } from '
 import { getUserAppointments } from '../../api/appointments';
 import { useAuth } from '../../contexts/AuthContext';
 import { Seo } from '../Seo';
-import { categoryLabel } from '../../utils/categories';
+import { categoryLabel, visibleCategories } from '../../utils/categories';
 import { pluralCount, FIRM_FORMS } from '../../utils/plural';
 import { SalonCard, salonCardFromBusiness } from './SalonCard';
 import { WebPage } from './WebShell';
@@ -192,7 +192,7 @@ export function WebHome() {
         <Pressable onPress={() => { setCategory(''); setApplied((prev) => ({ ...prev, category: '' })); }} style={[styles.cat, !category && styles.catOn]}>
           <Text style={[styles.catText, !category && styles.catTextOn]}>Wszystkie</Text>
         </Pressable>
-        {categories.map((item) => {
+        {visibleCategories(categories).map((item) => {
           const value = item.value || item.slug;
           const on = category === value;
           return (

@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import Colors from '../../constants/Colors';
 import type { BusinessCategory } from '../../api/business';
+import { visibleCategories } from '../../utils/categories';
 
 interface CategoryFilterProps {
   categories: BusinessCategory[];
@@ -27,13 +28,14 @@ const CategoryFilter: React.FC<CategoryFilterProps> = memo(({
   onSelectCategory,
   loading = false,
 }) => {
+  const listed = visibleCategories(categories);
   const allCategory = {
     slug: 'all',
     name: 'Wszystkie',
-    count: categories.reduce((sum, cat) => sum + cat.count, 0),
+    count: listed.reduce((sum, cat) => sum + cat.count, 0),
   };
 
-  const allCategories = [allCategory, ...categories];
+  const allCategories = [allCategory, ...listed];
 
   return (
     <View style={styles.container}>

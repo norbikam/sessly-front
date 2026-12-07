@@ -4,6 +4,7 @@
  */
 import fs from 'node:fs';
 import { headerHtml, sessionBootSnippet } from '../web-landing/header.js';
+import { visibleCategories } from '../utils/categoryVisibility.ts';
 import { inlineChrome } from './inline-chrome.mjs';
 import path from 'node:path';
 
@@ -231,7 +232,7 @@ function resultsHtml(list) {
 }
 
 function categoriesHtml(categories) {
-  return categories.map((category) => {
+  return visibleCategories(categories).map((category) => {
     const slug = safeSlug(category.value);
     if (!slug) return '';
     const meta = category.count > 0
@@ -314,15 +315,16 @@ async function loadCatalog() {
         return { value, label: item.label || item.name || value, count };
       })
       .filter(Boolean);
+    const listed = visibleCategories(categories);
     const planPayload = rawPlan?.data || rawPlan;
     return {
       api,
       cards,
-      categories,
+      categories: listed,
       plan: formatPlan(planPayload),
       paths: [
         ...cards.map((business) => `/business/${business.slug}`),
-        ...categories.map((category) => `/category/${category.value}`),
+        ...listed.map((category) => `/category/${category.value}`),
       ],
     };
   } catch (error) {
@@ -330,7 +332,7 @@ async function loadCatalog() {
     return {
       api: normalizeApiUrl(process.env.EXPO_PUBLIC_API_URL),
       cards: [],
-      categories: TAXONOMY.map(([value, label]) => ({ value, label, count: 0 })),
+      categories: visibleCategories(TAXONOMY.map(([value, label]) => ({ value, label, count: 0 }))),
       plan: emptyPlan,
       paths: [],
     };
