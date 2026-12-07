@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { API_BASE_URL } from '../../api/client';
 import { getBusinessCategories, searchBusinesses, type BusinessCategory } from '../../api/business';
 import { getUserAppointments } from '../../api/appointments';
+import CityField from '../search/CityField';
 import { useAuth } from '../../contexts/AuthContext';
 import { Seo } from '../Seo';
 import { categoryLabel, visibleCategories } from '../../utils/categories';
 import { pluralCount, FIRM_FORMS } from '../../utils/plural';
+import { recordCityPick } from '../../utils/popularCities';
 import { SalonCard, salonCardFromBusiness } from './SalonCard';
 import { WebPage } from './WebShell';
 import { useUserPlace } from '../../hooks/useUserPlace';
-import { citiesWithUserFirst, distanceKm, formatKm, nearestCity } from '../../utils/geo';
+import { distanceKm, formatKm, nearestCity } from '../../utils/geo';
 import { writeUserPlace } from '../../utils/userPlace';
 import type { Business } from '../../types/api';
 
@@ -80,10 +83,7 @@ export function WebHome() {
     void writeUserPlace({ status: 'granted', latitude, longitude, city: userCity });
   }, [latitude, longitude, place?.city, userCity]);
 
-  const cities = useMemo(
-    () => citiesWithUserFirst(businesses.map((item) => item.city || ''), userCity),
-    [businesses, userCity],
-  );
+  const cityNames = useMemo(() => businesses.map((item) => item.city || ''), [businesses]);
 
   const visible = useMemo(() => {
     const q = applied.query.trim().toLocaleLowerCase('pl');
@@ -142,20 +142,24 @@ export function WebHome() {
             accessibilityLabel="Usługa lub salon"
           />
         </View>
-        <View style={styles.field}>
+        <View style={[styles.field, styles.cityField]}>
           <Text style={styles.fieldLabel}>Miasto</Text>
-          <TextInput
+          <CityField
             value={city}
             onChangeText={setCity}
-            placeholder="np. Słupsk"
-            placeholderTextColor="#3f3a4c"
-            style={styles.input}
-            accessibilityLabel="Miasto"
+            onSearch={(name) => {
+              setCity(name);
+              setApplied({ query, city: name, category });
+            }}
+            cities={cityNames}
           />
         </View>
         <Pressable
           style={styles.go}
-          onPress={() => setApplied({ query, city, category })}
+          onPress={() => {
+            setApplied({ query, city, category });
+            recordCityPick(API_BASE_URL, city);
+          }}
           accessibilityRole="button"
         >
           <Text style={styles.goText}>Szukaj</Text>
@@ -171,22 +175,6 @@ export function WebHome() {
           {busy ? 'Szukam lokalizacji…' : place?.status === 'denied' ? 'Lokalizacja wyłączona — spróbuj ponownie' : userCity ? `W pobliżu: ${userCity}` : 'Użyj mojej lokalizacji'}
         </Text>
       </Pressable>
-      {cities.length ? (
-        <View style={styles.cities} accessibilityLabel="Miasta">
-          {cities.slice(0, 8).map((name) => (
-            <Pressable
-              key={name}
-              style={[styles.cityChip, city === name && styles.cityChipOn]}
-              onPress={() => {
-                setCity(name);
-                setApplied((prev) => ({ ...prev, city: name }));
-              }}
-            >
-              <Text style={[styles.cityChipText, city === name && styles.catTextOn]}>{name}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
       <Text style={styles.h2}>Kategorie</Text>
       <View style={styles.cats}>
         <Pressable onPress={() => { setCategory(''); setApplied((prev) => ({ ...prev, category: '' })); }} style={[styles.cat, !category && styles.catOn]}>
@@ -254,11 +242,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e6e1f0',
     borderRadius: 18,
-    overflow: 'hidden',
+    overflow: 'visible',
+    zIndex: 5,
     flexDirection: 'row',
     flexWrap: 'wrap',
   },
-  field: { flexGrow: 1, flexBasis: 220, paddingHorizontal: 14, paddingVertical: 12, gap: 2 },
+  field: { flexGrow: 1, flexBasis: 220, paddingHorizontal: 14, paddingVertical: 12, gap: 2, minWidth: 0 },
+  cityField: { position: 'relative', zIndex: 6, overflow: 'visible' },
   fieldLabel: { fontSize: 12, fontWeight: '800', color: '#3f3a4c' },
   input: { fontSize: 16, fontWeight: '700', color: '#16141f', minHeight: 32, outlineStyle: 'none' } as object,
   go: {
@@ -283,17 +273,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#f3eefe',
   },
   locateText: { color: '#4c1d95', fontWeight: '800', lineHeight: 40 },
-  cities: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  cityChip: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#e6e1f0',
-    backgroundColor: '#fff',
-  },
-  cityChipOn: { backgroundColor: '#6d28d9', borderColor: '#6d28d9' },
-  cityChipText: { color: '#16141f', fontWeight: '800', lineHeight: 36 },
   h2: { marginTop: 28, fontSize: 22, fontWeight: '800', color: '#16141f' },
   cats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   cat: {

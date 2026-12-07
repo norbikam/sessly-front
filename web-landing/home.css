@@ -177,6 +177,8 @@ a { color: var(--accent); }
 }
 
 .hero {
+  position: relative;
+  z-index: 2;
   background:
     radial-gradient(520px 180px at 100% 0%, rgba(167, 139, 250, 0.35), transparent 70%),
     linear-gradient(#fff, var(--paper) 85%);
@@ -207,7 +209,9 @@ h1 {
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: var(--shadow);
-  overflow: hidden;
+  overflow: visible;
+  position: relative;
+  z-index: 4;
 }
 
 .field {
@@ -245,6 +249,38 @@ h1 {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+
+.city-field { z-index: 6; }
+
+.city-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% - 8px);
+  left: 8px;
+  right: 8px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(40, 16, 80, 0.12);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.city-option {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.city-option.is-active,
+.city-option:hover { background: var(--soft); }
 
 .search-actions {
   display: flex;
