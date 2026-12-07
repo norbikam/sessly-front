@@ -47,7 +47,13 @@ APIs & Services → Credentials → Create credentials → OAuth client ID. Crea
   - `https://www.sessly.pl`
   - `http://localhost:8081`
   - `http://127.0.0.1:8081`
-- Authorized redirect URIs: leave empty. The Google Identity Services button returns an ID token in the page; it does not redirect.
+- Authorized redirect URIs (exact strings, including the path, no trailing slash):
+  - `https://sessly.pl/auth/google/callback`
+  - `https://www.sessly.pl/auth/google/callback`
+  - `https://sessly-front-git-update-norbikams-projects.vercel.app/auth/google/callback`
+  - `http://localhost:8081/auth/google/callback`
+  - `http://127.0.0.1:8081/auth/google/callback`
+- iPhone Safari and other WebKit browsers cannot open the Google Identity Services popup: the tap hits Google's iframe and the popup never appears. Those browsers navigate to Google and come back to `/auth/google/callback` with the ID token in the URL fragment. Desktop Chromium still uses the popup, which does not need a redirect URI. The redirect URIs above are what the phone needs. A new Vercel preview host needs its own `https://<that-host>/auth/google/callback` before the phone can finish on that preview.
 - Google's console does **not** accept a wildcard origin. A Vercel preview such as `https://sessly-front-abc123-norbikams-projects.vercel.app` will not work until you add that exact origin. The API already allows that preview host for CORS (`sessly-front-*-norbikams-projects.vercel.app`). Add a preview origin only when you need to click the button on that deploy. Production does not need it.
 
 ### iOS client
@@ -86,7 +92,7 @@ Already set.
 | --- | --- |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | `362980547577-14cofod96ufbi432555u691633gfvr51.apps.googleusercontent.com` |
 
-Redeploy after saving. If this variable is missing, the site does not show the button. The Content-Security-Policy in `vercel.json` already allows `https://accounts.google.com` (script, frame, and connect). Do not remove those.
+Redeploy after saving. If this variable is missing, the site does not show the button. The Content-Security-Policy in `vercel.json` already allows `https://accounts.google.com` for script, style, frame, and connect. Do not remove those. Do not set `Cross-Origin-Opener-Policy: same-origin` on the site: that header breaks the desktop Google popup. The redirect flow does not need a popup or a COOP header.
 
 ### EAS (sessly-front, preview and production)
 

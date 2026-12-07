@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
@@ -7,6 +7,7 @@ import { CLIENT_TERMS_LABEL } from '../../constants/legalUi';
 import { useAuth } from '../../contexts/AuthContext';
 import { ConsentLabel } from '../legal/ConsentLabel';
 import { destinationAfterLogin, type LoginPlatform } from '../../utils/destinationAfterLogin';
+import { consumeGoogleTermsResume } from '../../utils/googleRedirect';
 import {
   socialButtonsAvailable,
   socialErrorMessage,
@@ -30,6 +31,8 @@ type Pending = {
   firstName?: string;
   lastName?: string;
   email: string;
+  remember?: boolean;
+  nextPath?: string;
 };
 
 function platformKind(): 'web' | 'ios' | 'android' {
@@ -57,13 +60,35 @@ export function SocialAuthSection({ remember = true, nextPath, divider = true, c
   const [pending, setPending] = useState<Pending | null>(null);
   const [accepted, setAccepted] = useState(false);
 
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
+    const resume = consumeGoogleTermsResume(window.sessionStorage);
+    if (!resume) return undefined;
+    const timer = window.setTimeout(() => {
+      setPending({
+        provider: 'google',
+        idToken: resume.idToken,
+        nonce: resume.nonce,
+        email: resume.email,
+        firstName: resume.firstName,
+        lastName: resume.lastName,
+        remember: resume.remember,
+        nextPath: resume.nextPath,
+      });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const finish = async (
     provider: SocialProvider,
     idToken: string,
     nonce: string,
     acceptTerms: boolean,
     name?: { firstName?: string | null; lastName?: string | null },
+    options?: { remember?: boolean; nextPath?: string | null },
   ) => {
+    const rememberChoice = options?.remember ?? remember;
+    const nextChoice = options?.nextPath ?? nextPath;
     setBusy(true);
     setError('');
     try {
@@ -82,16 +107,18 @@ export function SocialAuthSection({ remember = true, nextPath, divider = true, c
           email: result.email,
           firstName: name?.firstName || result.first_name,
           lastName: name?.lastName || result.last_name,
+          remember: rememberChoice,
+          nextPath: nextChoice || undefined,
         });
         setAccepted(false);
         return;
       }
       await completeSocialLogin(
         { access: result.access, refresh: result.refresh, user: result.user },
-        remember,
+        rememberChoice,
       );
       const platform: LoginPlatform = Platform.OS === 'web' ? 'web' : 'native';
-      router.replace(destinationAfterLogin(result.user, nextPath, platform) as never);
+      router.replace(destinationAfterLogin(result.user, nextChoice, platform) as never);
     } catch (err) {
       setError(socialErrorMessage(err, provider));
     } finally {
@@ -121,6 +148,9 @@ export function SocialAuthSection({ remember = true, nextPath, divider = true, c
     void finish(pending.provider, pending.idToken, pending.nonce, true, {
       firstName: pending.firstName,
       lastName: pending.lastName,
+    }, {
+      remember: pending.remember,
+      nextPath: pending.nextPath,
     });
   };
 
@@ -137,7 +167,13 @@ export function SocialAuthSection({ remember = true, nextPath, divider = true, c
         <AppleSignInSlot disabled={busy} onCredential={onApple} onError={setError} />
       ) : null}
       {availability.google ? (
-        <GoogleSignInSlot disabled={busy} onCredential={onGoogle} onError={setError} />
+        <GoogleSignInSlot
+          disabled={busy}
+          remember={remember}
+          nextPath={nextPath}
+          onCredential={onGoogle}
+          onError={setError}
+        />
       ) : null}
       {busy ? (
         <View style={styles.loading} testID="social-auth-loading">
