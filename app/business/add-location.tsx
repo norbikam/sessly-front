@@ -13,6 +13,7 @@ import { useLocation } from '../../contexts/LocationContext';
 import { notify } from '../../utils/notify';
 import { formatApiError } from '../../api/errors';
 import { isMedicalCategory } from '../../constants/legalVersions';
+import { visibleCategories } from '../../utils/categories';
 
 const CATEGORIES = [
   { label: 'Fryzjer', value: 'hairdresser' },
@@ -119,7 +120,7 @@ export default function AddLocationScreen() {
         <FormField label="Nazwa miejsca *" placeholder="np. Studio Urody Centrum" value={name} onChangeText={setName} />
         <Text style={styles.label}>Kategoria</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 16 }}>
-          {CATEGORIES.map((item) => (
+          {visibleCategories(CATEGORIES).map((item) => (
             <TouchableOpacity
               key={item.value}
               style={[styles.chip, category === item.value && styles.chipActive]}

@@ -26,7 +26,7 @@ import { useLocale } from '../../contexts/LocaleContext';
 import { useResponsive } from '../../hooks/useResponsive';
 import SearchBar from '../../components/search/SearchBar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { categoryLabel } from '../../utils/categories';
+import { categoryLabel, visibleCategories } from '../../utils/categories';
 import { NotificationBell } from '../../components/ui/NotificationBell';
 import { LoginRequiredModal } from '../../components/ui/LoginRequiredModal';
 import { Seo } from '../../components/Seo';
@@ -636,7 +636,7 @@ export default function HomeScreen() {
       searchQuery={searchQuery}
       onChangeSearch={setSearchQuery}
       upcomingAppointments={upcomingAppointments}
-      categories={categories}
+      categories={visibleCategories(categories)}
       selectedCategory={selectedCategory}
       onSelectCategory={setSelectedCategory}
       loading={loading}
