@@ -364,13 +364,8 @@ export async function publishMarketplace(dist, landingDir) {
     ? polishCount(cards.length, 'salon', 'salony', 'salonów')
     : 'Katalog w przygotowaniu';
   const biz = `Grafik, rezerwacje online i przypomnienia dla klientów. ${plan.trial}, potem ${plan.net} zł netto / mc za lokalizację (${plan.gross} zł brutto).`;
-  const cities = [...new Set(cards.map((item) => item.city).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b, 'pl'))
-    .map((city) => `<option value="${escapeHtml(city)}"></option>`)
-    .join('');
   let html = homeTemplate
     .replaceAll('@@ITEMLIST@@', itemListJson(cards))
-    .replaceAll('@@CITIES@@', cities)
     .replaceAll('@@CATEGORIES@@', categoriesHtml(categories))
     .replaceAll('@@RESULTS_TITLE@@', escapeHtml(title))
     .replaceAll('@@RESULTS_COUNT@@', escapeHtml(count))

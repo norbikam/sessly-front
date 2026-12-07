@@ -49,6 +49,7 @@
 
   function fold(value) {
     return String(value || '')
+      .replace(/[łŁ]/g, 'l')
       .toLocaleLowerCase('pl')
       .normalize('NFD')
       .replace(/\p{M}/gu, '');
@@ -254,29 +255,183 @@
     if (permission === 'granted' || permission === 'prompt') applyStoredGrant();
   }
 
-  function nearestCityName() {
-    if (!state.near) return '';
-    let best = null;
+  const cityMenu = document.getElementById('city-menu');
+  let cityOptions = [];
+  let cityActive = -1;
+  let cityOpen = false;
+  let cityRequest = 0;
+  let popularEndpoint = 'unknown';
+  let lastPick = { city: '', at: 0 };
+
+  function rankCities(query) {
+    const counts = new Map();
     for (const business of catalog.businesses) {
-      if (business.lat == null || business.lng == null || !business.city) continue;
-      const km = distanceKm(business);
-      if (km == null) continue;
-      if (!best || km < best.km) best = { city: business.city, km };
+      const city = String(business.city || '').trim();
+      if (!city) continue;
+      counts.set(city, (counts.get(city) || 0) + 1);
     }
-    return best ? best.city : '';
+    const needle = fold(query);
+    return [...counts.entries()]
+      .map(([city, business_count]) => ({ city, business_count, score: business_count }))
+      .filter((item) => !needle || fold(item.city).includes(needle))
+      .sort((a, b) => b.score - a.score || a.city.localeCompare(b.city, 'pl'))
+      .slice(0, 8);
+  }
+
+  function parsePopular(payload) {
+    const rows = Array.isArray(payload) ? payload : payload?.results;
+    if (!Array.isArray(rows)) return null;
+    return rows.map((row) => {
+      if (typeof row === 'string') return { city: row.trim(), score: 0 };
+      const city = String(row?.city || '').trim();
+      if (!city) return null;
+      return { city, score: Number(row.score) || 0 };
+    }).filter(Boolean).slice(0, 8);
+  }
+
+  async function loadCityOptions(query) {
+    const fallback = rankCities(query);
+    if (popularEndpoint === 'missing' || !catalog.apiBase) return fallback;
+    try {
+      const params = new URLSearchParams({ q: query.trim(), limit: '8' });
+      const response = await fetch(`${catalog.apiBase}/cities/popular/?${params}`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (response.status === 404 || response.status === 405) {
+        popularEndpoint = 'missing';
+        return fallback;
+      }
+      if (!response.ok) return fallback;
+      const parsed = parsePopular(await response.json());
+      if (!parsed) return fallback;
+      popularEndpoint = 'ok';
+      return parsed;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function renderCityMenu() {
+    if (!cityMenu || !cityInput) return;
+    const visible = cityOpen && cityOptions.length > 0;
+    cityMenu.hidden = !visible;
+    cityInput.setAttribute('aria-expanded', visible ? 'true' : 'false');
+    if (!visible) {
+      cityMenu.innerHTML = '';
+      cityInput.removeAttribute('aria-activedescendant');
+      return;
+    }
+    cityMenu.innerHTML = cityOptions.map((item, index) => {
+      const id = `city-opt-${index}`;
+      const selected = index === cityActive;
+      return `<li id="${id}" role="option" class="city-option${selected ? ' is-active' : ''}" aria-selected="${selected ? 'true' : 'false'}" data-city="${escapeHtml(item.city)}">${escapeHtml(item.city)}</li>`;
+    }).join('');
+    if (cityActive >= 0) cityInput.setAttribute('aria-activedescendant', `city-opt-${cityActive}`);
+    else cityInput.removeAttribute('aria-activedescendant');
+  }
+
+  function closeCityMenu() {
+    cityOpen = false;
+    cityActive = -1;
+    renderCityMenu();
+  }
+
+  async function openCityMenu() {
+    if (!cityInput) return;
+    const query = cityInput.value;
+    const ticket = ++cityRequest;
+    cityOpen = true;
+    cityOptions = rankCities(query);
+    cityActive = cityOptions.length ? 0 : -1;
+    renderCityMenu();
+    const remote = await loadCityOptions(query);
+    if (ticket !== cityRequest || !cityOpen) return;
+    cityOptions = remote;
+    cityActive = cityOptions.length ? Math.min(Math.max(cityActive, 0), cityOptions.length - 1) : -1;
+    renderCityMenu();
+  }
+
+  function recordCityPick(city) {
+    const name = String(city || '').trim();
+    if (!name || !catalog.apiBase || popularEndpoint === 'missing') return;
+    const now = Date.now();
+    if (lastPick.city === name && now - lastPick.at < 800) return;
+    lastPick = { city: name, at: now };
+    void fetch(`${catalog.apiBase}/cities/popular/`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ city: name }),
+    }).then((response) => {
+      if (response.status === 404 || response.status === 405) popularEndpoint = 'missing';
+    }).catch(() => {});
+  }
+
+  function applySearch(scroll) {
+    state.q = qInput.value.trim();
+    state.city = cityInput.value.trim();
+    state.near = null;
+    if (noteEl) noteEl.textContent = '';
+    recordCityPick(state.city);
+    syncUrl();
+    render();
+    if (scroll) document.getElementById('wyniki')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function chooseCity(name) {
+    if (!cityInput) return;
+    cityInput.value = name;
+    closeCityMenu();
+    applySearch(true);
   }
 
   function paintCities() {
-    const cities = document.getElementById('cities');
-    if (!cities) return;
-    const preferred = nearestCityName();
-    const names = [...new Set(catalog.businesses.map((item) => item.city).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b, 'pl'));
-    const ordered = preferred
-      ? [preferred, ...names.filter((name) => name.localeCompare(preferred, 'pl', { sensitivity: 'accent' }) !== 0)]
-      : names;
-    cities.innerHTML = ordered.map((city) => `<option value="${escapeHtml(city)}"></option>`).join('');
+    if (cityOpen) void openCityMenu();
   }
+
+  cityMenu?.addEventListener('pointerdown', (event) => {
+    const option = event.target.closest('[data-city]');
+    if (!option) return;
+    event.preventDefault();
+    chooseCity(option.getAttribute('data-city') || '');
+  });
+  cityMenu?.addEventListener('mousedown', (event) => {
+    const option = event.target.closest('[data-city]');
+    if (!option) return;
+    event.preventDefault();
+  });
+
+  cityInput?.addEventListener('pointerdown', () => { void openCityMenu(); });
+  cityInput?.addEventListener('focus', () => { void openCityMenu(); });
+  cityInput?.addEventListener('input', () => { void openCityMenu(); });
+  cityInput?.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeCityMenu();
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!cityOpen || !cityOptions.length) {
+        void openCityMenu();
+        return;
+      }
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      cityActive = cityActive < 0
+        ? (delta > 0 ? 0 : cityOptions.length - 1)
+        : (cityActive + delta + cityOptions.length) % cityOptions.length;
+      renderCityMenu();
+      return;
+    }
+    if (event.key === 'Enter' && cityOpen && cityActive >= 0 && cityOptions[cityActive]) {
+      event.preventDefault();
+      chooseCity(cityOptions[cityActive].city);
+    }
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!cityOpen) return;
+    if (event.target.closest && event.target.closest('.city-field')) return;
+    closeCityMenu();
+  });
 
   function distanceKm(business) {
     if (!state.near || business.lat == null || business.lng == null) return null;
@@ -511,13 +666,8 @@
 
   form?.addEventListener('submit', (event) => {
     event.preventDefault();
-    state.q = qInput.value.trim();
-    state.city = cityInput.value.trim();
-    state.near = null;
-    if (noteEl) noteEl.textContent = '';
-    syncUrl();
-    render();
-    document.getElementById('wyniki')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    closeCityMenu();
+    applySearch(true);
   });
 
   function applyNear(lat, lng) {
