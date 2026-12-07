@@ -62,8 +62,19 @@ test('header and static copy re-render for the selected language', () => {
   assert.doesNotMatch(english, /Szukaj/);
   assert.match(english, /Search/);
   assert.match(english, /Sign in/);
-  assert.match(english, /data-sessly-lang="en" aria-pressed="true"/);
-  assert.match(english, /data-sessly-currency="EUR" aria-pressed="true"/);
+  assert.doesNotMatch(english, /data-sessly-lang/);
+  assert.doesNotMatch(english, /sessly-locale-group/);
+  assert.match(english, /data-sessly-locale-open/);
+  assert.match(english, /English · EUR/);
+  assert.match(polish, /Polski · PLN/);
+  const signedIn = headerHtml({
+    pathname: '/home',
+    user: { first_name: 'Ada', role: 'customer' },
+    language: 'en',
+    currency: 'EUR',
+  });
+  assert.match(signedIn, /sessly-account-menu[\s\S]*data-sessly-locale-open/);
+  assert.doesNotMatch(signedIn, /data-sessly-lang/);
   assert.equal(copy('de', 'nav.search'), 'Suchen');
   assert.equal(copy('en', 'landing.heroTitle'), 'Book a visit');
 

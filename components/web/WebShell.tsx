@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationsContext';
 import { bindSesslyHeader, closeSesslyMenu, headerHtml, isSpaPath } from '../../web-landing/header';
 import { copy } from '../../web-landing/locale';
+import { localeTriggerHtml, setLocaleActions } from '../../web-landing/localePicker';
 import { useLocale } from '../../contexts/LocaleContext';
 import { WEB_PAGE_BACKGROUND } from '../../constants/webPaper';
 import { WEB_CSS } from './webCss';
@@ -92,6 +93,16 @@ export function WebShell({ children }: { children: ReactNode }) {
     signOutRef.current = logout;
     routerRef.current = router;
     localeRef.current = { setLanguage, setCurrency };
+    setLocaleActions({
+      onLocale: (patch) => {
+        if (patch.language === 'pl' || patch.language === 'en' || patch.language === 'de') {
+          void localeRef.current.setLanguage(patch.language);
+        }
+        if (patch.currency === 'PLN' || patch.currency === 'EUR') {
+          void localeRef.current.setCurrency(patch.currency);
+        }
+      },
+    });
   }, [logout, router, setLanguage, setCurrency]);
   useEffect(() => {
     closeSesslyMenu(headerRef.current);
@@ -107,14 +118,6 @@ export function WebShell({ children }: { children: ReactNode }) {
         void signOutRef.current().then(() => {
           if (typeof window !== 'undefined') window.location.assign('/');
         });
-      },
-      onLocale: (patch) => {
-        if (patch.language === 'pl' || patch.language === 'en' || patch.language === 'de') {
-          void localeRef.current.setLanguage(patch.language);
-        }
-        if (patch.currency === 'PLN' || patch.currency === 'EUR') {
-          void localeRef.current.setCurrency(patch.currency);
-        }
       },
     });
   }, []);
@@ -167,6 +170,12 @@ export function WebShell({ children }: { children: ReactNode }) {
             </Text>
           </View>
         </View>
+        {createElement('div', {
+          'data-testid': 'sessly-locale-footer-slot',
+          dangerouslySetInnerHTML: {
+            __html: localeTriggerHtml(language, currency, { testId: 'sessly-locale-footer' }),
+          },
+        })}
         <Text style={styles.footerCopy} testID="sessly-footer-copy">
           <ShellLink href="/terms" fine>© 2026 Sessly</ShellLink>
         </Text>

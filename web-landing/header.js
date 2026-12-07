@@ -1,5 +1,6 @@
 /** One header for the static pages and the app shell. */
-import { applyDomLocale, copy, normalizeCurrency, normalizeLanguage, readWebLocale, writeWebLocale } from './locale.js';
+import { applyDomLocale, copy, normalizeCurrency, normalizeLanguage, readWebLocale } from './locale.js';
+import { installLocalePicker, localeMenuHtml, openLocalePicker } from './localePicker.js';
 
 const CLIENT_NAV = [
   { href: '/home', key: 'nav.search' },
@@ -87,25 +88,6 @@ function text(language, key, vars) {
   return copy(language, key, vars);
 }
 
-function localeSwitchHtml(language, currency) {
-  const langPressed = (code) => (language === code ? 'true' : 'false');
-  const moneyPressed = (code) => (currency === code ? 'true' : 'false');
-  const button = (attr, code, label, pressed) => (
-    `<button type="button" ${attr}="${code}" aria-pressed="${pressed}">${label}</button>`
-  );
-  return `<span class="sessly-locale" data-testid="sessly-locale">
-    <span class="sessly-locale-group" role="group" aria-label="${escapeHtml(text(language, 'locale.language'))}">
-      ${button('data-sessly-lang', 'pl', 'PL', langPressed('pl'))}
-      ${button('data-sessly-lang', 'en', 'EN', langPressed('en'))}
-      ${button('data-sessly-lang', 'de', 'DE', langPressed('de'))}
-    </span>
-    <span class="sessly-locale-group" role="group" aria-label="${escapeHtml(text(language, 'locale.currency'))}">
-      ${button('data-sessly-currency', 'PLN', 'PLN', moneyPressed('PLN'))}
-      ${button('data-sessly-currency', 'EUR', 'EUR', moneyPressed('EUR'))}
-    </span>
-  </span>`;
-}
-
 function authWide(language) {
   return `<span class="sessly-guest"><a class="sessly-btn-secondary" href="/login">${escapeHtml(text(language, 'nav.signIn'))}</a><a class="sessly-cta" href="/register">${escapeHtml(text(language, 'nav.register'))}</a></span>`;
 }
@@ -126,7 +108,7 @@ export function headerHtml(state) {
   const wide = items.map((item) => linkHtml(item.href, text(language, item.key), pathname, 'sessly-link')).join('');
   const drawer = items.map((item) => linkHtml(item.href, text(language, item.key), pathname, 'sessly-drawer-link')).join('');
   const brandHref = user ? panelHome(user) : '/';
-  const locale = localeSwitchHtml(language, currency);
+  const localeRow = localeMenuHtml(language, currency, 'sessly-drawer-link sessly-locale-menu');
   let accountWide = authWide(language);
   let accountDrawer = authDrawer(language);
   if (user) {
@@ -149,6 +131,7 @@ export function headerHtml(state) {
             ${linkHtml('/account', text(language, 'nav.account'), pathname, 'sessly-menu-link')}
             ${linkHtml('/account/preferences', text(language, 'nav.settings'), pathname, 'sessly-menu-link')}
             ${linkHtml('/account/edit-profile', text(language, 'nav.editProfile'), pathname, 'sessly-menu-link')}
+            ${localeMenuHtml(language, currency, 'sessly-menu-link sessly-locale-menu')}
             <button type="button" class="sessly-menu-link sessly-menu-danger" data-sessly-signout>${escapeHtml(text(language, 'nav.signOut'))}</button>
           </span>
         </span>`;
@@ -171,14 +154,13 @@ export function headerHtml(state) {
       <nav class="sessly-nav" data-testid="sessly-nav-wide" aria-label="${escapeHtml(text(language, 'nav.main'))}">
         ${wide}${accountWide}
       </nav>
-      ${locale}
       <button type="button" class="sessly-burger" data-testid="sessly-nav-toggle" aria-expanded="false" aria-label="${escapeHtml(text(language, 'nav.menuOpen'))}">
         <span data-sessly-burger-icon aria-hidden="true">☰</span>
       </button>
     </div>
     <div class="sessly-drawer" data-testid="sessly-nav-drawer" hidden>
       <div class="sessly-frame sessly-drawer-inner">
-        ${drawer}${accountDrawer}
+        ${drawer}${localeRow}${accountDrawer}
       </div>
     </div>`;
 }
@@ -228,19 +210,10 @@ export function bindSesslyHeader(root, actions = {}) {
   const onClick = (event) => {
     const target = event.target instanceof Element ? event.target : event.target?.parentElement;
     if (!target) return;
-    const langButton = target.closest('[data-sessly-lang]');
-    const currencyButton = target.closest('[data-sessly-currency]');
-    if (langButton || currencyButton) {
+    if (target.closest('[data-sessly-locale-open]')) {
       event.preventDefault();
       event.stopPropagation();
-      const patch = langButton
-        ? { language: langButton.getAttribute('data-sessly-lang') }
-        : { currency: currencyButton.getAttribute('data-sessly-currency') };
-      if (typeof actions.onLocale === 'function') {
-        actions.onLocale(patch);
-        return;
-      }
-      writeWebLocale(patch);
+      openLocalePicker();
       return;
     }
     if (target.closest('[data-testid="sessly-nav-toggle"]')) {
@@ -366,4 +339,5 @@ if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootStatic);
   else bootStatic();
   window.addEventListener('sessly-locale', repaintStaticHeader);
+  installLocalePicker();
 }

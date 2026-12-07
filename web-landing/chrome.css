@@ -289,36 +289,113 @@ button.sessly-signout {
 html.sessly-session .sessly-guest { display: none !important; }
 html.sessly-i18n-pending body { visibility: hidden; }
 
-.sessly-locale {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  margin-left: 8px;
+.sessly-locale-trigger,
+.sessly-locale-menu,
+.sessly-locale-option,
+.sessly-locale-close,
+.sessly-locale-backdrop {
+  font-family: Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
 }
-.sessly-locale-group {
+.sessly-locale-trigger {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 14px;
   border: 1px solid #e6e1f0;
   border-radius: 999px;
-  overflow: hidden;
   background: #fff;
-}
-.sessly-locale-group button {
-  appearance: none;
-  -webkit-appearance: none;
-  border: 0;
-  background: transparent;
   color: #16141f;
-  font: 800 12px/1 Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
-  min-height: 36px;
-  height: 36px;
-  padding: 0 8px;
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1;
   cursor: pointer;
 }
-.sessly-locale-group button[aria-pressed="true"] {
-  background: #4c1d95;
-  color: #fff;
+.sessly-locale-globe { display: block; flex: none; }
+.sessly-locale-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.sessly-locale-modal[hidden] { display: none !important; }
+.sessly-locale-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+}
+.sessly-locale-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(22, 20, 31, 0.45);
+  cursor: pointer;
+}
+.sessly-locale-card {
+  position: relative;
+  width: min(420px, 100%);
+  background: #fff;
+  color: #16141f;
+  border-radius: 20px;
+  padding: 18px 18px 22px;
+  box-shadow: 0 20px 50px rgba(22, 20, 31, 0.18);
+}
+.sessly-locale-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.sessly-locale-card-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.sessly-locale-close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: #f3eefe;
+  color: #16141f;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sessly-locale-kicker {
+  margin: 12px 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #5c5670;
+}
+.sessly-locale-options { display: grid; gap: 8px; }
+.sessly-locale-option {
+  min-height: 44px;
+  border: 1px solid #e6e1f0;
+  border-radius: 12px;
+  background: #fff;
+  color: #16141f;
+  font-weight: 800;
+  font-size: 15px;
+  text-align: left;
+  padding: 0 14px;
+  cursor: pointer;
+}
+.sessly-locale-option[aria-pressed="true"] {
+  border-color: #4c1d95;
+  background: #f3eefe;
+  color: #4c1d95;
+}
+@media (min-width: 720px) {
+  .sessly-locale-modal { align-items: center; }
 }
 @media (min-width: 861px) {
   .sessly-nav .sessly-guest { display: inline-flex; align-items: center; gap: 4px; }
@@ -337,9 +414,7 @@ html.sessly-menu-open body {
 
 @media (max-width: 860px) {
   .sessly-nav { display: none !important; }
-  .sessly-burger { display: inline-flex !important; margin-left: 4px; }
-  .sessly-locale { margin-left: auto; }
-  .sessly-locale-group button { min-height: 40px; height: 40px; padding: 0 7px; }
+  .sessly-burger { display: inline-flex !important; }
   html.sessly-menu-open .sessly-header {
     position: fixed;
     top: 0;

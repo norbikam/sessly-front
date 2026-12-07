@@ -25,6 +25,5 @@ export function bindSesslyHeader(
   actions?: {
     onSignOut?: () => void;
     onNavigate?: (href: string) => void;
-    onLocale?: (patch: { language?: string; currency?: string }) => void;
   },
 ): () => void;

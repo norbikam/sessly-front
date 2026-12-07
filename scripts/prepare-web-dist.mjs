@@ -174,6 +174,7 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
     <h1>${escapeHtml(title)}</h1>
     ${body}
     <footer>
+      <div data-sessly-locale-slot data-locale-testid="sessly-locale-footer"></div>
       <a href="/terms" style="color:#8b849c;font-size:12px;font-weight:600;text-decoration:none;">© 2026 Sessly</a>
       · <a href="mailto:support@sessly.pl">support@sessly.pl</a>
       <nav class="legal-links" aria-label="Dokumenty">

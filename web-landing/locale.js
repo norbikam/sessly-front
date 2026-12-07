@@ -110,6 +110,8 @@ const STRINGS = {
     'footer.home': 'Strona główna',
     'locale.language': 'Język',
     'locale.currency': 'Waluta',
+    'locale.choose': 'Język i waluta',
+    'locale.close': 'Zamknij',
     'footer.product': 'Produkt',
     'footer.legal': 'Informacje prawne',
     'footer.map': 'Mapa salonów',
@@ -284,6 +286,8 @@ const STRINGS = {
     'nav.main': 'Main',
     'locale.language': 'Language',
     'locale.currency': 'Currency',
+    'locale.choose': 'Language and currency',
+    'locale.close': 'Close',
     'footer.home': 'Home',
     'footer.product': 'Product',
     'footer.legal': 'Legal',
@@ -460,6 +464,8 @@ const STRINGS = {
     'footer.home': 'Startseite',
     'locale.language': 'Sprache',
     'locale.currency': 'Währung',
+    'locale.choose': 'Sprache und Währung',
+    'locale.close': 'Schließen',
     'footer.product': 'Produkt',
     'footer.legal': 'Rechtliches',
     'footer.map': 'Salonkarte',
@@ -661,6 +667,14 @@ const COUNTS = {
     firm: ['Unternehmen', 'Unternehmen'],
   },
 };
+
+const LANGUAGE_NAMES = { pl: 'Polski', en: 'English', de: 'Deutsch' };
+
+export function localeSummary(language, currency) {
+  const lang = normalizeLanguage(language) || 'pl';
+  const money = normalizeCurrency(currency) || 'PLN';
+  return `${LANGUAGE_NAMES[lang]} · ${money}`;
+}
 
 export function copy(language, key, vars) {
   const lang = normalizeLanguage(language) || 'pl';

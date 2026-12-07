@@ -26,6 +26,7 @@ export function resolveLocale(input?: {
 }): WebLocale;
 export function applyDocumentLanguage(language: string): void;
 export function finishLocalePaint(): void;
+export function localeSummary(language: string, currency: string): string;
 export function copy(language: string, key: string, vars?: Record<string, string | number>): string;
 export function categoryName(language: string, value: string | null | undefined, fallback?: string): string;
 export function countPhrase(language: string, count: number, kind: string): string;
