@@ -31,3 +31,4 @@ jobs:
       - run: node scripts/check-fouc.mjs
       - run: node scripts/check-site-links.mjs
       - run: node scripts/check-header-menu.mjs
+      - run: node scripts/check-salon-photos.mjs

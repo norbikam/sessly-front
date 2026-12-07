@@ -1,3 +1,5 @@
+import { catalogNeedsRepaint } from './catalogPaint.js';
+
 (function () {
   const root = document.getElementById('sessly-catalog');
   if (!root) return;
@@ -476,8 +478,8 @@
       description: String(item.localized_description || item.description || '').replace(/\s+/g, ' ').trim().slice(0, 180),
       city: item.city || '',
       address: [item.address_line1, item.city].filter(Boolean).join(', '),
-      cover: item.cover_image || item.logo_url || '',
-      logo: item.logo_url || '',
+      cover: safeImage(item.cover_image || item.logo_url || ''),
+      logo: safeImage(item.logo_url || ''),
       services_count: Number(item.services_count) || 0,
       rating_avg: item.rating_avg,
       rating_count: Number(item.rating_count) || 0,
@@ -499,10 +501,13 @@
       const next = rows
         .filter((item) => item && item.is_active !== false && item.slug)
         .map((item) => normalizeApiBusiness(item, previous.get(item.slug)));
-      const before = catalog.businesses.map((item) => item.slug).join('|');
-      const after = next.map((item) => item.slug).join('|');
+      // The baked card keeps the signed URL from the last deploy. That URL
+      // dies after 24 hours, and sooner if the storage key is rotated.
+      // The slug list usually stays the same, so compare the painted card
+      // and redraw when the photo URL changes.
+      const painted = catalog.businesses;
       catalog.businesses = next;
-      if (before !== after || filtering()) render();
+      if (catalogNeedsRepaint(painted, next) || filtering()) render();
       paintCities();
     } catch {
       /* Baked-in catalog stays usable when the API is blocked (for example from localhost). */
