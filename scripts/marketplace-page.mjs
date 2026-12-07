@@ -401,6 +401,7 @@ export async function publishMarketplace(dist, landingDir) {
   fs.mkdirSync(assets, { recursive: true });
   fs.copyFileSync(path.join(landingDir, 'home.css'), path.join(assets, 'home.css'));
   fs.copyFileSync(path.join(landingDir, 'home.js'), path.join(assets, 'home.js'));
+  fs.copyFileSync(path.join(landingDir, 'catalogPaint.js'), path.join(assets, 'catalogPaint.js'));
   fs.copyFileSync(path.join(landingDir, 'menu.js'), path.join(assets, 'menu.js'));
   fs.copyFileSync(path.join(landingDir, 'header.js'), path.join(assets, 'header.js'));
   fs.copyFileSync(path.join(landingDir, 'chrome.css'), path.join(assets, 'chrome.css'));

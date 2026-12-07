@@ -200,6 +200,7 @@ mustExist(path.join(landingDir, 'index.html'), 'landing index.html');
 mustExist(path.join(landingDir, 'dla-firm.html'), 'dla-firm page');
 mustExist(path.join(landingDir, 'home.css'), 'marketplace css');
 mustExist(path.join(landingDir, 'home.js'), 'marketplace script');
+mustExist(path.join(landingDir, 'catalogPaint.js'), 'catalog repaint helper');
 mustExist(path.join(landingDir, 'menu.js'), 'menu script');
 mustExist(path.join(landingDir, 'fonts.css'), 'self-hosted fonts');
 mustExist(path.join(legalDir, 'polityka-prywatnosci.md'), 'privacy markdown');
