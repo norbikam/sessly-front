@@ -1,6 +1,8 @@
 /**
- * Booksy (booksy.com/pl-pl, measured Dec 2026) frames the photo a business
- * sets as 3:2: search cards use `aspect-3/2`, and the phone hero does too.
+ * Booksy men's-haircut results in Szczecin
+ * (booksy.com/pl-pl/s/strzyzenie-meskie/18078_szczecin, measured Dec 2026)
+ * frame the card photo as 3:2: 278×185 at both 390 and 1440, cover, centred.
+ * The phone hero is the same 3:2.
  * Both use object-fit: cover and object-position: 50% 50%.
  * The desktop hero switches to `md:aspect-auto` and lands near 1.6, so the
  * crop changes with the window. Sessly keeps 3:2 at every width.
