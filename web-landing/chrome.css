@@ -320,9 +320,6 @@ html.sessly-i18n-pending body { visibility: hidden; }
   background: #4c1d95;
   color: #fff;
 }
-.sessly-drawer .sessly-locale {
-  margin: 8px 0 4px;
-}
 @media (min-width: 861px) {
   .sessly-nav .sessly-guest { display: inline-flex; align-items: center; gap: 4px; }
   .sessly-nav a.sessly-btn-secondary,

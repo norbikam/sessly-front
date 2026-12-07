@@ -178,7 +178,7 @@ export function headerHtml(state) {
     </div>
     <div class="sessly-drawer" data-testid="sessly-nav-drawer" hidden>
       <div class="sessly-frame sessly-drawer-inner">
-        ${locale}${drawer}${accountDrawer}
+        ${drawer}${accountDrawer}
       </div>
     </div>`;
 }
