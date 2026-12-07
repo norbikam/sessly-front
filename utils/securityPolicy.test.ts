@@ -145,7 +145,14 @@ test('vercel.json sends the production security headers', () => {
   assert.match(headers['Content-Security-Policy'] || '', /js\.stripe\.com/);
   assert.match(headers['Content-Security-Policy'] || '', /tile\.openstreetmap\.org/);
   assert.match(headers['Content-Security-Policy'] || '', /api\.sessly\.pl/);
-  assert.match(headers['Content-Security-Policy'] || '', /accounts\.google\.com/);
+  const csp = headers['Content-Security-Policy'] || '';
+  assert.match(csp, /accounts\.google\.com/);
+  for (const directive of ['script-src', 'style-src', 'connect-src', 'frame-src']) {
+    const part = csp.match(new RegExp(`${directive}[^;]*`));
+    assert.ok(part, directive);
+    assert.match(part[0], /https:\/\/accounts\.google\.com/);
+  }
+  assert.notEqual(headers['Cross-Origin-Opener-Policy'], 'same-origin');
   assert.match(headers['Permissions-Policy'] || '', /camera=\(\)/);
   assert.equal(headers['X-Frame-Options'], 'DENY');
   assert.doesNotMatch(headers['Content-Security-Policy'] || '', /unsafe-eval/);

@@ -26,6 +26,7 @@ const PRIVATE_ROBOTS_PATHS = [
   '/appointment',
   '/notifications',
   '/forgot-password',
+  '/auth/google/callback',
   '/verify-email',
   '/verify-phone',
   '/business/edit-profile',
