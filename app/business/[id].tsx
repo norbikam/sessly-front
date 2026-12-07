@@ -550,7 +550,7 @@ export default function BusinessDetailScreen() {
               onPress={() => setReportTarget({ type: 'business', id: String(business.id), label: business.name })}
               style={styles.reportProfile}
             >
-              <Text style={styles.reportProfileText}>Zgłoś</Text>
+              <Text style={styles.reportProfileText}>{t('business.report')}</Text>
             </TouchableOpacity>
           </View>
           {address ? (
@@ -892,7 +892,7 @@ export default function BusinessDetailScreen() {
                 <Text style={styles.reviewText}>{review.localized_comment || review.comment}</Text>
               ) : null}
               <TouchableOpacity onPress={() => setReportTarget({ type: 'review', id: String(review.id), label: `${business.name} · opinia` })}>
-                <Text style={{ color: '#64748B', fontWeight: '700', marginTop: 6 }}>Zgłoś</Text>
+                <Text style={{ color: '#64748B', fontWeight: '700', marginTop: 6 }}>{t('business.report')}</Text>
               </TouchableOpacity>
               {review.is_own ? (
                 <TouchableOpacity
@@ -1072,7 +1072,7 @@ export default function BusinessDetailScreen() {
               setPreviewImage(null);
             }}
           >
-            <Text style={styles.photoReportText}>Zgłoś</Text>
+            <Text style={styles.photoReportText}>{t('business.report')}</Text>
           </TouchableOpacity>
         </View>
       </Modal>
