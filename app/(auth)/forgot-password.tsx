@@ -16,6 +16,7 @@ import { notify } from '../../utils/notify';
 import { Seo } from '../../components/Seo';
 import { getPasswordValidationError } from '../../utils/password';
 import { PasswordRequirements } from '../../components/ui/PasswordRequirements';
+import { pageFill } from '@/constants/webPaper';
 
 type Step = 'email' | 'reset';
 
@@ -168,7 +169,7 @@ export default function ForgotPasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: pageFill('#F8FAFC') },
   back: { position: 'absolute', top: Platform.OS === 'ios' ? 58 : 34, left: 24, padding: 8, zIndex: 2 },
   card: {
     width: '100%', maxWidth: 460, alignSelf: 'center', padding: 28, borderRadius: 24, backgroundColor: '#fff',

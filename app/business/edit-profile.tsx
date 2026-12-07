@@ -21,6 +21,7 @@ import { goBackToApp } from '../../utils/navigation';
 import { normalizeWebsiteUrl } from '../../utils/safeUrl';
 import { formatApiError, notify } from '../../utils/notify';
 import { useLocation } from '../../contexts/LocationContext';
+import { pageFill } from '@/constants/webPaper';
 import { SalonCropModal, type CropKind } from '../../components/salon/SalonCropModal';
 import { WebImageInputs } from '../../components/salon/WebImageInputs';
 import { loadCropSource } from '../../utils/cropSource';
@@ -502,7 +503,7 @@ export default function EditBusinessProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { marginTop: 12, color: Colors.light.textSecondary, fontWeight: '500' },
   

@@ -12,6 +12,7 @@ import AppSwitch from '../../components/ui/AppSwitch';
 import { useLocation } from '../../contexts/LocationContext';
 import { notify } from '../../utils/notify';
 import { formatApiError } from '../../api/errors';
+import { pageFill } from '@/constants/webPaper';
 
 const DAYS_OF_WEEK = [
   { id: 0, label: 'Poniedziałek' },
@@ -186,7 +187,7 @@ export default function StaffHoursScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: {
     flexDirection: 'row', alignItems: 'center', padding: 20,

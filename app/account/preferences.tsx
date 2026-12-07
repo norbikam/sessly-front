@@ -24,6 +24,7 @@ import { PROMO_HINT, PROMO_WITHDRAW_HINT } from '../../constants/legalUi';
 import { ConsentLabel } from '../../components/legal/ConsentLabel';
 import { AppLanguage } from '../../i18n/translations';
 import { AppCurrency } from '../../utils/currency';
+import { pageFill } from '@/constants/webPaper';
 
 const LANGUAGES: AppLanguage[] = ['pl', 'en', 'de'];
 const CURRENCIES: AppCurrency[] = ['PLN', 'EUR'];
@@ -151,7 +152,7 @@ export default function PreferencesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   scroll: { paddingHorizontal: 20, paddingBottom: 40 },
   header: {
     flexDirection: 'row',

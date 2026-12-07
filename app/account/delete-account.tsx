@@ -20,6 +20,7 @@ import { Seo } from '../../components/Seo';
 import { confirm, notify } from '../../utils/notify';
 import { DELETE_MEDICAL_NOTE, DELETE_OWNER_NOTE } from '../../constants/legalUi';
 import { isMedicalCategory } from '../../constants/legalVersions';
+import { pageFill } from '@/constants/webPaper';
 
 export default function DeleteAccountScreen() {
   const { user, logout } = useAuth();
@@ -147,7 +148,7 @@ export default function DeleteAccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

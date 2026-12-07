@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationsContext';
 import { bindSesslyHeader, closeSesslyMenu, headerHtml, isSpaPath } from '../../web-landing/header';
+import { WEB_PAGE_BACKGROUND } from '../../constants/webPaper';
 import { WEB_CSS } from './webCss';
 
 function useWebAssets(pathname: string) {
@@ -179,7 +180,7 @@ export function WebPage({
 }
 
 const styles = StyleSheet.create({
-  shell: { backgroundColor: '#f5f3f8', minHeight: '100vh', width: '100%' },
+  shell: { backgroundColor: WEB_PAGE_BACKGROUND, minHeight: '100vh', width: '100%' },
   header: {
     backgroundColor: 'rgba(255,255,255,0.96)',
     borderBottomWidth: 1,

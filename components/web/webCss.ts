@@ -1,3 +1,5 @@
+import { WEB_PAGE_BACKGROUND } from '../../constants/webPaper';
+
 /** Website chrome. Injected only from the web layout. */
 export const WEB_CSS = `
 /* Expo's static shell sets html/body/#root to height 100% and overflow hidden,
@@ -25,7 +27,7 @@ html.sessly-menu-open body {
   min-height: 100dvh !important;
   font-family: Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
   color: #16141f;
-  background: #f5f3f8;
+  background: ${WEB_PAGE_BACKGROUND};
   height: auto !important;
   overflow: visible !important;
   display: flex !important;
@@ -147,7 +149,7 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
   position: sticky;
   top: 65px;
   z-index: 5;
-  background: #f5f3f8;
+  background: ${WEB_PAGE_BACKGROUND};
   overflow: visible;
 }
 [data-testid="sessly-appointment-name"] {
