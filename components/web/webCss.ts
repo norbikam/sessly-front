@@ -252,13 +252,32 @@ a[aria-label="Sessly, strona główna"] {
   align-items: center !important;
   flex-wrap: nowrap !important;
 }
-[data-testid="sessly-nav-wide"] a,
+[data-testid="sessly-nav-wide"] a:not(.sessly-menu-link),
 [data-testid="sessly-account"] {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   height: 44px !important;
   line-height: 1 !important;
+}
+/* Account menu rows stay full width. The rule above centers nav links only. */
+[data-testid="sessly-nav-wide"] .sessly-menu-link {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  align-self: stretch !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+  padding: 0 14px !important;
+  text-align: left !important;
+  line-height: 1 !important;
+}
+[data-testid="sessly-nav-wide"] .sessly-menu-danger {
+  justify-content: flex-end !important;
+  text-align: right !important;
+  color: #9f1239 !important;
 }
 [data-testid="salon-card-grid"] {
   width: 100%;
