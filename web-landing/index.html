@@ -79,9 +79,10 @@
             <span>Usługa lub salon</span>
             <input id="q" name="usluga" type="search" enterkeyhint="search" autocomplete="off" placeholder="np. depilacja, laser, fryzjer" />
           </label>
-          <label class="field">
+          <label class="field city-field">
             <span>Miasto</span>
-            <input id="city" name="miasto" type="search" enterkeyhint="search" autocomplete="off" list="cities" placeholder="np. Słupsk" />
+            <input id="city" name="miasto" type="search" enterkeyhint="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="city-menu" placeholder="np. Słupsk" />
+            <ul id="city-menu" class="city-menu" role="listbox" hidden></ul>
           </label>
           <div class="search-actions">
             <button type="button" class="near" id="near" aria-label="Szukaj salonów w pobliżu">
@@ -91,7 +92,6 @@
             <button class="go" type="submit">Szukaj</button>
           </div>
         </form>
-        <datalist id="cities">@@CITIES@@</datalist>
         <p id="search-note" class="note" role="status"></p>
         <noscript><p class="note">Salony i kategorie działają bez JavaScript. Pole wyszukiwania filtruje listę po jego włączeniu.</p></noscript>
       </div>
@@ -159,6 +159,6 @@
   <script type="application/json" id="sessly-catalog">@@CATALOG@@</script>
   <script src="/marketplace/leaflet/leaflet.js"></script>
   <script type="module" src="/marketplace/header.js"></script>
-  <script src="/marketplace/home.js"></script>
+  <script type="module" src="/marketplace/home.js"></script>
 </body>
 </html>

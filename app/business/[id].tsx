@@ -497,6 +497,7 @@ export default function BusinessDetailScreen() {
               source={{ uri: coverUri }}
               style={StyleSheet.absoluteFill}
               contentFit="cover"
+              contentPosition="center"
             />
           ) : (
             <Ionicons name="storefront" size={80} color="rgba(255,255,255,0.4)" />
@@ -534,10 +535,10 @@ export default function BusinessDetailScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Powiększ logo salonu"
                 >
-                  <Image source={{ uri: business.logo_url }} style={styles.logoAvatar} contentFit="contain" onError={() => setLogoBroken(true)} />
+                  <Image source={{ uri: business.logo_url }} style={styles.logoAvatar} contentFit="cover" contentPosition="center" onError={() => setLogoBroken(true)} />
                 </TouchableOpacity>
               ) : (
-                <Image source={{ uri: business.logo_url }} style={styles.logoAvatar} contentFit="cover" onError={() => setLogoBroken(true)} />
+                <Image source={{ uri: business.logo_url }} style={styles.logoAvatar} contentFit="cover" contentPosition="center" onError={() => setLogoBroken(true)} />
               )
             ) : (
               <View style={[styles.logoAvatar, styles.logoAvatarFallback, { backgroundColor: business.brand_color || '#EDE9FE' }]}>
@@ -636,7 +637,8 @@ export default function BusinessDetailScreen() {
                     <Image
                       source={{ uri: image.url }}
                       style={[styles.galleryImage, web && styles.galleryImageWeb]}
-                      contentFit={web ? 'contain' : 'cover'}
+                      contentFit="cover"
+                      contentPosition="center"
                     />
                   </TouchableOpacity>
                 ))}
@@ -1170,8 +1172,8 @@ const styles = StyleSheet.create({
   },
   previewBannerText: { flex: 1, color: '#fff', fontWeight: '700', fontSize: 13 },
   previewBannerClose: { color: '#A78BFA', fontWeight: '800', fontSize: 13 },
-  coverImage: { height: 280, backgroundColor: '#B8A3E0', justifyContent: 'center', alignItems: 'center', position: 'relative', overflow: 'hidden' },
-  coverImageDesktop: { height: 320, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  coverImage: { width: '100%', aspectRatio: 3 / 2, backgroundColor: '#B8A3E0', justifyContent: 'center', alignItems: 'center', position: 'relative', overflow: 'hidden' },
+  coverImageDesktop: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   imageGradient: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 120 },
   mainInfoCard: {
     backgroundColor: '#fff', borderTopLeftRadius: 32, borderTopRightRadius: 32,
@@ -1179,7 +1181,7 @@ const styles = StyleSheet.create({
   },
   webCard: { borderRadius: 24, marginTop: 16, marginHorizontal: 0, overflow: 'hidden' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 10 },
-  logoAvatar: { width: 56, height: 56, borderRadius: 16, backgroundColor: '#F5F3FF' },
+  logoAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#F5F3FF', overflow: 'hidden' },
   logoAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
   logoAvatarLetter: { color: '#4c1d95', fontSize: 22, fontWeight: '900' },
   title: { flex: 1, fontSize: 28, fontWeight: '900', color: Colors.light.text },
@@ -1213,8 +1215,8 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   galleryImageWeb: {
-    width: 280,
-    height: 210,
+    width: 168,
+    height: 168,
     backgroundColor: '#F3EEFE',
   },
   serviceThumbFallback: { alignItems: 'center', justifyContent: 'center' },
@@ -1278,7 +1280,7 @@ const styles = StyleSheet.create({
   descText: { fontSize: 15, lineHeight: 24, color: Colors.light.textSecondary },
   gallerySection: { backgroundColor: '#fff', marginTop: 12, paddingVertical: 24, ...Colors.shadows.sm },
   galleryRow: { gap: 12, paddingHorizontal: 24 },
-  galleryImage: { width: 220, height: 150, borderRadius: 16, backgroundColor: '#EDE9FE' },
+  galleryImage: { width: 168, height: 168, borderRadius: 16, backgroundColor: '#EDE9FE' },
   hoursSection: { backgroundColor: '#fff', marginTop: 12, padding: 24, ...Colors.shadows.sm },
   servicesSection: { backgroundColor: '#fff', marginTop: 12, padding: 24, ...Colors.shadows.sm },
   serviceSearchWrap: {

@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   },
   imageContainer: {
     width: '100%',
-    height: 180,
+    aspectRatio: 3 / 2,
     position: 'relative',
   },
   businessImage: {

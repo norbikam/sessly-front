@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '../../components/ui/Button';
@@ -9,6 +9,7 @@ import { SocialAuthSection } from '../../components/auth/SocialAuthSection';
 import { useAuth } from '../../contexts/AuthContext';
 import { getApiErrorPayload } from '../../api/errors';
 import { destinationAfterLogin } from '../../utils/destinationAfterLogin';
+import { consumeGoogleAuthError } from '../../utils/googleRedirect';
 import { sanitizeInternalPath } from '../../utils/safeUrl';
 
 export default function WebLogin() {
@@ -22,6 +23,14 @@ export default function WebLogin() {
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const message = consumeGoogleAuthError(window.sessionStorage);
+    if (!message) return undefined;
+    const timer = window.setTimeout(() => setError(message), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const submit = async () => {
     if (!username.trim() || !password) {
@@ -47,7 +56,7 @@ export default function WebLogin() {
     <WebPage title="Zaloguj się" lede="Wracasz do wizyt, ulubionych i rezerwacji.">
       <Seo title="Zaloguj się" description="Zaloguj się do Sessly, aby rezerwować wizyty i zarządzać kontem." path="/login" />
       <View style={styles.card}>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text testID="login-error" style={styles.error}>{error}</Text> : null}
         <Input
           label="E-mail lub nazwa użytkownika"
           value={username}

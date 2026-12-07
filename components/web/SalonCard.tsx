@@ -31,7 +31,7 @@ export function SalonCard({ salon, favorite, onToggleFavorite, featured = false,
       <Link href={`/business/${salon.slug}` as never} style={styles.hit} accessibilityLabel={salon.name}>
         <View style={[styles.media, featured && styles.featureMedia]} testID="salon-media">
           {salon.cover ? (
-            <Image source={{ uri: salon.cover }} style={styles.photo} contentFit="cover" contentPosition="top center" />
+            <Image source={{ uri: salon.cover }} style={styles.photo} contentFit="cover" contentPosition="center" />
           ) : (
             <View style={styles.fallback}>
               <Text style={styles.fallbackText}>{initial}</Text>
@@ -106,8 +106,8 @@ const styles = StyleSheet.create({
   },
   feature: { maxWidth: '100%', width: '100%' },
   hit: { flex: 1 },
-  media: { width: '100%', aspectRatio: 16 / 9, maxHeight: 220, backgroundColor: '#e6ebef', overflow: 'hidden' },
-  featureMedia: { maxHeight: 340 },
+  media: { width: '100%', aspectRatio: 3 / 2, backgroundColor: '#e6ebef', overflow: 'hidden' },
+  featureMedia: {},
   photo: { width: '100%', height: '100%' },
   fallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f3eefe' },
   fallbackText: { fontSize: 32, fontWeight: '800', color: '#6d28d9' },

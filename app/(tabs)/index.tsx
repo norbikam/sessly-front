@@ -25,8 +25,9 @@ import Colors from '../../constants/Colors';
 import { useLocale } from '../../contexts/LocaleContext';
 import { useResponsive } from '../../hooks/useResponsive';
 import SearchBar from '../../components/search/SearchBar';
+import CityField from '../../components/search/CityField';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { categoryLabel } from '../../utils/categories';
+import { categoryLabel, visibleCategories } from '../../utils/categories';
 import { NotificationBell } from '../../components/ui/NotificationBell';
 import { LoginRequiredModal } from '../../components/ui/LoginRequiredModal';
 import { Seo } from '../../components/Seo';
@@ -34,7 +35,7 @@ import { formatApiError } from '../../api/errors';
 import { confirm, notify } from '../../utils/notify';
 import { firmWord, serviceWord } from '../../utils/plural';
 import { useUserPlace } from '../../hooks/useUserPlace';
-import { citiesWithUserFirst, distanceKm, formatKm, nearestCity } from '../../utils/geo';
+import { distanceKm, formatKm, nearestCity } from '../../utils/geo';
 import { writeUserPlace } from '../../utils/userPlace';
 import { PROMO_PROMPT_BODY, PROMO_PROMPT_TITLE } from '../../constants/legalUi';
 import { customerPromoConsents } from '../../api/compliance';
@@ -126,9 +127,10 @@ function HomeListHeader({
   locationLabel,
   locationBusy,
   onUseLocation,
-  cities,
-  selectedCity,
-  onSelectCity,
+  cityText,
+  onChangeCityText,
+  onSearchCity,
+  cityNames,
 }: {
   isLoggedIn: boolean;
   firstName?: string | null;
@@ -152,9 +154,10 @@ function HomeListHeader({
   locationLabel: string;
   locationBusy: boolean;
   onUseLocation: () => void;
-  cities: string[];
-  selectedCity: string;
-  onSelectCity: (city: string) => void;
+  cityText: string;
+  onChangeCityText: (city: string) => void;
+  onSearchCity: (city: string) => void;
+  cityNames: string[];
 }) {
   return (
     <View style={styles.headerWrapper}>
@@ -236,6 +239,16 @@ function HomeListHeader({
         ) : null}
       </LinearGradient>
 
+      <View style={styles.cityFieldWrap}>
+        <Text style={styles.cityFieldLabel}>Miasto</Text>
+        <CityField
+          value={cityText}
+          onChangeText={onChangeCityText}
+          onSearch={onSearchCity}
+          cities={cityNames}
+        />
+      </View>
+
       <View style={styles.categoriesWrapper}>
         <FlatList
           horizontal
@@ -259,27 +272,6 @@ function HomeListHeader({
             );
           }}
         />
-        {cities.length ? (
-          <FlatList
-            horizontal
-            keyboardShouldPersistTaps="handled"
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoriesScroll}
-            data={cities}
-            keyExtractor={(item) => item}
-            renderItem={({ item }) => {
-              const isActive = selectedCity === item;
-              return (
-                <TouchableOpacity
-                  style={[styles.categoryChip, isActive && styles.categoryChipActive]}
-                  onPress={() => onSelectCity(isActive ? '' : item)}
-                >
-                  <Text style={[styles.categoryText, isActive && styles.categoryTextActive]}>{item}</Text>
-                </TouchableOpacity>
-              );
-            }}
-          />
-        ) : null}
         <LinearGradient
           pointerEvents="none"
           colors={['rgba(248,250,252,0)', '#F8FAFC']}
@@ -447,6 +439,7 @@ export default function HomeScreen() {
   const [preferDistance, setPreferDistance] = useState(true);
   const [showSortModal, setShowSortModal] = useState(false);
   const [selectedCity, setSelectedCity] = useState('');
+  const [cityText, setCityText] = useState('');
   const { place, busy: locationBusy, request } = useUserPlace();
   
   const debouncedSearch = useDebounce(searchQuery, 500);
@@ -636,7 +629,7 @@ export default function HomeScreen() {
       searchQuery={searchQuery}
       onChangeSearch={setSearchQuery}
       upcomingAppointments={upcomingAppointments}
-      categories={categories}
+      categories={visibleCategories(categories)}
       selectedCategory={selectedCategory}
       onSelectCategory={setSelectedCategory}
       loading={loading}
@@ -659,9 +652,16 @@ export default function HomeScreen() {
               : t('home.useLocation')
       }
       onUseLocation={() => { void request(); }}
-      cities={citiesWithUserFirst(businesses.map((item) => item.city || ''), userCity).slice(0, 12)}
-      selectedCity={selectedCity}
-      onSelectCity={setSelectedCity}
+      cityText={cityText}
+      onChangeCityText={(text) => {
+        setCityText(text);
+        if (!text.trim()) setSelectedCity('');
+      }}
+      onSearchCity={(name) => {
+        setCityText(name);
+        setSelectedCity(name.trim());
+      }}
+      cityNames={businesses.map((item) => item.city || '')}
     />
   );
 
@@ -860,7 +860,21 @@ const styles = StyleSheet.create({
   upcomingPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.2)', alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12, marginTop: 12, gap: 6 },
   upcomingText: { color: '#fff', fontSize: 13, fontWeight: '600' },
 
-  categoriesWrapper: { backgroundColor: '#F8FAFC', paddingVertical: 14, position: 'relative' },
+  categoriesWrapper: { backgroundColor: '#F8FAFC', paddingVertical: 14, position: 'relative', zIndex: 1 },
+  cityFieldWrap: {
+    marginHorizontal: 20,
+    marginTop: -8,
+    marginBottom: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    zIndex: 30,
+    overflow: 'visible',
+  },
+  cityFieldLabel: { fontSize: 12, fontWeight: '800', color: '#64748B', marginBottom: 2 },
   categoryFade: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 36 },
   categoriesScroll: { paddingLeft: 20, paddingRight: 36, gap: 10 },
   categoryChip: { minHeight: 44, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 24, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E2E8F0', justifyContent: 'center' },
@@ -882,8 +896,8 @@ const styles = StyleSheet.create({
   
   card: { backgroundColor: '#fff', marginHorizontal: 20, marginBottom: 20, borderRadius: 16, overflow: 'hidden', shadowColor: '#4C1D95', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 4 },
   cardGrid: { flex: 1, marginHorizontal: 8, marginBottom: 16, maxWidth: undefined },
-  imageContainer: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#F1F5F9', position: 'relative' },
-  imageContainerGrid: { height: 150 },
+  imageContainer: { width: '100%', aspectRatio: 3 / 2, backgroundColor: '#F1F5F9', position: 'relative' },
+  imageContainerGrid: {},
   businessImage: { width: '100%', height: '100%' },
   businessImagePlaceholder: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F3FF' },
   

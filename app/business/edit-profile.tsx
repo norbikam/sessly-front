@@ -22,6 +22,9 @@ import { normalizeWebsiteUrl } from '../../utils/safeUrl';
 import { formatApiError, notify } from '../../utils/notify';
 import { useLocation } from '../../contexts/LocationContext';
 import { pageFill } from '@/constants/webPaper';
+import { SalonCropModal, type CropKind } from '../../components/salon/SalonCropModal';
+import { WebImageInputs } from '../../components/salon/WebImageInputs';
+import { loadCropSource } from '../../utils/cropSource';
 
 const BRAND_COLORS = [
   '#8B5CF6', '#6366F1', '#2563EB', '#0891B2',
@@ -58,6 +61,7 @@ export default function EditBusinessProfileScreen() {
   const [city, setCity] = useState('');
   const [postalCode, setPostalCode] = useState('');
   const [depositPercent, setDepositPercent] = useState('0');
+  const [crop, setCrop] = useState<{ uri: string; kind: CropKind } | null>(null);
 
   // Profil salonu: setState po odpowiedzi API, nie w renderze.
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
@@ -134,47 +138,45 @@ export default function EditBusinessProfileScreen() {
     }
   };
 
-  const applyLogoFile = (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      notify('Logo', 'Wybierz plik JPG, PNG lub WebP.');
+  const startCrop = async (kind: CropKind, file: File) => {
+    const name = file.name.toLowerCase();
+    const type = (file.type || '').toLowerCase();
+    const image = type.startsWith('image/') || type === '' || /heic|heif/.test(`${type} ${name}`);
+    if (!image) {
+      notify(kind === 'cover' ? 'Baner' : 'Logo', 'Wybierz zdjęcie JPG, PNG, WebP albo HEIC.');
       return;
     }
-    setLogoBroken(false);
-    setLogoAsset({
-      uri: URL.createObjectURL(file),
-      fileName: file.name,
-      mimeType: file.type || 'image/jpeg',
-    });
+    const uri = await loadCropSource(file);
+    setCrop({ uri, kind });
   };
 
+  const applyLogoFile = (file: File) => { void startCrop('logo', file); };
+
   const handlePickLogo = async () => {
+    if (Platform.OS === 'web') {
+      document.querySelector<HTMLInputElement>('[data-testid="salon-logo-file"]')?.click();
+      return;
+    }
     const asset = await pickLibraryImage({
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.9,
+      quality: 0.85,
     });
     if (!asset) return;
     setLogoBroken(false);
     setLogoAsset(asset);
   };
 
-  const applyBannerFile = (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      notify('Baner', 'Wybierz plik JPG, PNG lub WebP.');
-      return;
-    }
-    setBannerBroken(false);
-    setBannerAsset({
-      uri: URL.createObjectURL(file),
-      fileName: file.name,
-      mimeType: file.type || 'image/jpeg',
-    });
-  };
+  const applyBannerFile = (file: File) => { void startCrop('cover', file); };
 
   const handlePickBanner = async () => {
+    if (Platform.OS === 'web') {
+      document.querySelector<HTMLInputElement>('[data-testid="salon-cover-file"]')?.click();
+      return;
+    }
     const asset = await pickLibraryImage({
       allowsEditing: true,
-      aspect: [16, 9],
+      aspect: [3, 2],
       quality: 0.85,
     });
     if (!asset) return;
@@ -396,14 +398,15 @@ export default function EditBusinessProfileScreen() {
             </View>
             <View style={styles.logoPickerText}>
               <Text style={styles.logoPickerTitle}>{showLogoPreview ? 'Zmień logo' : 'Wybierz logo'}</Text>
-              <Text style={styles.logoPickerHint}>
-                Pokazuje się przy nazwie salonu · 1:1 · JPG/PNG/WebP · max 8 MB
+                <Text style={styles.logoPickerHint}>
+                Kwadrat 1:1 przy nazwie salonu · JPG, PNG, WebP, HEIC
               </Text>
             </View>
           </TouchableOpacity>
 
           <Text style={styles.inputLabel}>Baner (tło wizytówki)</Text>
           <TouchableOpacity
+            testID="salon-banner-preview"
             style={[styles.bannerPicker, bannerDragOver && styles.logoPickerDragOver]}
             onPress={handlePickBanner}
             activeOpacity={0.85}
@@ -420,7 +423,7 @@ export default function EditBusinessProfileScreen() {
               <View style={styles.bannerEmpty}>
                 <Ionicons name="image-outline" size={34} color={Colors.light.accent} />
                 <Text style={styles.logoPickerTitle}>Wybierz baner</Text>
-                <Text style={styles.logoPickerHint}>Szerokie zdjęcie 16:9 · osobno od logo</Text>
+                <Text style={styles.logoPickerHint}>Zdjęcie 3:2 · ten sam kadr na karcie i na wizytówce</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -467,6 +470,24 @@ export default function EditBusinessProfileScreen() {
           </View>
         </View>
 
+        <WebImageInputs onCover={(file) => { void startCrop('cover', file); }} onLogo={(file) => { void startCrop('logo', file); }} />
+        {crop ? (
+          <SalonCropModal
+            source={crop.uri}
+            kind={crop.kind}
+            onCancel={() => setCrop(null)}
+            onDone={(asset) => {
+              if (crop.kind === 'cover') {
+                setBannerBroken(false);
+                setBannerAsset(asset);
+              } else {
+                setLogoBroken(false);
+                setLogoAsset(asset);
+              }
+              setCrop(null);
+            }}
+          />
+        ) : null}
         <TouchableOpacity 
           style={[styles.saveBtn, saving && styles.saveBtnDisabled]} 
           onPress={handleSave} 
@@ -518,8 +539,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 12, color: '#64748B', marginTop: -8, marginBottom: 12, marginLeft: 4, lineHeight: 16 },
   bannerPicker: {
     width: '100%',
-    aspectRatio: 16 / 9,
-    maxHeight: 220,
+    aspectRatio: 3 / 2,
     borderRadius: 16,
     borderWidth: 1.5,
     borderStyle: 'dashed',
