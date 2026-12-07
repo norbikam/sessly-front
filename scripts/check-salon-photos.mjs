@@ -168,6 +168,23 @@ function fail(label, message) {
   console.error(`FAIL ${label}: ${message}`);
 }
 
+async function expectRatio(page, selector, label, what) {
+  const ratio = await page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const box = el.getBoundingClientRect();
+    return box.height > 0 ? box.width / box.height : null;
+  }, selector);
+  if (ratio == null || Math.abs(ratio - 1.5) > 0.08) {
+    fail(label, `${what} ratio is ${ratio}, expected 3:2`);
+  }
+}
+
+async function expectNoOverflow(page, label, what) {
+  const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (extra > 2) fail(label, `${what} overflows by ${extra}px`);
+}
+
 async function installApi(context, cleomed) {
   await context.route('https://api.sessly.pl/**', async (route) => {
     const request = route.request();
@@ -259,6 +276,90 @@ const engines = [
   { name: 'chromium-1440', engine: chromium, context: { viewport: { width: 1440, height: 900 } } },
 ];
 
+async function checkTouchCrop(context, origin) {
+  const cropPage = await context.newPage();
+  const owner = { ...customer, role: 'business_owner' };
+  await cropPage.addInitScript((user) => {
+    sessionStorage.setItem('access_token', 'preview-token');
+    sessionStorage.setItem('user', JSON.stringify(user));
+  }, owner);
+  await cropPage.route('https://api.sessly.pl/**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: corsHeaders(request) });
+      return;
+    }
+    const url = request.url();
+    const headers = { ...corsHeaders(request), 'content-type': 'application/json' };
+    if (url.includes('/users/me')) {
+      await route.fulfill({ status: 200, headers, body: JSON.stringify(owner) });
+      return;
+    }
+    if (url.includes('/businesses/my-business')) {
+      await route.fulfill({
+        status: 200,
+        headers,
+        body: JSON.stringify([{
+          id: '9',
+          name: 'CleoMed',
+          slug: 'cleomed',
+          phone_number: '500600700',
+          address_line1: 'Wileńska 39',
+          city: 'Słupsk',
+          postal_code: '76-200',
+          description: 'Opis',
+          brand_color: '#8B5CF6',
+          logo_url: null,
+          cover_image: null,
+        }]),
+      });
+      return;
+    }
+    await route.fulfill({ status: 200, headers, body: request.method() === 'GET' ? '[]' : '{}' });
+  });
+  await cropPage.goto(`${origin}/business/edit-profile`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await cropPage.locator('[data-testid="salon-cover-file"]').setInputFiles(path.join(root, 'assets/images/sessly-mark.png'), { timeout: 15000 });
+  await cropPage.locator('[data-testid="salon-crop"]').waitFor({ timeout: 10000 });
+  const stage = cropPage.locator('[data-testid="crop-stage"]');
+  const box = await stage.boundingBox();
+  if (!box) fail('webkit-iphone13', 'crop stage has no box');
+  else {
+    const touch = cropPage.waitForFunction(() => window.__cropTouch === 'touchstart', null, { timeout: 3000 }).catch(() => null);
+    await cropPage.evaluate(() => {
+      window.__cropTouch = '';
+      document.querySelector('[data-testid="crop-stage"]')?.addEventListener('touchstart', () => { window.__cropTouch = 'touchstart'; }, { once: true });
+    });
+    await cropPage.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    if (!(await touch)) fail('webkit-iphone13', 'crop stage did not receive touchstart');
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await cropPage.mouse.move(x, y);
+    await cropPage.mouse.down();
+    await cropPage.mouse.move(x + 36, y + 24, { steps: 6 });
+    await cropPage.mouse.up();
+  }
+  await cropPage.locator('[data-testid="crop-zoom"]').evaluate((el) => {
+    el.value = '1.35';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await cropPage.screenshot({ path: path.join(shots, 'webkit-iphone13-crop.png') });
+  await cropPage.locator('[data-testid="crop-apply"]').click();
+  await cropPage.locator('[data-testid="salon-crop"]').waitFor({ state: 'detached', timeout: 10000 });
+  const preview = await cropPage.evaluate(() => {
+    const picker = document.querySelector('[data-testid="salon-banner-preview"]')
+      || [...document.querySelectorAll('img')].find((img) => (img.currentSrc || '').startsWith('blob:'));
+    if (!picker) return null;
+    const box = picker.getBoundingClientRect();
+    return { w: box.width, h: box.height, ratio: box.height ? box.width / box.height : 0 };
+  });
+  if (!preview || Math.abs(preview.ratio - 1.5) > 0.12) {
+    fail('webkit-iphone13', `cropped cover preview ratio is ${JSON.stringify(preview)}`);
+  }
+  await cropPage.locator('[data-testid="salon-banner-preview"]').scrollIntoViewIfNeeded();
+  await cropPage.screenshot({ path: path.join(shots, 'webkit-iphone13-crop-result.png') });
+  await cropPage.close();
+}
+
 const selected = process.env.PHOTO_ENGINE
   ? engines.filter((item) => item.name === process.env.PHOTO_ENGINE)
   : engines;
@@ -315,6 +416,8 @@ try {
       fail(target.name, `homepage letter fallback missing: ${JSON.stringify(bareCard)}`);
     }
     await focusCard(page, 'CleoMed');
+    await expectRatio(page, '.feature-media', target.name, 'homepage cover');
+    await expectNoOverflow(page, target.name, 'homepage');
     await shot(page, `${target.name}-home`);
     await page.locator('.feature, .card').filter({ hasText: 'Bez Zdjecia' }).first().scrollIntoViewIfNeeded();
     await shot(page, `${target.name}-no-photo`);
@@ -332,6 +435,8 @@ try {
     if (!searchPhoto || searchPhoto.nw <= 0) fail(target.name, `search photo missing: ${JSON.stringify(searchPhoto)}`);
     if (!searchBare || searchBare.hasImg) fail(target.name, `search letter fallback missing: ${JSON.stringify(searchBare)}`);
     await page.locator('[data-testid="salon-card-feature"], [data-testid="salon-card-grid"]').filter({ hasText: 'CleoMed' }).first().scrollIntoViewIfNeeded();
+    await expectRatio(page, '[data-testid="salon-media"]', target.name, 'search card');
+    await expectNoOverflow(page, target.name, 'search');
     await shot(page, `${target.name}-search`);
 
     await page.goto(`${origin}/map`, { waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -345,6 +450,7 @@ try {
     const mapPhoto = mapCards.find((card) => card.text.includes('CleoMed'));
     if (!mapPhoto || mapPhoto.nw <= 0) fail(target.name, `map card photo missing: ${JSON.stringify(mapPhoto)}`);
     await page.locator('[data-testid="salon-card-feature"], [data-testid="salon-card-grid"]').filter({ hasText: 'CleoMed' }).first().scrollIntoViewIfNeeded();
+    await expectRatio(page, '[data-testid="salon-media"]', target.name, 'map card');
     await shot(page, `${target.name}-map`);
 
     await page.goto(`${origin}/business/cleomed`, { waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -365,7 +471,13 @@ try {
       await browser.close();
       continue;
     }
+    await expectRatio(page, '.sessly-hero', target.name, 'salon hero');
+    await expectNoOverflow(page, target.name, 'salon');
     const logoShot = page.locator('img[src*="/logos/"]').first();
+    const logoBox = await logoShot.boundingBox();
+    if (!logoBox || Math.abs(logoBox.width / logoBox.height - 1) > 0.08) {
+      fail(target.name, `logo is not square: ${JSON.stringify(logoBox)}`);
+    }
     await logoShot.screenshot({ path: path.join(shots, `${target.name}-logo.png`) });
     await shot(page, `${target.name}-salon`);
 
@@ -397,6 +509,7 @@ try {
     const unexpected = consoleErrors.filter((line) => !/favicon|net::ERR_FAILED|403|post message|401/.test(line));
     if (unexpected.length) console.error(`${target.name} console: ${unexpected.slice(0, 6).join(' | ')}`);
 
+    if (target.name === 'webkit-iphone13') await checkTouchCrop(context, origin);
     await browser.close();
   }
 } finally {

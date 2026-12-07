@@ -882,8 +882,8 @@ const styles = StyleSheet.create({
   
   card: { backgroundColor: '#fff', marginHorizontal: 20, marginBottom: 20, borderRadius: 16, overflow: 'hidden', shadowColor: '#4C1D95', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 4 },
   cardGrid: { flex: 1, marginHorizontal: 8, marginBottom: 16, maxWidth: undefined },
-  imageContainer: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#F1F5F9', position: 'relative' },
-  imageContainerGrid: { height: 150 },
+  imageContainer: { width: '100%', aspectRatio: 3 / 2, backgroundColor: '#F1F5F9', position: 'relative' },
+  imageContainerGrid: {},
   businessImage: { width: '100%', height: '100%' },
   businessImagePlaceholder: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F3FF' },
   
