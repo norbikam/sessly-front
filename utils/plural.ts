@@ -63,16 +63,19 @@ export const PLACE_FORMS: PluralForms = {
 };
 
 export function serviceWord(count: number, locale = 'pl'): string {
+  if (locale === 'de') return count === 1 ? 'Leistung' : 'Leistungen';
   if (locale !== 'pl') return count === 1 ? 'service' : 'services';
   return pluralForm(count, SERVICE_FORMS, 'pl');
 }
 
 export function serviceAccusative(count: number, locale = 'pl'): string {
+  if (locale === 'de') return count === 1 ? 'Leistung' : 'Leistungen';
   if (locale !== 'pl') return count === 1 ? 'service' : 'services';
   return pluralForm(count, SERVICE_ACCUSATIVE_FORMS, 'pl');
 }
 
 export function firmWord(count: number, locale = 'pl'): string {
+  if (locale === 'de') return 'Unternehmen';
   if (locale !== 'pl') return count === 1 ? 'business' : 'businesses';
   return pluralForm(count, FIRM_FORMS, 'pl');
 }

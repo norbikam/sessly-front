@@ -116,11 +116,11 @@ export default function BusinessDetailScreen() {
       item.option ? getServicePrice(item.option, currency) : getServicePrice(item.service, currency)
     ));
     if (!amounts.length || amounts.some((amount) => amount == null)) {
-      return 'cena z cennika salonu';
+      return t('booking.menuPrice');
     }
     const total = amounts.reduce((sum, amount) => (sum || 0) + (amount || 0), 0);
     return formatMoney(total, currency);
-  }, [cart, currency]);
+  }, [cart, currency, t]);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const bookingLock = useRef(false);
@@ -158,7 +158,7 @@ export default function BusinessDetailScreen() {
       }
     };
     if (id) loadBusiness();
-  }, [id, isLoggedIn, user?.role]);
+  }, [id, isLoggedIn, user?.role, language]);
 
   const handleFollowing = async () => {
     if (!business) return;
@@ -778,7 +778,7 @@ export default function BusinessDetailScreen() {
                               ) : null}
                               {options.length ? (
                                 <Text style={styles.serviceDesc} numberOfLines={1}>
-                                  {options.map((item) => item.localized_name || item.name).join(' · ')}
+                                  {options.map((item) => localizedName(item, language)).join(' · ')}
                                 </Text>
                               ) : null}
                               <View style={styles.serviceMeta}>
@@ -786,6 +786,7 @@ export default function BusinessDetailScreen() {
                                   {formatServicePrice(service, currency, {
                                     individuallyPricedLabel: t('booking.individuallyPriced'),
                                     priceOnRequestLabel: t('booking.priceOnRequest', 'Cena ustalana indywidualnie'),
+                                    fromLabel: t('price.from'),
                                   })}
                                   {service.price_is_indicative && !isIndividuallyPriced(service) ? '*' : ''}
                                 </Text>
@@ -937,7 +938,7 @@ export default function BusinessDetailScreen() {
                         <Text style={styles.cartPanelName} numberOfLines={1}>
                           {localizedName(item.service, language)}
                           {item.option
-                            ? ` · ${item.option.localized_name || item.option.name}`
+                            ? ` · ${localizedName(item.option, language)}`
                             : ''}
                         </Text>
                         <Text style={styles.cartPanelMeta}>
@@ -1001,7 +1002,7 @@ export default function BusinessDetailScreen() {
               : getServicePrice(item.service, currency);
             return {
               service: item.service,
-              optionName: item.option?.localized_name || item.option?.name || null,
+              optionName: item.option ? localizedName(item.option, language) : null,
               durationMinutes:
                 item.option?.effective_duration_minutes
                 || item.option?.duration_minutes
@@ -1113,7 +1114,7 @@ export default function BusinessDetailScreen() {
                     }}
                   >
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.optionName}>{option.localized_name || option.name}</Text>
+                      <Text style={styles.optionName}>{localizedName(option, language)}</Text>
                       <Text style={styles.optionMeta}>
                         {isIndividuallyPriced(optionPickerService)
                           || (getServicePrice(option, currency) == null

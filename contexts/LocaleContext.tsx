@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
@@ -7,9 +7,15 @@ import { useAuth } from './AuthContext';
 import { setApiLanguage } from '../i18n/languageStore';
 import { AppLanguage, translate } from '../i18n/translations';
 import { AppCurrency } from '../utils/currency';
-
-const LANGUAGE_KEY = 'sessly_language';
-const CURRENCY_KEY = 'sessly_currency';
+import {
+  applyDocumentLanguage,
+  CURRENCY_KEY,
+  finishLocalePaint,
+  LANGUAGE_KEY,
+  readWebLocale,
+  resolveLocale,
+  writeWebLocale,
+} from '../web-landing/locale';
 
 type LocaleContextValue = {
   language: AppLanguage;
@@ -22,18 +28,11 @@ type LocaleContextValue = {
 
 const LocaleContext = createContext<LocaleContextValue | undefined>(undefined);
 
-async function readLocal(key: string) {
-  if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
-    return localStorage.getItem(key);
-  }
+async function readNative(key: string) {
   return AsyncStorage.getItem(key);
 }
 
-async function writeLocal(key: string, value: string) {
-  if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
-    localStorage.setItem(key, value);
-    return;
-  }
+async function writeNative(key: string, value: string) {
   await AsyncStorage.setItem(key, value);
 }
 
@@ -42,13 +41,29 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<AppLanguage>('pl');
   const [currency, setCurrencyState] = useState<AppCurrency>('PLN');
   const [ready, setReady] = useState(false);
+  const ignoreServer = useRef(false);
+  const writeTicket = useRef(0);
+  const languageRef = useRef(language);
+  const currencyRef = useRef(currency);
+  languageRef.current = language;
+  currencyRef.current = currency;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (Platform.OS === 'web') {
+      const stored = readWebLocale();
+      setLanguageState(stored.language);
+      setCurrencyState(stored.currency);
+        setApiLanguage(stored.language);
+        applyDocumentLanguage(stored.language);
+        finishLocalePaint();
+        setReady(true);
+      return undefined;
+    }
     let cancelled = false;
     (async () => {
       const [storedLang, storedCurrency] = await Promise.all([
-        readLocal(LANGUAGE_KEY),
-        readLocal(CURRENCY_KEY),
+        readNative(LANGUAGE_KEY),
+        readNative(CURRENCY_KEY),
       ]);
       if (cancelled) return;
       if (storedLang === 'pl' || storedLang === 'en' || storedLang === 'de') {
@@ -65,40 +80,65 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setApiLanguage(language);
+    if (Platform.OS === 'web') {
+      applyDocumentLanguage(language);
+      finishLocalePaint();
+    }
   }, [language]);
 
   useEffect(() => {
-    if (!ready || !isLoggedIn || !user) return;
-    if (user.preferred_language === 'pl' || user.preferred_language === 'en' || user.preferred_language === 'de') {
-      setLanguageState(user.preferred_language);
-      void writeLocal(LANGUAGE_KEY, user.preferred_language);
-    }
-    if (user.preferred_currency === 'PLN' || user.preferred_currency === 'EUR') {
-      setCurrencyState(user.preferred_currency);
-      void writeLocal(CURRENCY_KEY, user.preferred_currency);
+    if (!ready || !isLoggedIn || !user || ignoreServer.current) return;
+    const next = resolveLocale({
+      localLanguage: languageRef.current,
+      localCurrency: currencyRef.current,
+      serverLanguage: user.preferred_language,
+      serverCurrency: user.preferred_currency,
+      pending: false,
+    });
+    if (next.language === languageRef.current && next.currency === currencyRef.current) return;
+    setLanguageState(next.language);
+    setCurrencyState(next.currency);
+    if (Platform.OS === 'web') {
+      writeWebLocale(next);
+    } else {
+      void writeNative(LANGUAGE_KEY, next.language);
+      void writeNative(CURRENCY_KEY, next.currency);
     }
   }, [isLoggedIn, ready, user?.id, user?.preferred_currency, user?.preferred_language]);
 
   const persist = useCallback(async (nextLanguage: AppLanguage, nextCurrency: AppCurrency) => {
+    const ticket = ++writeTicket.current;
+    ignoreServer.current = true;
     setLanguageState(nextLanguage);
     setCurrencyState(nextCurrency);
-    await Promise.all([
-      writeLocal(LANGUAGE_KEY, nextLanguage),
-      writeLocal(CURRENCY_KEY, nextCurrency),
-    ]);
-    if (isLoggedIn) {
-      try {
-        const updated = await updateCurrentUser({
-          preferred_language: nextLanguage,
-          preferred_currency: nextCurrency,
-        });
-        await updateUser({
-          preferred_language: updated.preferred_language,
-          preferred_currency: updated.preferred_currency,
-        });
-      } catch {
-        // Local prefs still apply if API is temporarily unavailable.
+    setApiLanguage(nextLanguage);
+    try {
+      if (Platform.OS === 'web') {
+        writeWebLocale({ language: nextLanguage, currency: nextCurrency });
+        applyDocumentLanguage(nextLanguage);
+      } else {
+        await Promise.all([
+          writeNative(LANGUAGE_KEY, nextLanguage),
+          writeNative(CURRENCY_KEY, nextCurrency),
+        ]);
       }
+      if (isLoggedIn) {
+        try {
+          const updated = await updateCurrentUser({
+            preferred_language: nextLanguage,
+            preferred_currency: nextCurrency,
+          });
+          if (writeTicket.current !== ticket) return;
+          await updateUser({
+            preferred_language: updated.preferred_language,
+            preferred_currency: updated.preferred_currency,
+          });
+        } catch {
+          // Local prefs still apply if API is temporarily unavailable.
+        }
+      }
+    } finally {
+      if (writeTicket.current === ticket) ignoreServer.current = false;
     }
   }, [isLoggedIn, updateUser]);
 

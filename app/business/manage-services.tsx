@@ -40,6 +40,7 @@ type ServiceRowProps = {
   currency: AppCurrency;
   language: string;
   individuallyPricedLabel: string;
+  fromLabel: string;
   activeLabel: string;
   inactiveLabel: string;
   canMoveUp: boolean;
@@ -60,6 +61,7 @@ function ServiceRow({
   currency,
   language,
   individuallyPricedLabel,
+  fromLabel,
   activeLabel,
   inactiveLabel,
   canMoveUp,
@@ -122,7 +124,7 @@ function ServiceRow({
             <Text style={styles.serviceMetaText}>{item.duration_minutes} min</Text>
             <View style={styles.dot} />
             <Text style={styles.serviceMetaTextBold}>
-              {formatServicePrice(item, currency, { individuallyPricedLabel })}
+              {formatServicePrice(item, currency, { individuallyPricedLabel, fromLabel })}
             </Text>
           </View>
           <View style={styles.activeRow}>
@@ -291,6 +293,7 @@ export default function ManageServicesScreen() {
           currency={currency}
           language={language}
           individuallyPricedLabel={t('booking.individuallyPriced')}
+          fromLabel={t('price.from')}
           activeLabel={t('services.active')}
           inactiveLabel={t('services.inactive')}
           canMoveUp={index > 0}

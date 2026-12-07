@@ -10,6 +10,8 @@ export type HeaderState = {
   user: HeaderUser | null;
   loading?: boolean;
   unread?: number;
+  language?: 'pl' | 'en' | 'de';
+  currency?: 'PLN' | 'EUR';
 };
 
 export function headerHtml(state: HeaderState): string;
@@ -20,5 +22,9 @@ export function closeSesslyMenu(root?: HTMLElement | null): void;
 
 export function bindSesslyHeader(
   root: HTMLElement,
-  actions?: { onSignOut?: () => void; onNavigate?: (href: string) => void },
+  actions?: {
+    onSignOut?: () => void;
+    onNavigate?: (href: string) => void;
+    onLocale?: (patch: { language?: string; currency?: string }) => void;
+  },
 ): () => void;

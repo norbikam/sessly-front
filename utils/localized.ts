@@ -29,32 +29,40 @@ function fromMap(map: Record<string, string> | undefined, language: string, fall
   return map[lang] || (lang !== 'pl' ? map.en : '') || map.pl || fallback;
 }
 
+/** Dictionary entry for the active language wins over the fetch-time localized_* field. */
+function pickLocalized(
+  map: Record<string, string> | undefined,
+  localized: string | undefined,
+  base: string | undefined,
+  language: string,
+) {
+  const lang = asLanguage(language);
+  if (map?.[lang]) return map[lang];
+  if (lang !== 'pl' && map?.en) return map.en;
+  return localized || fromMap(map, language, base || '');
+}
+
 export function localizedName(entity: LocalizedEntity | null | undefined, language: string) {
   if (!entity) return '';
-  return entity.localized_name
-    || fromMap(entity.name_i18n, language, entity.name || '');
+  return pickLocalized(entity.name_i18n, entity.localized_name, entity.name, language);
 }
 
 export function localizedDescription(entity: LocalizedEntity | null | undefined, language: string) {
   if (!entity) return '';
-  return entity.localized_description
-    || fromMap(entity.description_i18n, language, entity.description || '');
+  return pickLocalized(entity.description_i18n, entity.localized_description, entity.description, language);
 }
 
 export function localizedPromotionTitle(entity: LocalizedEntity | null | undefined, language: AppLanguage) {
   if (!entity) return '';
-  return entity.localized_promotion_title
-    || fromMap(entity.promotion_title_i18n, language, entity.promotion_title || '');
+  return pickLocalized(entity.promotion_title_i18n, entity.localized_promotion_title, entity.promotion_title, language);
 }
 
 export function localizedPromotionDescription(entity: LocalizedEntity | null | undefined, language: AppLanguage) {
   if (!entity) return '';
-  return entity.localized_promotion_description
-    || fromMap(entity.promotion_description_i18n, language, entity.promotion_description || '');
+  return pickLocalized(entity.promotion_description_i18n, entity.localized_promotion_description, entity.promotion_description, language);
 }
 
 export function localizedCaption(entity: LocalizedEntity | null | undefined, language: AppLanguage) {
   if (!entity) return '';
-  return entity.localized_caption
-    || fromMap(entity.caption_i18n, language, entity.caption || '');
+  return pickLocalized(entity.caption_i18n, entity.localized_caption, entity.caption, language);
 }

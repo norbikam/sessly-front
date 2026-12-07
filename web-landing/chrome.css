@@ -287,6 +287,42 @@ button.sessly-signout {
   background: #fff;
 }
 html.sessly-session .sessly-guest { display: none !important; }
+html.sessly-i18n-pending body { visibility: hidden; }
+
+.sessly-locale {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin-left: 8px;
+}
+.sessly-locale-group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #e6e1f0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #fff;
+}
+.sessly-locale-group button {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent;
+  color: #16141f;
+  font: 800 12px/1 Manrope, "Manrope Fallback", "Segoe UI", system-ui, sans-serif;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 8px;
+  cursor: pointer;
+}
+.sessly-locale-group button[aria-pressed="true"] {
+  background: #4c1d95;
+  color: #fff;
+}
+.sessly-drawer .sessly-locale {
+  margin: 8px 0 4px;
+}
 @media (min-width: 861px) {
   .sessly-nav .sessly-guest { display: inline-flex; align-items: center; gap: 4px; }
   .sessly-nav a.sessly-btn-secondary,
@@ -304,7 +340,9 @@ html.sessly-menu-open body {
 
 @media (max-width: 860px) {
   .sessly-nav { display: none !important; }
-  .sessly-burger { display: inline-flex !important; }
+  .sessly-burger { display: inline-flex !important; margin-left: 4px; }
+  .sessly-locale { margin-left: auto; }
+  .sessly-locale-group button { min-height: 40px; height: 40px; padding: 0 7px; }
   html.sessly-menu-open .sessly-header {
     position: fixed;
     top: 0;

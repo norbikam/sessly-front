@@ -1,4 +1,5 @@
 import { catalogNeedsRepaint } from './catalogPaint.js';
+import { applyDomLocale, categoryName, copy, countPhrase, finishLocalePaint, readWebLocale, LOCALE_EVENT } from './locale.js';
 
 (function () {
   const root = document.getElementById('sessly-catalog');
@@ -23,6 +24,8 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
   const noteEl = document.getElementById('search-note');
   const mapSlot = document.getElementById('map-slot');
   const state = { q: '', city: '', category: '', near: null };
+  const lang = () => readWebLocale().language;
+  const t = (key, vars) => copy(lang(), key, vars);
 
   const ICONS = {
     hairdresser: '<circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M8 8.5 16 18M16 8.5 8 18"/>',
@@ -90,11 +93,11 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
   function metaLine(business) {
     const parts = [];
     const services = Number(business.services_count) || 0;
-    if (services > 0) parts.push(polishCount(services, 'usługa', 'usługi', 'usług'));
+    if (services > 0) parts.push(countPhrase(lang(), services, 'service'));
     const opinions = Number(business.rating_count) || 0;
     if (business.rating_avg != null && opinions > 0) {
       const avg = Number(business.rating_avg).toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-      parts.push(`${avg} · ${polishCount(opinions, 'opinia', 'opinie', 'opinii')}`);
+      parts.push(`${avg} · ${countPhrase(lang(), opinions, 'opinion')}`);
     }
     if (business.distanceKm != null) {
       const km = business.distanceKm;
@@ -109,12 +112,12 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
         <a class="feature-hit" href="/business/${escapeHtml(business.slug)}">
           <span class="feature-media">${media(business, index === 0)}</span>
           <span class="feature-body">
-            <p class="kicker">${escapeHtml([business.category_label, business.city].filter(Boolean).join(' · '))}</p>
+            <p class="kicker">${escapeHtml([categoryName(lang(), business.category, business.category_label || ''), business.city].filter(Boolean).join(' · '))}</p>
             <h3>${escapeHtml(business.name)}</h3>
             ${business.description ? `<p class="desc">${escapeHtml(business.description)}</p>` : ''}
             ${addressLine(business)}
             ${metaLine(business)}
-            <span class="btn">Umów wizytę</span>
+            <span class="btn">${escapeHtml(t('landing.book'))}</span>
           </span>
         </a>
       </article>`).join('');
@@ -131,7 +134,7 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
       if (chips.length === 8) break;
     }
     const chipHtml = chips.length
-      ? `<h3 class="chips-title" id="chips-title">Popularne zabiegi</h3>
+      ? `<h3 class="chips-title" id="chips-title">${escapeHtml(t('landing.popular'))}</h3>
         <div class="chips" role="group" aria-labelledby="chips-title">
           ${chips.map((name) => `<button type="button" class="chip" data-service="${escapeHtml(name)}" title="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}
         </div>`
@@ -144,11 +147,11 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
       <a class="card" href="/business/${escapeHtml(business.slug)}">
         <span class="media">${media(business, false)}</span>
         <span class="card-body">
-          <p class="kicker">${escapeHtml(business.category_label || 'Salon')}</p>
+          <p class="kicker">${escapeHtml(categoryName(lang(), business.category, business.category_label || t('landing.salonFallback')))}</p>
           <h3>${escapeHtml(business.name)}</h3>
           ${addressLine(business)}
           ${metaLine(business)}
-          <span class="cta">Umów wizytę</span>
+          <span class="cta">${escapeHtml(t('landing.book'))}</span>
         </span>
       </a>`).join('')}</div>`;
   }
@@ -156,53 +159,53 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
   function emptyCopy() {
     if (!catalog.businesses.length) {
       return {
-        title: 'Salony pojawią się tutaj',
-        text: 'Sessly łączy klientów z salonami beauty i wellness. Pierwsze wizytówki są właśnie dodawane.',
-        action: '<a class="btn" href="/dla-firm">Prowadzę salon</a>',
+        title: t('landing.emptySoonTitle'),
+        text: t('landing.emptySoonBody'),
+        action: `<a class="btn" href="/dla-firm">${escapeHtml(t('landing.ownSalon'))}</a>`,
       };
     }
     if (state.city && state.category) {
       return {
-        title: 'Brak salonów dla tych filtrów',
-        text: `W kategorii „${categoryLabel(state.category)}” nie ma jeszcze salonu w miejscowości ${state.city}.`,
+        title: t('landing.emptyFiltersTitle'),
+        text: t('landing.emptyFiltersBody', { category: categoryLabel(state.category), city: state.city }),
       };
     }
     if (state.city) {
       return {
-        title: `W „${state.city}” nie ma jeszcze salonów`,
-        text: 'Sieć Sessly dopiero rośnie. Poniżej są salony, które już przyjmują rezerwacje.',
+        title: t('landing.emptyCityTitle', { city: state.city }),
+        text: t('landing.emptyCityBody'),
       };
     }
     if (state.category) {
       return {
-        title: `Kategoria „${categoryLabel(state.category)}” jest jeszcze pusta`,
-        text: 'Żaden salon nie oznaczył tej kategorii. Możesz zobaczyć miejsca, które już są na Sessly.',
+        title: t('landing.emptyCategoryTitle', { category: categoryLabel(state.category) }),
+        text: t('landing.emptyCategoryBody'),
       };
     }
     if (state.q) {
       return {
-        title: `Brak wyników dla „${state.q}”`,
-        text: 'Spróbuj krótszej nazwy usługi albo wyczyść wyszukiwanie.',
+        title: t('landing.emptyQueryTitle', { query: state.q }),
+        text: t('landing.emptyQueryBody'),
       };
     }
     return {
-      title: 'Nic nie pasuje do tego wyszukiwania',
-      text: 'Zmień usługę, miasto albo kategorię.',
+      title: t('landing.emptyGenericTitle'),
+      text: t('landing.emptyGenericBody'),
     };
   }
 
   function categoryLabel(value) {
     const match = catalog.categories.find((item) => item.value === value);
-    return match?.label || value;
+    return categoryName(lang(), value, match?.label || value);
   }
 
   function emptyHtml(fallback) {
     const copy = emptyCopy();
     const clear = catalog.businesses.length
-      ? '<button type="button" class="btn" data-clear>Pokaż wszystkie salony</button>'
+      ? `<button type="button" class="btn" data-clear>${escapeHtml(t('landing.clear'))}</button>`
       : copy.action || '';
     const extra = fallback.length
-      ? `<h3 class="fallback-title">Dostępne teraz</h3>${fallback.length <= 2 ? featureHtml(fallback) : gridHtml(fallback)}`
+      ? `<h3 class="fallback-title">${escapeHtml(t('landing.availableNow'))}</h3>${fallback.length <= 2 ? featureHtml(fallback) : gridHtml(fallback)}`
       : '';
     return `<div class="empty">
       <img src="/brand/sessly-mark.png" alt="" width="56" height="56">
@@ -502,16 +505,16 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
 
   function staticMap(points) {
     if (!points.length) {
-      return `<div class="map-fallback"><p>Żaden salon nie ma jeszcze punktu na mapie.</p><a class="btn" href="/map">Otwórz mapę</a></div>`;
+      return `<div class="map-fallback"><p>${escapeHtml(t('landing.noMap'))}</p><a class="btn" href="/map">${escapeHtml(t('landing.openMap'))}</a></div>`;
     }
     const names = points.map((item) => `<li>${escapeHtml(item.name)}${item.city ? ` · ${escapeHtml(item.city)}` : ''}</li>`).join('');
     return `<div class="map-card">
       <div class="map-stage">
-        <div id="home-map" class="map-frame" role="region" aria-label="Mapa salonów"></div>
+        <div id="home-map" class="map-frame" role="region" aria-label="${escapeHtml(t('landing.mapLabel'))}"></div>
         <div class="map-pending">
           <span class="map-pin" aria-hidden="true"></span>
           <ul class="map-names">${names}</ul>
-          <a class="btn" href="/map">Otwórz mapę</a>
+          <a class="btn" href="/map">${escapeHtml(t('landing.openMap'))}</a>
         </div>
       </div>
       <p class="map-credit">Dane mapy © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
@@ -521,7 +524,7 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
   function paintMap(list) {
     if (!mapSlot) return;
     const points = mapPoints(list.length ? list : catalog.businesses);
-    const signature = points.map((item) => `${item.slug}:${item.lat}:${item.lng}`).join('|');
+    const signature = `${lang()}|${points.map((item) => `${item.slug}:${item.lat}:${item.lng}`).join('|')}`;
     if (mapSlot.dataset.signature === signature && (mapInstance || typeof L === 'undefined')) return;
     if (mapInstance) {
       mapInstance.remove();
@@ -575,16 +578,16 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
     const found = decorate(catalog.businesses.filter(matches));
     const active = filtering();
     if (!found.length) {
-      titleEl.textContent = 'Salony';
-      countEl.textContent = catalog.businesses.length ? 'Brak wyników' : 'Katalog w przygotowaniu';
+      titleEl.textContent = t('landing.salons');
+      countEl.textContent = catalog.businesses.length ? t('landing.noResults') : t('landing.catalogPending');
       const fallback = active ? decorate(catalog.businesses) : [];
       resultsEl.innerHTML = emptyHtml(active ? fallback : []);
       paintMap(catalog.businesses);
       return;
     }
     const nearbyOnly = state.near && !state.q && !state.city && !state.category;
-    titleEl.textContent = !active ? 'Polecane' : nearbyOnly ? 'Najbliższe' : 'Salony';
-    countEl.textContent = polishCount(found.length, 'salon', 'salony', 'salonów');
+    titleEl.textContent = !active ? t('landing.featured') : nearbyOnly ? t('landing.nearest') : t('landing.salons');
+    countEl.textContent = countPhrase(lang(), found.length, 'salon');
     resultsEl.innerHTML = found.length <= 2 ? featureHtml(found) : gridHtml(found);
     paintMap(found);
   }
@@ -623,14 +626,24 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
     document.querySelectorAll('[data-user]').forEach((element) => { element.hidden = false; });
   }
 
+  function picked(item, base, localized, mapKey) {
+    const language = lang();
+    const map = item && item[mapKey];
+    if (map && typeof map === 'object') {
+      if (map[language]) return map[language];
+      if (language !== 'pl' && map.en) return map.en;
+    }
+    return (item && (item[localized] || item[base])) || '';
+  }
+
   function normalizeApiBusiness(item, previous) {
     const slug = String(item.slug || '').trim();
     return {
-      name: item.localized_name || item.name || 'Salon',
+      name: picked(item, 'name', 'localized_name', 'name_i18n') || 'Salon',
       slug,
       category: item.category || '',
-      category_label: item.category_label || '',
-      description: String(item.localized_description || item.description || '').replace(/\s+/g, ' ').trim().slice(0, 180),
+      category_label: categoryName(lang(), item.category, item.category_label || ''),
+      description: String(picked(item, 'description', 'localized_description', 'description_i18n') || '').replace(/\s+/g, ' ').trim().slice(0, 180),
       city: item.city || '',
       address: [item.address_line1, item.city].filter(Boolean).join(', '),
       cover: safeImage(item.cover_image || item.logo_url || ''),
@@ -647,7 +660,9 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
   async function refreshCatalog() {
     if (!catalog.apiBase) return;
     try {
-      const response = await fetch(`${catalog.apiBase}/businesses/`, { headers: { Accept: 'application/json' } });
+      const response = await fetch(`${catalog.apiBase}/businesses/`, {
+        headers: { Accept: 'application/json', 'Accept-Language': lang() },
+      });
       if (!response.ok) return;
       const payload = await response.json();
       const rows = Array.isArray(payload) ? payload : payload.results;
@@ -681,17 +696,17 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
     if (cityInput) cityInput.value = '';
     writePlace({ status: 'granted', latitude: lat, longitude: lng });
     paintCities();
-    if (noteEl) noteEl.textContent = 'Salony ułożone od najbliższych.';
+    if (noteEl) noteEl.textContent = t('landing.nearSorted');
     syncUrl();
     render();
   }
 
   document.getElementById('near')?.addEventListener('click', () => {
     if (!navigator.geolocation) {
-      if (noteEl) noteEl.textContent = 'Ta przeglądarka nie udostępnia lokalizacji. Wpisz miasto.';
+      if (noteEl) noteEl.textContent = t('landing.geoUnsupported');
       return;
     }
-    if (noteEl) noteEl.textContent = 'Szukam Twojej lokalizacji…';
+    if (noteEl) noteEl.textContent = t('landing.locationBusy');
     void geolocationPermission().then((permission) => {
       const timeout = permission === 'granted' ? GEO_FIX_TIMEOUT_MS : GEO_PROMPT_TIMEOUT_MS;
       navigator.geolocation.getCurrentPosition((position) => {
@@ -701,8 +716,8 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
         if (denied) writePlace({ status: 'denied' });
         if (noteEl) {
           noteEl.textContent = denied
-            ? 'Lokalizacja jest wyłączona. Wpisz miasto ręcznie.'
-            : 'Nie udało się odczytać lokalizacji. Wpisz miasto ręcznie.';
+            ? t('landing.geoDenied')
+            : t('landing.geoFailed');
         }
       }, { enableHighAccuracy: false, timeout, maximumAge: GEO_MAX_AGE_MS });
     });
@@ -744,14 +759,22 @@ import { catalogNeedsRepaint } from './catalogPaint.js';
   readUrl();
   paintAccount();
   paintCities();
-  if (filtering()) {
-    qInput.value = state.q;
-    cityInput.value = state.city;
+  if (filtering() || lang() !== 'pl') {
+    if (qInput) qInput.value = state.q;
+    if (cityInput) cityInput.value = state.city;
     render();
   } else {
     paintCategories();
     paintMap(catalog.businesses);
   }
+  applyDomLocale(document, lang());
+  finishLocalePaint();
+  window.addEventListener(LOCALE_EVENT, () => {
+    applyDomLocale(document, lang());
+    render();
+    void refreshCatalog();
+    finishLocalePaint();
+  });
   void refreshCatalog();
   void reconcilePlace();
   if (navigator.permissions?.query) {

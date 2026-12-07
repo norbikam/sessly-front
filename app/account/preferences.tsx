@@ -32,9 +32,7 @@ const CURRENCIES: AppCurrency[] = ['PLN', 'EUR'];
 export default function PreferencesScreen() {
   const router = useRouter();
   const { user, updateUser } = useAuth();
-  const { language, currency, setPreferences, t } = useLocale();
-  const [draftLanguage, setDraftLanguage] = useState<AppLanguage>(language);
-  const [draftCurrency, setDraftCurrency] = useState<AppCurrency>(currency);
+  const { language, currency, setLanguage, setCurrency, setPreferences, t } = useLocale();
   const [emailReminders, setEmailReminders] = useState(user?.notify_email_reminders !== false);
   const [pushReminders, setPushReminders] = useState(user?.notify_push_reminders !== false);
   const [promoPush, setPromoPush] = useState(user?.notify_promotions_push === true);
@@ -44,10 +42,10 @@ export default function PreferencesScreen() {
   const save = async () => {
     try {
       setSaving(true);
-      await setPreferences({ language: draftLanguage, currency: draftCurrency });
+      await setPreferences({ language, currency });
       const updated = await updateCurrentUser({
-        preferred_language: draftLanguage,
-        preferred_currency: draftCurrency,
+        preferred_language: language,
+        preferred_currency: currency,
         notify_email_reminders: emailReminders,
         notify_push_reminders: pushReminders,
         ...customerPromoConsents({ push: promoPush, email: promoEmail }),
@@ -76,12 +74,12 @@ export default function PreferencesScreen() {
         <Text style={styles.label}>{t('account.language')}</Text>
         <View style={styles.group}>
           {LANGUAGES.map((code) => {
-            const active = draftLanguage === code;
+            const active = language === code;
             return (
               <TouchableOpacity
                 key={code}
                 style={[styles.option, active && styles.optionActive]}
-                onPress={() => setDraftLanguage(code)}
+                onPress={() => { void setLanguage(code); }}
               >
                 <Text style={[styles.optionText, active && styles.optionTextActive]}>
                   {t(`account.language.${code}`)}
@@ -97,12 +95,12 @@ export default function PreferencesScreen() {
         <Text style={styles.label}>{t('account.currency')}</Text>
         <View style={styles.group}>
           {CURRENCIES.map((code) => {
-            const active = draftCurrency === code;
+            const active = currency === code;
             return (
               <TouchableOpacity
                 key={code}
                 style={[styles.option, active && styles.optionActive]}
-                onPress={() => setDraftCurrency(code)}
+                onPress={() => { void setCurrency(code); }}
               >
                 <Text style={[styles.optionText, active && styles.optionTextActive]}>{code}</Text>
                 {active ? (
