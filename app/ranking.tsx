@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { goBackToApp } from '../utils/navigation';
 import { Seo } from '../components/Seo';
 import { RANKING_BODY, TERMS_URL } from '../constants/legalVersions';
+import { pageFill } from '@/constants/webPaper';
 
 export default function RankingScreen() {
   const router = useRouter();
@@ -43,7 +44,7 @@ export default function RankingScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16, paddingTop: 48, backgroundColor: '#fff' },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontSize: 18, fontWeight: '800', color: '#0F172A' },

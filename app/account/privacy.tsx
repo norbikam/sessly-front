@@ -10,6 +10,7 @@ import { visitPhone, type MustCancelVisit } from '../../utils/healthConsent';
 import { formatApiError } from '../../api/errors';
 import { notify } from '../../utils/notify';
 import { useAuth } from '../../contexts/AuthContext';
+import { pageFill } from '@/constants/webPaper';
 
 export default function PrivacyConsentsScreen() {
   const router = useRouter();
@@ -123,7 +124,7 @@ export default function PrivacyConsentsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingTop: 48, backgroundColor: '#fff' },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 20, fontWeight: '800', color: '#0F172A' },

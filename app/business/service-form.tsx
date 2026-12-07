@@ -24,6 +24,7 @@ import { resolveDualPrices } from '../../utils/currency';
 import { formatApiError, notify } from '../../utils/notify';
 import { warsawDateIso } from '../../utils/warsawTime';
 import { goBackToApp } from '../../utils/navigation';
+import { pageFill } from '@/constants/webPaper';
 
 const IMAGE_PICKER_SIZE = Math.min(
   Dimensions.get('window').width - 72,
@@ -757,7 +758,7 @@ export default function ServiceFormScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: {
     flexDirection: 'row', alignItems: 'center', padding: 20,
     paddingTop: Platform.OS === 'ios' ? 60 : 40, backgroundColor: '#fff',

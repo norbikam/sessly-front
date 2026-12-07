@@ -26,6 +26,7 @@ import Colors from '../../constants/Colors';
 import { useLocation } from '../../contexts/LocationContext';
 import { BusinessImage } from '../../types/api';
 import { confirm, notify } from '../../utils/notify';
+import { pageFill } from '@/constants/webPaper';
 
 export default function BusinessGalleryScreen() {
   const { activeLocation } = useLocation();
@@ -178,7 +179,7 @@ export default function BusinessGalleryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, backgroundColor: '#fff' },
   title: { fontSize: 22, fontWeight: '900', color: Colors.light.text },
   form: { margin: 20, padding: 18, borderRadius: 20, backgroundColor: '#fff' },

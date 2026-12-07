@@ -16,6 +16,7 @@ import apiClient from '../../api/client';
 import { useLocation } from '../../contexts/LocationContext';
 import { notify } from '../../utils/notify';
 import { formatApiError } from '../../api/errors';
+import { pageFill } from '@/constants/webPaper';
 
 type Step = {
   id: string;
@@ -237,7 +238,7 @@ export default function BusinessOnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: {
     flexDirection: 'row',

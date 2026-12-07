@@ -9,6 +9,7 @@ import { getFollowing, toggleFollowing } from '../../api/following';
 import Colors from '../../constants/Colors';
 import { Business } from '../../types/api';
 import { notify } from '../../utils/notify';
+import { pageFill } from '@/constants/webPaper';
 
 export default function FollowingScreen() {
   const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -75,7 +76,7 @@ export default function FollowingScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingBottom: 18, backgroundColor: '#fff' },
   title: { color: Colors.light.text, fontSize: 21, fontWeight: '900' },
   loader: { marginTop: 40 },

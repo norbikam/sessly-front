@@ -18,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { updateCurrentUser } from '../../api/auth';
 import Colors from '../../constants/Colors';
 import { notify } from '../../utils/notify';
+import { pageFill } from '@/constants/webPaper';
 
 type UploadAsset = { uri: string; fileName?: string | null; mimeType?: string | null };
 
@@ -203,7 +204,7 @@ export default function EditProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

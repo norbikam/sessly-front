@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
 import Colors from '../constants/Colors';
+import { pageFill } from '@/constants/webPaper';
 
 type Props = {
   children: React.ReactNode;
@@ -53,6 +54,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: pageFill('#F8FAFC'),
   },
 });

@@ -62,6 +62,7 @@ import {
   subscriptionIos,
 } from '../../constants/legalUi';
 import { DPA_URL, PRICING_URL, PRIVACY_URL, TERMS_URL } from '../../constants/legalVersions';
+import { pageFill } from '@/constants/webPaper';
 
 const STATUS_PL: Record<string, string> = {
   trialing: 'Okres próbny',
@@ -582,7 +583,7 @@ export default function BusinessSubscriptionScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: {
     flexDirection: 'row',

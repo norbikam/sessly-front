@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import Colors from '../constants/Colors';
 import { goBackToApp } from '../utils/navigation';
 import { Seo } from './Seo';
+import { pageFill } from '@/constants/webPaper';
 
 type Props = {
   title: string;
@@ -135,7 +136,7 @@ export function LegalDocumentScreen({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -13,6 +13,7 @@ import { useLocation } from '../../contexts/LocationContext';
 import { notify } from '../../utils/notify';
 import { formatApiError } from '../../api/errors';
 import { isMedicalCategory } from '../../constants/legalVersions';
+import { pageFill } from '@/constants/webPaper';
 import { visibleCategories } from '../../utils/categories';
 
 const CATEGORIES = [
@@ -161,7 +162,7 @@ export default function AddLocationScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: {
     flexDirection: 'row', alignItems: 'center', padding: 20,
     paddingTop: Platform.OS === 'ios' ? 60 : 40, backgroundColor: '#fff',

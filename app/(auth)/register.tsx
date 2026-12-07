@@ -22,6 +22,7 @@ import { SocialAuthSection } from '../../components/auth/SocialAuthSection';
 import { Seo } from '../../components/Seo';
 import { socialButtonsAvailable } from '../../utils/socialAuth';
 import Constants from 'expo-constants';
+import { pageFill } from '@/constants/webPaper';
 
 type Role = 'customer' | 'business_owner';
 
@@ -473,7 +474,7 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   scrollContent: { paddingHorizontal: 24, flexGrow: 1 },
   shell: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   header: { marginBottom: 24 },

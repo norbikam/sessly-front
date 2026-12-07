@@ -16,6 +16,7 @@ import { ServiceCategory } from '../../types/api';
 import Colors from '../../constants/Colors';
 import { useLocation } from '../../contexts/LocationContext';
 import { confirm, notify } from '../../utils/notify';
+import { pageFill } from '@/constants/webPaper';
 
 const COLORS = ['#8B5CF6', '#2563EB', '#059669', '#D97706', '#DC2626', '#DB2777'];
 
@@ -191,7 +192,7 @@ export default function CategoriesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: {
     flexDirection: 'row', alignItems: 'center', padding: 20,
     paddingTop: Platform.OS === 'ios' ? 60 : 40, backgroundColor: '#fff',

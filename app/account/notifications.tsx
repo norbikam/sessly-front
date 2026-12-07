@@ -11,6 +11,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLocale } from '../../contexts/LocaleContext';
 import { useNotifications } from '../../contexts/NotificationsContext';
 import { Notification } from '../../types/api';
+import { pageFill } from '@/constants/webPaper';
 
 function iconForKind(kind: Notification['kind']): keyof typeof Ionicons.glyphMap {
   if (kind === 'promotion') return 'pricetag-outline';
@@ -154,10 +155,10 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   errorBanner: { marginHorizontal: 20, marginTop: 12, color: '#B91C1C', fontWeight: '700' },
   webNote: { marginHorizontal: 20, marginTop: 8, color: '#64748B', fontSize: 13, lineHeight: 18 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#F8FAFC', gap: 10 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: pageFill('#F8FAFC'), gap: 10 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

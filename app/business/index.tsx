@@ -23,6 +23,7 @@ import { appointmentClientName, staffDisplayName } from '@/utils/staffName';
 import { polishGreeting } from '@/utils/warsawTime';
 import { formatPlClock, formatPlMonthShort } from '@/utils/intlSafe';
 import { confirm, notify } from '@/utils/notify';
+import { pageFill } from '@/constants/webPaper';
 
 const ACTIONS = [
   {
@@ -569,7 +570,7 @@ export default function BusinessDashboard() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   scroll: { paddingBottom: 40 },
   // Wide enough to use a 32" screen without reading left↔right across the whole display
   scrollDesktop: {
@@ -588,7 +589,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: pageFill('#F8FAFC'),
   },
   loadingText: { marginTop: 12, color: '#94A3B8', fontSize: 15 },
   webHead: {
