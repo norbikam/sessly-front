@@ -11,6 +11,7 @@ import Colors from '../../constants/Colors';
 import { useAuth } from '../../contexts/AuthContext';
 import { notify } from '../../utils/notify';
 import { PHONE_VERIFY_ENABLED } from '../../constants/config';
+import { pageFill } from '@/constants/webPaper';
 
 type Step = 'phone' | 'code';
 
@@ -144,7 +145,7 @@ export default function VerifyPhoneScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20,
     paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingBottom: 16, backgroundColor: '#fff',

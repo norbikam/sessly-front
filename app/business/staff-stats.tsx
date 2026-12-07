@@ -6,6 +6,7 @@ import { goBackToApp } from '../../utils/navigation';
 import { BusinessStats, getStaffStats } from '../../api/business';
 import Colors from '../../constants/Colors';
 import { useLocation } from '../../contexts/LocationContext';
+import { pageFill } from '@/constants/webPaper';
 
 export default function StaffStatsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -66,7 +67,7 @@ export default function StaffStatsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: {
     flexDirection: 'row', alignItems: 'center', padding: 20,
     paddingTop: Platform.OS === 'ios' ? 60 : 40, backgroundColor: '#fff',

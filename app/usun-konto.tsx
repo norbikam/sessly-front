@@ -14,6 +14,7 @@ import { router } from 'expo-router';
 import { Seo } from '../components/Seo';
 import Colors from '../constants/Colors';
 import { goBackToApp } from '../utils/navigation';
+import { pageFill } from '@/constants/webPaper';
 
 const MAILTO = 'mailto:support@sessly.pl?subject=Usuni%C4%99cie%20konta';
 
@@ -142,7 +143,7 @@ export default function PublicDeleteAccountPage() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

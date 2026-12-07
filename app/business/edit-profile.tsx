@@ -21,6 +21,7 @@ import { goBackToApp } from '../../utils/navigation';
 import { normalizeWebsiteUrl } from '../../utils/safeUrl';
 import { formatApiError, notify } from '../../utils/notify';
 import { useLocation } from '../../contexts/LocationContext';
+import { pageFill } from '@/constants/webPaper';
 
 const BRAND_COLORS = [
   '#8B5CF6', '#6366F1', '#2563EB', '#0891B2',
@@ -481,7 +482,7 @@ export default function EditBusinessProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { marginTop: 12, color: Colors.light.textSecondary, fontWeight: '500' },
   

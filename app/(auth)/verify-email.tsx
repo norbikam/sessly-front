@@ -12,6 +12,7 @@ import {
   clearAuthSecretHandoff,
 } from '../../utils/authSecrets';
 import { notify } from '../../utils/notify';
+import { pageFill } from '@/constants/webPaper';
 
 const RESEND_COOLDOWN_SEC = 60;
 
@@ -164,7 +165,7 @@ export default function VerifyEmailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: pageFill('#F8FAFC') },
   back: { position: 'absolute', top: Platform.OS === 'ios' ? 58 : 34, left: 24, padding: 8 },
   card: { width: '100%', maxWidth: 460, alignSelf: 'center', padding: 28, borderRadius: 24, backgroundColor: '#fff' },
   icon: { width: 76, height: 76, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderRadius: 24, backgroundColor: '#F5F3FF', marginBottom: 18 },

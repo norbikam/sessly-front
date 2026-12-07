@@ -16,6 +16,7 @@ import { getBusinessStaff } from '../../api/staff';
 import { formatApiError } from '../../api/errors';
 import { notify } from '../../utils/notify';
 import { useAuth } from '../../contexts/AuthContext';
+import { pageFill } from '@/constants/webPaper';
 
 export default function MedicalCredentialsScreen() {
   const router = useRouter();
@@ -144,7 +145,7 @@ export default function MedicalCredentialsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16, paddingTop: 48, backgroundColor: '#fff' },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontSize: 18, fontWeight: '800', color: '#0F172A' },

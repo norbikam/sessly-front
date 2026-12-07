@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, useRouter, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { EmailVerificationBanner } from '../components/EmailVerificationBanner';
 import { RouteTitle } from '../components/RouteTitle';
@@ -12,9 +12,19 @@ import { LocaleProvider } from '../contexts/LocaleContext';
 import { LocationProvider } from '../contexts/LocationContext';
 import { NotificationsProvider } from '../contexts/NotificationsContext';
 import { initErrorReporting, reportError } from '../utils/errorReporting';
+import { WEB_PAGE_BACKGROUND } from '../constants/webPaper';
 import { onSessionExpired } from '../utils/session';
 
 SplashScreen.preventAutoHideAsync();
+
+// The navigator default is a neutral grey. The website page is the shell paper.
+const webTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: WEB_PAGE_BACKGROUND,
+  },
+};
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
@@ -46,38 +56,45 @@ export default function WebRootLayout() {
   }, []);
 
   return (
-    <AuthProvider>
-      <LocaleProvider>
-        <LocationProvider>
-          <FavoritesProvider>
-            <NotificationsProvider>
-              <View style={styles.root}>
-                <RouteTitle />
-                <SessionBridge />
-                <EmailVerificationBanner />
-                <WebShell>
-                  <View style={styles.stack}>
-                    <Stack screenOptions={{ headerShown: false }}>
-                      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-                      <Stack.Screen name="home" options={{ headerShown: false }} />
-                    </Stack>
-                  </View>
-                </WebShell>
-                <FeedbackHost />
-              </View>
-            </NotificationsProvider>
-          </FavoritesProvider>
-        </LocationProvider>
-      </LocaleProvider>
-    </AuthProvider>
+    <ThemeProvider value={webTheme}>
+      <AuthProvider>
+        <LocaleProvider>
+          <LocationProvider>
+            <FavoritesProvider>
+              <NotificationsProvider>
+                <View style={styles.root}>
+                  <RouteTitle />
+                  <SessionBridge />
+                  <EmailVerificationBanner />
+                  <WebShell>
+                    <View style={styles.stack}>
+                      <Stack
+                        screenOptions={{
+                          headerShown: false,
+                          contentStyle: { backgroundColor: WEB_PAGE_BACKGROUND },
+                        }}
+                      >
+                        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                        <Stack.Screen name="home" options={{ headerShown: false }} />
+                      </Stack>
+                    </View>
+                  </WebShell>
+                  <FeedbackHost />
+                </View>
+              </NotificationsProvider>
+            </FavoritesProvider>
+          </LocationProvider>
+        </LocaleProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flexGrow: 1, backgroundColor: '#f5f3f8', minHeight: '100%' },
+  root: { flexGrow: 1, backgroundColor: WEB_PAGE_BACKGROUND, minHeight: '100%' },
   stack: { flex: 1 },
-  boundary: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: '#f5f3f8' },
+  boundary: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: WEB_PAGE_BACKGROUND },
   boundaryTitle: { fontSize: 22, fontWeight: '800', color: '#16141f', marginBottom: 8 },
   boundaryMessage: { fontSize: 16, color: '#3f3a4c', textAlign: 'center', marginBottom: 24 },
   boundaryButton: { backgroundColor: '#6d28d9', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },

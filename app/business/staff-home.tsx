@@ -14,6 +14,7 @@ import { useLocation } from '@/contexts/LocationContext';
 import { NotificationBell } from '@/components/ui/NotificationBell';
 import { Appointment } from '@/types/api';
 import { formatPlDayTime } from '@/utils/intlSafe';
+import { pageFill } from '@/constants/webPaper';
 
 export default function StaffHome() {
   const router = useRouter();
@@ -155,9 +156,9 @@ export default function StaffHome() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   scroll: { paddingBottom: 40 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: pageFill('#F8FAFC') },
   header: { paddingTop: Platform.OS === 'ios' ? 60 : 48, paddingHorizontal: 20, paddingBottom: 24 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },

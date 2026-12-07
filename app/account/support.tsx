@@ -23,6 +23,7 @@ import { CONTACT_MESSAGE_MIN } from '../../constants/legalVersions';
 import { formatApiError } from '../../api/errors';
 import { notify } from '../../utils/notify';
 import { useAuth } from '../../contexts/AuthContext';
+import { pageFill } from '@/constants/webPaper';
 
 export default function SupportScreen() {
   const { user } = useAuth();
@@ -136,7 +137,7 @@ export default function SupportScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: pageFill('#F8FAFC') },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
