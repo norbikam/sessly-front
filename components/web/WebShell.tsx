@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationsContext';
 import { bindSesslyHeader, closeSesslyMenu, headerHtml, isSpaPath } from '../../web-landing/header';
+import { COMPANY_IMPRINT } from '../../constants/companyImprint';
 import { WEB_PAGE_BACKGROUND } from '../../constants/webPaper';
 import { WEB_CSS } from './webCss';
 
@@ -147,14 +148,17 @@ export function WebShell({ children }: { children: ReactNode }) {
             <ShellLink href="/umowa-powierzenia">Umowa powierzenia</ShellLink>
             <ShellLink href="/ranking">Kolejność wyników</ShellLink>
             {createElement('a', { href: 'mailto:support@sessly.pl', className: 'sessly-footer-link' }, 'support@sessly.pl')}
-            <Text style={styles.footerFine} testID="sessly-footer-note">
-              Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap.{' '}
-              <ShellLink href="/privacy#11" fine>Polityka prywatności</ShellLink>
-            </Text>
           </View>
         </View>
+        <Text style={styles.footerNote} testID="sessly-footer-note">
+          Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap.{' '}
+          <ShellLink href="/privacy#11" fine>Polityka prywatności</ShellLink>
+        </Text>
         <Text style={styles.footerCopy} testID="sessly-footer-copy">
           <ShellLink href="/terms" fine>© 2026 Sessly</ShellLink>
+        </Text>
+        <Text style={styles.footerLegal} testID="sessly-footer-legal">
+          {COMPANY_IMPRINT}
         </Text>
       </View>
     </View>
@@ -281,9 +285,28 @@ const styles = StyleSheet.create({
   },
   footerGrid: { width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 20 },
   footerCol: { gap: 8, alignItems: 'flex-start' },
-  footerCopy: { width: '100%', maxWidth: 1180, alignSelf: 'center', marginTop: 16, color: '#8b849c', fontSize: 12, fontWeight: '600' },
+  footerNote: {
+    width: '100%',
+    maxWidth: 1180,
+    alignSelf: 'center',
+    marginTop: 18,
+    color: '#5c5670',
+    fontWeight: '600',
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  footerCopy: { width: '100%', maxWidth: 1180, alignSelf: 'center', marginTop: 14, color: '#8b849c', fontSize: 12, fontWeight: '600', lineHeight: 18 },
+  footerLegal: {
+    width: '100%',
+    maxWidth: 1180,
+    alignSelf: 'center',
+    marginTop: 4,
+    color: '#8b849c',
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
   footerLink: { fontWeight: '800', color: '#16141f', fontSize: 15, minHeight: 32 },
-  footerFine: { marginTop: 12, color: '#5c5670', fontWeight: '600', fontSize: 13, lineHeight: 19 },
   footerFineLink: { fontWeight: '800', color: '#16141f', fontSize: 13 },
   page: { paddingTop: 22, paddingBottom: 28 },
   h1: { fontSize: 32, fontWeight: '800', letterSpacing: -0.6, color: '#16141f' },

@@ -28,7 +28,7 @@ export async function registerPush(): Promise<PushRegistration> {
     return {
       ok: false,
       reason: 'web',
-      message: 'Powiadomienia przeglądarki są wyłączone. Przypomnienia o wizytach przychodzą w aplikacji iOS i Android.',
+      message: 'Powiadomienia przeglądarki są wyłączone.',
     };
   }
   if (!Device.isDevice) {
