@@ -117,7 +117,7 @@ export default function NotificationsScreen() {
       {error ? <Text style={styles.errorBanner}>{error}</Text> : null}
       {Platform.OS === 'web' ? (
         <Text style={styles.webNote}>
-          Powiadomienia przeglądarki są wyłączone. Przypomnienia o wizytach przychodzą w aplikacji iOS i Android.
+          Powiadomienia przeglądarki są wyłączone.
         </Text>
       ) : null}
 
