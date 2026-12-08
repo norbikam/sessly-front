@@ -12,6 +12,7 @@ import { useLocale } from '../../contexts/LocaleContext';
 import { useNotifications } from '../../contexts/NotificationsContext';
 import { Notification } from '../../types/api';
 import { pageFill } from '@/constants/webPaper';
+import { showMarkAllNotifications } from '../../utils/notificationList';
 
 function iconForKind(kind: Notification['kind']): keyof typeof Ionicons.glyphMap {
   if (kind === 'promotion') return 'pricetag-outline';
@@ -105,7 +106,7 @@ export default function NotificationsScreen() {
           <Ionicons name="arrow-back" size={22} color={Colors.light.text} />
         </TouchableOpacity>
         <Text style={styles.title}>{t('account.notifications')}</Text>
-        {items.some((item) => !item.read_at) ? (
+        {showMarkAllNotifications(items) ? (
           <TouchableOpacity onPress={markAll}>
             <Text style={styles.markAll}>Przeczytaj wszystkie</Text>
           </TouchableOpacity>
@@ -131,7 +132,10 @@ export default function NotificationsScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.light.accent} />
           }
           ListEmptyComponent={
-            <Text style={styles.empty}>{t('notifications.empty')}</Text>
+            <View style={styles.emptyBlock}>
+              <Ionicons name="notifications-outline" size={36} color={Colors.light.textSecondary} />
+              <Text style={styles.empty}>{t('notifications.empty')}</Text>
+            </View>
           }
           renderItem={({ item }) => (
             <TouchableOpacity
@@ -183,7 +187,8 @@ const styles = StyleSheet.create({
   markAll: { color: Colors.light.accent, fontSize: 12, fontWeight: '800' },
   loader: { marginTop: 40 },
   list: { padding: 20, flexGrow: 1 },
-  empty: { textAlign: 'center', color: Colors.light.textSecondary, marginTop: 50 },
+  emptyBlock: { alignItems: 'center', marginTop: 48, gap: 10, paddingHorizontal: 24 },
+  empty: { textAlign: 'center', color: Colors.light.textSecondary },
   emptyTitle: { fontSize: 20, fontWeight: '900', color: Colors.light.text, marginTop: 8 },
   emptySub: { color: Colors.light.textSecondary, textAlign: 'center', marginBottom: 8 },
   loginBtn: {

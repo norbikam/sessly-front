@@ -135,7 +135,7 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
 [data-testid="sessly-settings-row"]:hover { background: #f7f4fc; }
 [data-testid="sessly-settings-row"]:active { background: #efeaf8; }
 [data-testid="sessly-appointments"] > a,
-[data-testid="sessly-notifications"] [role="button"] {
+[data-testid="sessly-notifications"] [role="button"]:not([data-testid="sessly-notifications-mark-all"]) {
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
