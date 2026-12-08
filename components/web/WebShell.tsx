@@ -7,6 +7,7 @@ import { bindSesslyHeader, closeSesslyMenu, headerHtml, isSpaPath } from '../../
 import { copy } from '../../web-landing/locale';
 import { localeTriggerHtml, setLocaleActions } from '../../web-landing/localePicker';
 import { useLocale } from '../../contexts/LocaleContext';
+import { COMPANY_IMPRINT } from '../../constants/companyImprint';
 import { WEB_PAGE_BACKGROUND } from '../../constants/webPaper';
 import { WEB_CSS } from './webCss';
 
@@ -164,20 +165,25 @@ export function WebShell({ children }: { children: ReactNode }) {
             <ShellLink href="/umowa-powierzenia">{copy(language, 'footer.dpa')}</ShellLink>
             <ShellLink href="/ranking">{copy(language, 'footer.ranking')}</ShellLink>
             {createElement('a', { href: 'mailto:support@sessly.pl', className: 'sessly-footer-link' }, 'support@sessly.pl')}
-            <Text style={styles.footerFine} testID="sessly-footer-note">
-              {copy(language, 'footer.note')}{' '}
-              <ShellLink href="/privacy#11" fine>{copy(language, 'footer.privacy')}</ShellLink>
-            </Text>
           </View>
         </View>
-        {createElement('div', {
-          'data-testid': 'sessly-locale-footer-slot',
-          dangerouslySetInnerHTML: {
-            __html: localeTriggerHtml(language, currency, { testId: 'sessly-locale-footer' }),
-          },
-        })}
-        <Text style={styles.footerCopy} testID="sessly-footer-copy">
-          <ShellLink href="/terms" fine>© 2026 Sessly</ShellLink>
+        <Text style={styles.footerNote} testID="sessly-footer-note">
+          {copy(language, 'footer.note')}{' '}
+          <ShellLink href="/privacy#11" fine>{copy(language, 'footer.privacy')}</ShellLink>
+        </Text>
+        <View style={styles.footerBottom}>
+          {createElement('div', {
+            'data-testid': 'sessly-locale-footer-slot',
+            dangerouslySetInnerHTML: {
+              __html: localeTriggerHtml(language, currency, { testId: 'sessly-locale-footer' }),
+            },
+          })}
+          <Text style={styles.footerCopy} testID="sessly-footer-copy">
+            <ShellLink href="/terms" fine>© 2026 Sessly</ShellLink>
+          </Text>
+        </View>
+        <Text style={styles.footerLegal} testID="sessly-footer-legal">
+          {COMPANY_IMPRINT}
         </Text>
       </View>
     </View>
@@ -304,9 +310,38 @@ const styles = StyleSheet.create({
   },
   footerGrid: { width: '100%', maxWidth: 1180, alignSelf: 'center', gap: 20 },
   footerCol: { gap: 8, alignItems: 'flex-start' },
-  footerCopy: { width: '100%', maxWidth: 1180, alignSelf: 'center', marginTop: 16, color: '#8b849c', fontSize: 12, fontWeight: '600' },
+  footerNote: {
+    width: '100%',
+    maxWidth: 1180,
+    alignSelf: 'center',
+    marginTop: 18,
+    color: '#5c5670',
+    fontWeight: '600',
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  footerBottom: {
+    width: '100%',
+    maxWidth: 1180,
+    alignSelf: 'center',
+    marginTop: 14,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+  },
+  footerCopy: { color: '#8b849c', fontSize: 12, fontWeight: '600', lineHeight: 18 },
+  footerLegal: {
+    width: '100%',
+    maxWidth: 1180,
+    alignSelf: 'center',
+    marginTop: 4,
+    color: '#8b849c',
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
   footerLink: { fontWeight: '800', color: '#16141f', fontSize: 15, minHeight: 32 },
-  footerFine: { marginTop: 12, color: '#5c5670', fontWeight: '600', fontSize: 13, lineHeight: 19 },
   footerFineLink: { fontWeight: '800', color: '#16141f', fontSize: 13 },
   page: { paddingTop: 22, paddingBottom: 28 },
   h1: { fontSize: 32, fontWeight: '800', letterSpacing: -0.6, color: '#16141f' },

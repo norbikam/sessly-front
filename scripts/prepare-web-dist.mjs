@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COMPANY_IMPRINT } from '../constants/companyImprint.ts';
 import { isHiddenCategory } from '../utils/categoryVisibility.ts';
 import { publishMarketplace } from './marketplace-page.mjs';
 import { headerHtml, sessionBootSnippet } from '../web-landing/header.js';
@@ -176,7 +177,8 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
     <footer>
       <div data-sessly-locale-slot data-locale-testid="sessly-locale-footer"></div>
       <a href="/terms" style="color:#8b849c;font-size:12px;font-weight:600;text-decoration:none;">© 2026 Sessly</a>
-      · <a href="mailto:support@sessly.pl">support@sessly.pl</a>
+      <p style="margin:4px 0 0;color:#8b849c;font-size:12px;font-weight:600;line-height:1.45;overflow-wrap:break-word;">${escapeHtml(COMPANY_IMPRINT)}</p>
+      <a href="mailto:support@sessly.pl">support@sessly.pl</a>
       <nav class="legal-links" aria-label="Dokumenty">
         <a href="/" data-i18n="footer.home">Strona główna</a>
         <a href="/privacy" data-i18n="footer.privacy">Prywatność</a>

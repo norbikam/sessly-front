@@ -63,6 +63,7 @@ import {
 } from '../../constants/legalUi';
 import { DPA_URL, PRICING_URL, PRIVACY_URL, TERMS_URL } from '../../constants/legalVersions';
 import { pageFill } from '@/constants/webPaper';
+import { APP_STORES_LIVE } from '../../constants/companyImprint';
 
 const STATUS_PL: Record<string, string> = {
   trialing: 'Okres próbny',
@@ -213,7 +214,7 @@ export default function BusinessSubscriptionScreen() {
       const status = (e as { response?: { status?: number } })?.response?.status;
       const raw = formatApiError(e, 'Nie udało się otworzyć płatności.');
       const friendly = status === 503
-        ? 'Płatność kartą w przeglądarce nie jest jeszcze włączona. Subskrypcję kupisz w aplikacji iOS lub Android. Kod rabatowy nie został zużyty.'
+        ? 'Płatność kartą w przeglądarce nie jest jeszcze włączona. Kod rabatowy nie został zużyty.'
         : raw;
       notify('Płatność', friendly);
     } finally {
@@ -295,7 +296,7 @@ export default function BusinessSubscriptionScreen() {
             {trialDays ? ` Nowa lokalizacja: ${trialDays} dni bez opłat.` : ''}
             {' '}Zmiana planu zaczyna się po końcu opłaconego okresu.
           </Text>
-          {Platform.OS === 'web' ? null : (
+          {APP_STORES_LIVE && Platform.OS !== 'web' ? (
             <View style={styles.storeLinks}>
               <TouchableOpacity onPress={() => Linking.openURL(IOS_STORE_URL)}>
                 <Text style={styles.storeLinkLight}>Otwórz w App Store</Text>
@@ -304,7 +305,7 @@ export default function BusinessSubscriptionScreen() {
                 <Text style={styles.storeLinkLight}>Otwórz w Google Play</Text>
               </TouchableOpacity>
             </View>
-          )}
+          ) : null}
           {!storeReady && Platform.OS !== 'web' ? (
             <Text style={styles.warn}>
               Brak kluczy RevenueCat w tym buildzie — dodaj EXPO_PUBLIC_REVENUECAT_IOS_KEY /
