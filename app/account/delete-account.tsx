@@ -18,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { SUPPORT_EMAIL } from '../../constants/config';
 import { Seo } from '../../components/Seo';
 import { confirm, notify } from '../../utils/notify';
+import { APP_STORES_LIVE } from '../../constants/companyImprint';
 import { DELETE_MEDICAL_NOTE, DELETE_OWNER_NOTE } from '../../constants/legalUi';
 import { isMedicalCategory } from '../../constants/legalVersions';
 import { pageFill } from '@/constants/webPaper';
@@ -95,13 +96,16 @@ export default function DeleteAccountScreen() {
           <Ionicons name="warning-outline" size={36} color="#DC2626" />
           <Text style={styles.heading}>To działanie jest nieodwracalne</Text>
           <Text style={styles.copy}>
-            Zgodnie z RODO i wymaganiami sklepów możesz usunąć konto w aplikacji. Po
+            Zgodnie z RODO możesz usunąć konto. Po
             usunięciu nie zalogujesz się tym samym adresem e-mail bez ponownej rejestracji.
           </Text>
 
           {isOwner ? (
             <Text style={styles.copy}>
-              {DELETE_OWNER_NOTE}{isMedicalCategory(user?.business?.category) ? ` ${DELETE_MEDICAL_NOTE}` : ''}
+              {APP_STORES_LIVE
+                ? DELETE_OWNER_NOTE
+                : 'Przed usunięciem możesz pobrać dane Salonu (Panel Salonu → Eksport).'}
+              {isMedicalCategory(user?.business?.category) ? ` ${DELETE_MEDICAL_NOTE}` : ''}
             </Text>
           ) : null}
           {isOwner ? (

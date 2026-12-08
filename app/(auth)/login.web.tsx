@@ -7,6 +7,8 @@ import { Seo } from '../../components/Seo';
 import { WebPage } from '../../components/web/WebShell';
 import { SocialAuthSection } from '../../components/auth/SocialAuthSection';
 import { useAuth } from '../../contexts/AuthContext';
+import { useLocale } from '../../contexts/LocaleContext';
+import { copy } from '../../web-landing/locale';
 import { getApiErrorPayload } from '../../api/errors';
 import { destinationAfterLogin } from '../../utils/destinationAfterLogin';
 import { consumeGoogleAuthError } from '../../utils/googleRedirect';
@@ -18,6 +20,8 @@ export default function WebLogin() {
   const nextRaw = Array.isArray(params.next) ? params.next[0] : params.next;
   const afterLogin = sanitizeInternalPath(nextRaw) || '/home';
   const { login } = useAuth();
+  const { language } = useLocale();
+  const text = (key: string) => copy(language, key);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
@@ -34,7 +38,7 @@ export default function WebLogin() {
 
   const submit = async () => {
     if (!username.trim() || !password) {
-      setError('Wpisz e-mail albo nazwę użytkownika i hasło.');
+      setError(text('login.missing'));
       return;
     }
     setLoading(true);
@@ -45,20 +49,20 @@ export default function WebLogin() {
     } catch (err: unknown) {
       const payload = getApiErrorPayload(err);
       setError(payload.code === 'EMAIL_NOT_VERIFIED'
-        ? 'Konto nie jest jeszcze aktywne. Sprawdź e-mail i wpisz kod.'
-        : payload.message || 'Nie udało się zalogować. Sprawdź dane i spróbuj ponownie.');
+        ? text('login.inactive')
+        : payload.message || text('login.failed'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <WebPage title="Zaloguj się" lede="Wracasz do wizyt, ulubionych i rezerwacji.">
-      <Seo title="Zaloguj się" description="Zaloguj się do Sessly, aby rezerwować wizyty i zarządzać kontem." path="/login" />
+    <WebPage title={text('login.title')} lede={text('login.lede')}>
+      <Seo title={text('login.title')} description={text('login.lede')} path="/login" />
       <View style={styles.card}>
         {error ? <Text testID="login-error" style={styles.error}>{error}</Text> : null}
         <Input
-          label="E-mail lub nazwa użytkownika"
+          label={text('login.user')}
           value={username}
           onChangeText={setUsername}
           autoCapitalize="none"
@@ -67,7 +71,7 @@ export default function WebLogin() {
           textContentType="username"
         />
         <Input
-          label="Hasło"
+          label={text('login.password')}
           value={password}
           onChangeText={setPassword}
           isPassword
@@ -75,11 +79,11 @@ export default function WebLogin() {
           onSubmitEditing={() => { void submit(); }}
         />
         <View style={styles.row}>
-          <Text style={styles.remember}>Zapamiętaj mnie</Text>
+          <Text style={styles.remember}>{text('login.remember')}</Text>
           <Pressable
             testID="remember-switch"
             accessibilityRole="switch"
-            accessibilityLabel="Zapamiętaj mnie"
+            accessibilityLabel={text('login.remember')}
             accessibilityState={{ checked: remember }}
             onPress={() => setRemember((value) => !value)}
             style={[styles.switchTrack, remember ? styles.switchOn : styles.switchOff]}
@@ -90,16 +94,16 @@ export default function WebLogin() {
           </Pressable>
         </View>
         <Button
-          title="Zaloguj się"
+          title={text('login.title')}
           onPress={() => { void submit(); }}
           loading={loading}
           style={{ backgroundColor: '#6d28d9' }}
           textStyle={{ color: '#fff' }}
         />
         <SocialAuthSection remember={remember} nextPath={afterLogin} />
-        <Link href="/forgot-password" style={styles.secondary}>Nie pamiętam hasła</Link>
+        <Link href="/forgot-password" style={styles.secondary}>{text('login.forgot')}</Link>
         <Pressable onPress={() => router.push('/register' as never)}>
-          <Text style={styles.secondary}>Nie masz konta? <Text style={styles.strong}>Załóż konto</Text></Text>
+          <Text style={styles.secondary}>{text('login.noAccount')} <Text style={styles.strong}>{text('login.register')}</Text></Text>
         </Pressable>
       </View>
     </WebPage>

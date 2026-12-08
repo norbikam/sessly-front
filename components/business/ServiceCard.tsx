@@ -17,6 +17,7 @@ export default function ServiceCard({ service, onBookClick }: ServiceCardProps) 
   const duration = service.duration_minutes;
   const price = formatServicePrice(service, currency, {
     individuallyPricedLabel: t('booking.individuallyPriced'),
+    fromLabel: t('price.from'),
   });
 
   return (

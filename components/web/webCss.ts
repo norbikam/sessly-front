@@ -69,6 +69,32 @@ html.sessly-menu-open body {
   padding-right: 16px !important;
   box-sizing: border-box !important;
 }
+[data-testid="sessly-nav-drawer"] > .sessly-frame {
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+[data-testid="sessly-nav-drawer"] .sessly-drawer-link {
+  border-radius: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+[data-testid="sessly-nav-drawer"] .sessly-drawer-link:hover,
+[data-testid="sessly-nav-drawer"] .sessly-drawer-link:focus-visible,
+[data-testid="sessly-nav-drawer"] a.sessly-link-on,
+[data-testid="sessly-nav-drawer"] a.sessly-link-on:hover,
+[data-testid="sessly-nav-drawer"] a.sessly-link-on:focus,
+[data-testid="sessly-nav-drawer"] a.sessly-link-on:active {
+  border-radius: 0 !important;
+  background: #f3eefe !important;
+}
 [data-testid="sessly-header"] {
   position: sticky !important;
   top: 0 !important;
@@ -135,7 +161,7 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
 [data-testid="sessly-settings-row"]:hover { background: #f7f4fc; }
 [data-testid="sessly-settings-row"]:active { background: #efeaf8; }
 [data-testid="sessly-appointments"] > a,
-[data-testid="sessly-notifications"] [role="button"] {
+[data-testid="sessly-notifications"] [role="button"]:not([data-testid="sessly-notifications-mark-all"]) {
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
@@ -181,14 +207,17 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
 @media (min-width: 768px) {
   [data-testid="sessly-footer-grid"] { grid-template-columns: 1fr 1fr; }
 }
-[data-testid="sessly-footer-copy"] {
-  width: min(1180px, 100%);
-  max-width: 1180px;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 16px;
-  padding-right: 16px;
-  box-sizing: border-box;
+[data-testid="sessly-footer-note"],
+[data-testid="sessly-footer-copy"],
+[data-testid="sessly-footer-legal"] {
+  width: min(1180px, 100%) !important;
+  max-width: 1180px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  box-sizing: border-box !important;
+  overflow-wrap: break-word;
 }
 [data-testid="sessly-footer-copy"] a {
   color: #8b849c !important;
@@ -200,6 +229,9 @@ html.sessly-menu-open [data-testid="sessly-nav-drawer"] {
   display: inline !important;
   min-height: 0 !important;
   height: auto !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #16141f !important;
 }
 [data-testid="sessly-shell"] a { color: inherit; text-decoration: none; }
 a.sessly-footer-link,

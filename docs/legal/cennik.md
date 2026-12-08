@@ -24,14 +24,13 @@ Wyszukiwanie salonów, rezerwacje, przypomnienia, ulubione i opinie są dla Klie
 
 ## Jak płacić
 
-- **W aplikacji mobilnej (App Store / Google Play)** — płatność obsługuje sklep z aplikacjami. **Obowiązuje cena brutto wyświetlona przez sklep przed zakupem** (może nieznacznie różnić się od ceny powyżej z powodu progów cenowych sklepu). Potwierdzenie zakupu i dokument sprzedaży wystawia sklep; zwroty rozpatruje sklep.
-- **Płatność bezpośrednia (karta, Stripe)** — jeśli jest dostępna w Panelu Salonu: obowiązuje cena z tego Cennika, Sessly wystawia fakturę VAT (KSeF).
+- **Płatność kartą na sessly.pl (Stripe)** — jeśli jest dostępna w Panelu Salonu: obowiązuje cena z tego Cennika, Sessly wystawia fakturę VAT (KSeF).
 
 ## Ważne informacje
 
 - Ceny dla firm podajemy netto + VAT; dla osób prowadzących jednoosobową działalność, które zawierają umowę na prawach konsumenta, wiążąca jest **cena brutto** (153,75 zł miesięcznie, 811,80 zł za 6 miesięcy, 1461,24 zł za 12 miesięcy).
-- Kody rabatowe: Sessly może udostępniać kody rabatowe na Subskrypcję. Warunki kodu (wysokość rabatu, plany, okres obowiązywania rabatu, termin ważności, limit użyć) są wskazane przy kodzie przed zakupem. Kod dotyczy jednej Lokalizacji, nie łączy się z innymi kodami i nie podlega wymianie na gotówkę. W aplikacji mobilnej rabaty realizuje sklep (kody promocyjne App Store / Google Play).
-- Jak anulować: App Store — Ustawienia → Twoje imię i nazwisko (Apple ID) → Subskrypcje; Google Play — Profil → Płatności i subskrypcje → Subskrypcje; płatność bezpośrednia — Panel Salonu → Subskrypcja lub support@sessly.pl. **Usunięcie aplikacji lub konta nie anuluje subskrypcji w sklepie.**
+- Kody rabatowe: Sessly może udostępniać kody rabatowe na Subskrypcję. Warunki kodu (wysokość rabatu, plany, okres obowiązywania rabatu, termin ważności, limit użyć) są wskazane przy kodzie przed zakupem. Kod dotyczy jednej Lokalizacji, nie łączy się z innymi kodami i nie podlega wymianie na gotówkę.
+- Jak anulować: Panel Salonu → Subskrypcja lub support@sessly.pl.
 - Opłat za rozpoczęty okres rozliczeniowy nie zwracamy, z wyjątkami wskazanymi w § 24 Regulaminu (m.in. prawo odstąpienia w ciągu 14 dni dla przedsiębiorców na prawach konsumenta).
 - O podwyżce ceny informujemy co najmniej **30 dni** wcześniej; możesz wtedy anulować subskrypcję bez kosztów.
 - Przy obniżkach cen podajemy również najniższą cenę z 30 dni przed obniżką.

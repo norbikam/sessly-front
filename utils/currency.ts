@@ -94,21 +94,29 @@ export function serviceHasListedPrice(
 export function formatServicePrice(
   service: PricedWithOptions | null | undefined,
   currency: AppCurrency,
-  options?: { preferPromo?: boolean; individuallyPricedLabel?: string; priceOnRequestLabel?: string },
+  options?: { preferPromo?: boolean; individuallyPricedLabel?: string; priceOnRequestLabel?: string; fromLabel?: string },
 ): string {
   const indicative = options?.individuallyPricedLabel || PRICE_ON_REQUEST;
   const onRequest = options?.priceOnRequestLabel || PRICE_ON_REQUEST;
+  const fromLabel = options?.fromLabel || 'od';
   if (!service) return onRequest;
   if (isIndividuallyPriced(service)) return indicative;
 
   const listed = activeOptions(service);
   if (listed.length > 0) {
-    const amounts = listed
-      .map((item) => getServicePrice(item, 'PLN', options))
+    const inSelected = listed
+      .map((item) => getServicePrice(item, currency, options))
       .filter((amount): amount is number => amount != null);
-    if (!amounts.length) return onRequest;
-    const lowest = Math.min(...amounts);
-    return `od ${formatMoney(lowest, 'PLN')}`;
+    if (inSelected.length) {
+      return `${fromLabel} ${formatMoney(Math.min(...inSelected), currency)}`;
+    }
+    if (currency !== 'PLN') {
+      const inPln = listed
+        .map((item) => getServicePrice(item, 'PLN', options))
+        .filter((amount): amount is number => amount != null);
+      if (inPln.length) return `${fromLabel} ${formatMoney(Math.min(...inPln), 'PLN')}`;
+    }
+    return onRequest;
   }
 
   const pln = getServicePrice(service, 'PLN', options);

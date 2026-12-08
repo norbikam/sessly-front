@@ -1,7 +1,9 @@
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RemoteImage as Image } from '../RemoteImage';
-import { pluralCount, SERVICE_FORMS } from '../../utils/plural';
+import { serviceWord } from '../../utils/plural';
+import { useLocale } from '../../contexts/LocaleContext';
+import { copy } from '../../web-landing/locale';
 
 export type SalonCardData = {
   name: string;
@@ -24,6 +26,7 @@ type Props = {
 };
 
 export function SalonCard({ salon, favorite, onToggleFavorite, featured = false, distance }: Props) {
+  const { language } = useLocale();
   const initial = (salon.name || '?').trim().charAt(0).toUpperCase();
   const place = [salon.address, salon.city].filter(Boolean).join(', ') || salon.city || '';
   return (
@@ -44,9 +47,9 @@ export function SalonCard({ salon, favorite, onToggleFavorite, featured = false,
           {salon.description ? <Text style={styles.desc} numberOfLines={2}>{salon.description}</Text> : null}
           {place ? <Text style={styles.addr} numberOfLines={1}>{distance ? `${distance} · ${place}` : place}</Text> : distance ? <Text style={styles.addr}>{distance}</Text> : null}
           {salon.servicesCount ? (
-            <Text style={styles.meta}>{pluralCount(salon.servicesCount, SERVICE_FORMS)}</Text>
+            <Text style={styles.meta}>{`${salon.servicesCount} ${serviceWord(salon.servicesCount, language)}`}</Text>
           ) : null}
-          <Text style={styles.cta}>Umów wizytę</Text>
+          <Text style={styles.cta}>{copy(language, 'landing.book')}</Text>
         </View>
       </Link>
       {onToggleFavorite ? (
@@ -57,7 +60,7 @@ export function SalonCard({ salon, favorite, onToggleFavorite, featured = false,
             onToggleFavorite();
           }}
           accessibilityRole="button"
-          accessibilityLabel={favorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+          accessibilityLabel={favorite ? copy(language, 'landing.favoriteRemove') : copy(language, 'landing.favoriteAdd')}
         >
           <Text style={[styles.heartIcon, favorite && styles.heartOn]}>{favorite ? '♥' : '♡'}</Text>
         </Pressable>

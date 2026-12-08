@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COMPANY_IMPRINT } from '../constants/companyImprint.ts';
 import { isHiddenCategory } from '../utils/categoryVisibility.ts';
 import { publishMarketplace } from './marketplace-page.mjs';
 import { headerHtml, sessionBootSnippet } from '../web-landing/header.js';
@@ -112,6 +113,17 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
   return `<!DOCTYPE html>
 <html lang="pl">
 <head>
+  <style>html.sessly-i18n-pending body{visibility:hidden}</style>
+  <script>
+    try {
+      var lang = localStorage.getItem('sessly_language');
+      if (lang === 'en' || lang === 'de') {
+        document.documentElement.lang = lang;
+        document.documentElement.classList.add('sessly-i18n-pending');
+      }
+      setTimeout(function () { document.documentElement.classList.remove('sessly-i18n-pending'); }, 2500);
+    } catch (e) {}
+  </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(title)} | Sessly</title>
@@ -163,16 +175,18 @@ function mdToHtmlDocument({ title, description, slug, markdown, extraFooter = ''
     <h1>${escapeHtml(title)}</h1>
     ${body}
     <footer>
+      <div data-sessly-locale-slot data-locale-testid="sessly-locale-footer"></div>
       <a href="/terms" style="color:#8b849c;font-size:12px;font-weight:600;text-decoration:none;">© 2026 Sessly</a>
-      · <a href="mailto:support@sessly.pl">support@sessly.pl</a>
+      <p style="margin:4px 0 0;color:#8b849c;font-size:12px;font-weight:600;line-height:1.45;overflow-wrap:break-word;">${escapeHtml(COMPANY_IMPRINT)}</p>
+      <a href="mailto:support@sessly.pl">support@sessly.pl</a>
       <nav class="legal-links" aria-label="Dokumenty">
-        <a href="/">Strona główna</a>
-        <a href="/privacy">Prywatność</a>
-        <a href="/terms">Regulamin</a>
-        <a href="/cennik">Cennik</a>
-        <a href="/umowa-powierzenia">Umowa powierzenia</a>
-        <a href="/ranking">Kolejność wyników</a>
-        <a href="/dla-firm">Dla firm</a>
+        <a href="/" data-i18n="footer.home">Strona główna</a>
+        <a href="/privacy" data-i18n="footer.privacy">Prywatność</a>
+        <a href="/terms" data-i18n="footer.terms">Regulamin</a>
+        <a href="/cennik" data-i18n="footer.pricing">Cennik</a>
+        <a href="/umowa-powierzenia" data-i18n="footer.dpa">Umowa powierzenia</a>
+        <a href="/ranking" data-i18n="footer.ranking">Kolejność wyników</a>
+        <a href="/dla-firm" data-i18n="footer.forBusiness">Dla firm</a>
       </nav>
     </footer>
   </div>

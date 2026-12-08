@@ -1,23 +1,26 @@
 /** One header for the static pages and the app shell. */
+import { applyDomLocale, copy, normalizeCurrency, normalizeLanguage, readWebLocale } from './locale.js';
+import { installLocalePicker, localeMenuHtml, openLocalePicker } from './localePicker.js';
+
 const CLIENT_NAV = [
-  { href: '/home', label: 'Szukaj' },
-  { href: '/map', label: 'Mapa' },
-  { href: '/favorites', label: 'Ulubione' },
-  { href: '/appointments', label: 'Wizyty' },
-  { href: '/dla-firm', label: 'Dla firm' },
+  { href: '/home', key: 'nav.search' },
+  { href: '/map', key: 'nav.map' },
+  { href: '/favorites', key: 'nav.favorites' },
+  { href: '/appointments', key: 'nav.appointments' },
+  { href: '/dla-firm', key: 'nav.forBusiness' },
 ];
 
 const OWNER_NAV = [
-  { href: '/business', label: 'Panel salonu' },
-  { href: '/business/schedule', label: 'Rezerwacje' },
-  { href: '/business/manage-services', label: 'Usługi' },
-  { href: '/business/staff', label: 'Personel' },
-  { href: '/business/subscription', label: 'Płatności' },
+  { href: '/business', key: 'nav.panel' },
+  { href: '/business/schedule', key: 'nav.bookings' },
+  { href: '/business/manage-services', key: 'nav.services' },
+  { href: '/business/staff', key: 'nav.staff' },
+  { href: '/business/subscription', key: 'nav.payments' },
 ];
 
 const STAFF_NAV = [
-  { href: '/business/staff-home', label: 'Mój grafik' },
-  { href: '/business/schedule', label: 'Kalendarz' },
+  { href: '/business/staff-home', key: 'nav.mySchedule' },
+  { href: '/business/schedule', key: 'nav.calendar' },
 ];
 
 function escapeHtml(value) {
@@ -81,73 +84,83 @@ function linkHtml(href, label, pathname, className) {
   return `<a class="${className}${on}" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
 }
 
-function authWide() {
-  return `<span class="sessly-guest"><a class="sessly-btn-secondary" href="/login">Zaloguj się</a><a class="sessly-cta" href="/register">Załóż konto</a></span>`;
+function text(language, key, vars) {
+  return copy(language, key, vars);
 }
 
-function authDrawer() {
+function authWide(language) {
+  return `<span class="sessly-guest"><a class="sessly-btn-secondary" href="/login">${escapeHtml(text(language, 'nav.signIn'))}</a><a class="sessly-cta" href="/register">${escapeHtml(text(language, 'nav.register'))}</a></span>`;
+}
+
+function authDrawer(language) {
   return `<div class="sessly-auth sessly-guest">
-    <a class="sessly-btn-secondary" href="/login">Zaloguj się</a>
-    <a class="sessly-btn-primary" href="/register">Załóż konto</a>
+    <a class="sessly-btn-secondary" href="/login">${escapeHtml(text(language, 'nav.signIn'))}</a>
+    <a class="sessly-btn-primary" href="/register">${escapeHtml(text(language, 'nav.register'))}</a>
   </div>`;
 }
 
 export function headerHtml(state) {
+  const language = normalizeLanguage(state.language) || 'pl';
+  const currency = normalizeCurrency(state.currency) || 'PLN';
   const pathname = pathOf(state.pathname);
   const user = state.user && !state.loading ? state.user : null;
   const items = navFor(user);
-  const wide = items.map((item) => linkHtml(item.href, item.label, pathname, 'sessly-link')).join('');
-  const drawer = items.map((item) => linkHtml(item.href, item.label, pathname, 'sessly-drawer-link')).join('');
+  const wide = items.map((item) => linkHtml(item.href, text(language, item.key), pathname, 'sessly-link')).join('');
+  const drawer = items.map((item) => linkHtml(item.href, text(language, item.key), pathname, 'sessly-drawer-link')).join('');
   const brandHref = user ? panelHome(user) : '/';
-  let accountWide = authWide();
-  let accountDrawer = authDrawer();
+  const localeRow = localeMenuHtml(language, currency, 'sessly-drawer-link sessly-locale-menu');
+  let accountWide = authWide(language);
+  let accountDrawer = authDrawer(language);
   if (user) {
-      const name = user.first_name || user.username || 'Konto';
+      const name = user.first_name || user.username || text(language, 'nav.account');
       const safeName = escapeHtml(name);
       const unread = Number(state.unread) || 0;
-      const bell = unread > 0 ? `Powiadomienia (${unread > 9 ? '9+' : unread})` : 'Powiadomienia';
+      const bell = unread > 0
+        ? text(language, 'nav.notificationsCount', { count: unread > 9 ? '9+' : unread })
+        : text(language, 'nav.notifications');
       const avatar = user.avatar_url
         ? `<img class="sessly-avatar" src="${escapeHtml(user.avatar_url)}" alt="" />`
         : `<span class="sessly-avatar sessly-avatar-letter">${escapeHtml((name[0] || '?').toUpperCase())}</span>`;
       accountWide = `
         <a class="sessly-link" href="/account/notifications">${escapeHtml(bell)}</a>
         <span class="sessly-account">
-          <button type="button" class="sessly-account-btn" data-sessly-account aria-expanded="false" aria-label="Menu konta">
+          <button type="button" class="sessly-account-btn" data-sessly-account aria-expanded="false" aria-label="${escapeHtml(text(language, 'nav.accountMenu'))}">
             ${avatar}<span class="sessly-account-name">${safeName}</span>
           </button>
           <span class="sessly-account-menu" data-sessly-account-menu hidden>
-            ${linkHtml('/account', 'Konto', pathname, 'sessly-menu-link')}
-            ${linkHtml('/account/preferences', 'Ustawienia', pathname, 'sessly-menu-link')}
-            ${linkHtml('/account/edit-profile', 'Edytuj profil', pathname, 'sessly-menu-link')}
-            <button type="button" class="sessly-menu-link sessly-menu-danger" data-sessly-signout>Wyloguj się</button>
+            ${linkHtml('/account', text(language, 'nav.account'), pathname, 'sessly-menu-link')}
+            ${linkHtml('/account/preferences', text(language, 'nav.settings'), pathname, 'sessly-menu-link')}
+            ${linkHtml('/account/edit-profile', text(language, 'nav.editProfile'), pathname, 'sessly-menu-link')}
+            ${localeMenuHtml(language, currency, 'sessly-menu-link sessly-locale-menu')}
+            <button type="button" class="sessly-menu-link sessly-menu-danger" data-sessly-signout>${escapeHtml(text(language, 'nav.signOut'))}</button>
           </span>
         </span>`;
       accountDrawer = `
         <div class="sessly-drawer-account">
-          ${linkHtml('/account', 'Konto', pathname, 'sessly-drawer-link')}
-          ${linkHtml('/account/notifications', 'Powiadomienia', pathname, 'sessly-drawer-link')}
-          ${linkHtml('/account/preferences', 'Ustawienia', pathname, 'sessly-drawer-link')}
+          ${linkHtml('/account', text(language, 'nav.account'), pathname, 'sessly-drawer-link')}
+          ${linkHtml('/account/notifications', text(language, 'nav.notifications'), pathname, 'sessly-drawer-link')}
+          ${linkHtml('/account/preferences', text(language, 'nav.settings'), pathname, 'sessly-drawer-link')}
         </div>
         <div class="sessly-auth">
-          <button type="button" class="sessly-btn-secondary sessly-signout" data-sessly-signout>Wyloguj się</button>
+          <button type="button" class="sessly-btn-secondary sessly-signout" data-sessly-signout>${escapeHtml(text(language, 'nav.signOut'))}</button>
         </div>`;
   }
   return `
     <div class="sessly-frame sessly-header-inner" data-testid="sessly-header-inner">
-      <a class="sessly-brand" href="${escapeHtml(brandHref)}" aria-label="Sessly, strona główna">
+      <a class="sessly-brand" href="${escapeHtml(brandHref)}" aria-label="${escapeHtml(text(language, 'nav.home'))}">
         <img src="/brand/sessly-mark.png" alt="" width="32" height="32" />
         <span>Sessly</span>
       </a>
-      <nav class="sessly-nav" data-testid="sessly-nav-wide" aria-label="Główne">
+      <nav class="sessly-nav" data-testid="sessly-nav-wide" aria-label="${escapeHtml(text(language, 'nav.main'))}">
         ${wide}${accountWide}
       </nav>
-      <button type="button" class="sessly-burger" data-testid="sessly-nav-toggle" aria-expanded="false" aria-label="Otwórz menu">
+      <button type="button" class="sessly-burger" data-testid="sessly-nav-toggle" aria-expanded="false" aria-label="${escapeHtml(text(language, 'nav.menuOpen'))}">
         <span data-sessly-burger-icon aria-hidden="true">☰</span>
       </button>
     </div>
     <div class="sessly-drawer" data-testid="sessly-nav-drawer" hidden>
       <div class="sessly-frame sessly-drawer-inner">
-        ${drawer}${accountDrawer}
+        ${drawer}${localeRow}${accountDrawer}
       </div>
     </div>`;
 }
@@ -177,7 +190,8 @@ function setMenu(root, open) {
   }
   if (button) {
     button.setAttribute('aria-expanded', open ? 'true' : 'false');
-    button.setAttribute('aria-label', open ? 'Zamknij menu' : 'Otwórz menu');
+    const language = normalizeLanguage(root.dataset.language) || readWebLocale().language;
+    button.setAttribute('aria-label', open ? text(language, 'nav.menuClose') : text(language, 'nav.menuOpen'));
   }
   if (icon) icon.textContent = open ? '✕' : '☰';
   setScrollLock(open);
@@ -196,6 +210,12 @@ export function bindSesslyHeader(root, actions = {}) {
   const onClick = (event) => {
     const target = event.target instanceof Element ? event.target : event.target?.parentElement;
     if (!target) return;
+    if (target.closest('[data-sessly-locale-open]')) {
+      event.preventDefault();
+      event.stopPropagation();
+      openLocalePicker();
+      return;
+    }
     if (target.closest('[data-testid="sessly-nav-toggle"]')) {
       event.preventDefault();
       event.stopPropagation();
@@ -271,6 +291,23 @@ function readStoredState() {
   return { pathname: location.pathname, user, loading: false, unread: 0 };
 }
 
+function headerState() {
+  const locale = readWebLocale();
+  return { ...readStoredState(), language: locale.language, currency: locale.currency };
+}
+
+export function repaintStaticHeader() {
+  if (typeof document === 'undefined') return;
+  const host = document.getElementById('sessly-header-root');
+  if (!host) return;
+  const open = host.dataset.menuOpen === 'true';
+  const state = headerState();
+  host.dataset.language = state.language;
+  host.innerHTML = headerHtml(state);
+  applyDomLocale(document, state.language);
+  if (open) setMenu(host, true);
+}
+
 function bootStatic() {
   if (typeof document === 'undefined') return;
   const host = document.getElementById('sessly-header-root');
@@ -278,8 +315,13 @@ function bootStatic() {
   host.dataset.sesslyMounted = '1';
   host.setAttribute('data-testid', 'sessly-header');
   host.className = 'sessly-header';
-  if (!document.documentElement.lang) document.documentElement.lang = 'pl';
-  host.innerHTML = headerHtml(readStoredState());
+  const state = headerState();
+  host.dataset.language = state.language;
+  host.innerHTML = headerHtml(state);
+  applyDomLocale(document, state.language);
+  if (!document.getElementById('sessly-catalog')) {
+    document.documentElement.classList.remove('sessly-i18n-pending');
+  }
   bindSesslyHeader(host, {
     onSignOut() {
       try {
@@ -296,4 +338,6 @@ function bootStatic() {
 if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootStatic);
   else bootStatic();
+  window.addEventListener('sessly-locale', repaintStaticHeader);
+  installLocalePicker();
 }
