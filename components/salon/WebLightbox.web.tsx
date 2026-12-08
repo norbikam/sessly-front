@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useLocale } from '../../contexts/LocaleContext';
 import type { LightboxImage } from './lightboxTypes';
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export function WebLightbox({ images, index, onClose, onIndex, onReport }: Props) {
+  const { t } = useLocale();
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
@@ -93,7 +95,7 @@ export function WebLightbox({ images, index, onClose, onIndex, onReport }: Props
         ) : null}
         {onReport ? (
           <button type="button" className="sessly-lightbox-report" onClick={() => onReport(image)}>
-            Zgłoś
+            {t('business.report')}
           </button>
         ) : null}
       </div>

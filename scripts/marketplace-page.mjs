@@ -112,6 +112,7 @@ function formatPlan(plan) {
     net: formatPl(net),
     gross: formatPl(gross),
     trial: `${trialDays} dni za darmo`,
+    trialDays,
   };
 }
 
@@ -235,13 +236,10 @@ function categoriesHtml(categories) {
   return visibleCategories(categories).map((category) => {
     const slug = safeSlug(category.value);
     if (!slug) return '';
-    const meta = category.count > 0
-      ? `<span class="cat-meta">${escapeHtml(polishCount(category.count, 'salon', 'salony', 'salonów'))}</span>`
-      : '';
     return `<a class="cat" href="/category/${escapeHtml(slug)}" data-category="${escapeHtml(slug)}">
       <span class="cat-icon">${icon(slug)}</span>
       <span class="cat-label">${escapeHtml(category.label)}</span>
-      ${meta}
+      ${category.count > 0 ? `<span class="cat-meta" data-count="${category.count}" data-count-kind="salon">${escapeHtml(polishCount(category.count, 'salon', 'salony', 'salonów'))}</span>` : ''}
     </a>`;
   }).join('');
 }
@@ -374,6 +372,9 @@ export async function publishMarketplace(dist, landingDir) {
     .replaceAll('@@RESULTS@@', resultsHtml(cards))
     .replaceAll('@@MAP@@', mapHtml(cards))
     .replaceAll('@@BIZ_TEXT@@', escapeHtml(biz))
+    .replaceAll('@@NET@@', escapeHtml(plan.net))
+    .replaceAll('@@GROSS@@', escapeHtml(plan.gross))
+    .replaceAll('@@TRIAL_DAYS@@', escapeHtml(String(plan.trialDays || 90)))
     .replaceAll('@@CATALOG@@', jsonScript({
       apiBase: catalog.api,
       businesses: cards,
@@ -390,7 +391,8 @@ export async function publishMarketplace(dist, landingDir) {
   let firms = firmTemplate
     .replaceAll('@@NET@@', escapeHtml(plan.net))
     .replaceAll('@@GROSS@@', escapeHtml(plan.gross))
-    .replaceAll('@@TRIAL@@', escapeHtml(plan.trial));
+    .replaceAll('@@TRIAL@@', escapeHtml(plan.trial))
+    .replaceAll('@@TRIAL_DAYS@@', escapeHtml(String(plan.trialDays || 90)));
   if (firms.includes('@@')) throw new Error('Dla firm template still has unresolved tokens.');
   if (/fonts\.googleapis\.com|99 zł|3 miesiące/.test(`${html}\n${firms}`)) {
     throw new Error('Homepage still references Google fonts, 99 zł, or 3 miesiące.');
@@ -404,6 +406,8 @@ export async function publishMarketplace(dist, landingDir) {
   fs.copyFileSync(path.join(landingDir, 'catalogPaint.js'), path.join(assets, 'catalogPaint.js'));
   fs.copyFileSync(path.join(landingDir, 'menu.js'), path.join(assets, 'menu.js'));
   fs.copyFileSync(path.join(landingDir, 'header.js'), path.join(assets, 'header.js'));
+  fs.copyFileSync(path.join(landingDir, 'locale.js'), path.join(assets, 'locale.js'));
+  fs.copyFileSync(path.join(landingDir, 'localePicker.js'), path.join(assets, 'localePicker.js'));
   fs.copyFileSync(path.join(landingDir, 'chrome.css'), path.join(assets, 'chrome.css'));
   fs.copyFileSync(path.join(landingDir, 'fonts.css'), path.join(assets, 'fonts.css'));
   fs.cpSync(path.join(landingDir, 'fonts'), path.join(assets, 'fonts'), { recursive: true });

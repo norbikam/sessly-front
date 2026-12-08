@@ -3,6 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>html.sessly-i18n-pending body{visibility:hidden}</style>
+  <script>
+    try {
+      var lang = localStorage.getItem('sessly_language');
+      if (lang === 'en' || lang === 'de') {
+        document.documentElement.lang = lang;
+        document.documentElement.classList.add('sessly-i18n-pending');
+      }
+      setTimeout(function () { document.documentElement.classList.remove('sessly-i18n-pending'); }, 2500);
+    } catch (e) {}
+  </script>
   <title>Sessly dla firm — rezerwacje dla salonów beauty | SESSLY sp. z o.o.</title>
   <meta name="description" content="Panel Sessly dla salonów beauty i wellness. @@TRIAL@@, potem @@NET@@ zł netto / mc za lokalizację (@@GROSS@@ zł brutto)." />
   <meta name="robots" content="index,follow" />
@@ -129,6 +140,9 @@
     .foot-note { margin: 18px 0 0; color: #5c5670; font-size: 13px; line-height: 1.45; font-weight: 600; overflow-wrap: break-word; }
     .foot-note a { display: inline; min-height: 0; color: var(--ink); font-weight: 800; font-size: 13px; text-decoration: none; }
     .foot-copy { margin: 14px 0 0; font-size: 12px; font-weight: 600; color: #8b849c; line-height: 1.45; }
+    .foot-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 14px; }
+    .foot-bottom .foot-copy { margin: 0; }
+    .foot-bottom .sessly-locale-trigger { margin-top: 0; }
     .foot-copy a { color: inherit; font-weight: 600; text-decoration: none; min-height: 0; display: inline; }
     .foot-legal { margin: 4px 0 0; color: #8b849c; font-size: 12px; font-weight: 600; line-height: 1.45; overflow-wrap: break-word; }
     .foot a { color: var(--ink); font-weight: 800; text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
@@ -166,27 +180,27 @@
   </style>
 </head>
 <body>
-  <a class="skip" href="#oferta">Przejdź do oferty</a>
+  <a class="skip" href="#oferta" data-i18n="firm.skip">Przejdź do oferty</a>
   <div id="sessly-header-root"></div>
   <main id="oferta">
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <h1>Sessly dla salonów</h1>
-          <p class="lede">
+          <h1 data-i18n="firm.title">Sessly dla salonów</h1>
+          <p class="lede" data-i18n="firm.lede">
             Klienci umawiają się online, a salon prowadzi grafik, usługi i personel w jednym miejscu —
             w przeglądarce. Sessly jest oprogramowaniem do rezerwacji. Zabiegi wykonują niezależne salony.
           </p>
         </div>
         <article class="price-card">
-          <p class="eyebrow">Subskrypcja lokalizacji</p>
-          <p class="amount">@@NET@@ zł <small>netto / mc</small></p>
-          <p class="gross">@@GROSS@@ zł brutto za lokalizację</p>
-          <p class="trial">@@TRIAL@@, za każdą lokalizację.</p>
-          <p class="note">Po 90 dniach płacisz kartą na sessly.pl (Stripe).</p>
+          <p class="eyebrow" data-i18n="firm.eyebrow">Subskrypcja lokalizacji</p>
+          <p class="amount">@@NET@@ zł <small data-i18n="firm.netUnit">netto / mc</small></p>
+          <p class="gross">@@GROSS@@ zł <span data-i18n="firm.gross">brutto za lokalizację</span></p>
+          <p class="trial" data-i18n="firm.trial" data-trial-days="@@TRIAL_DAYS@@">@@TRIAL@@, za każdą lokalizację.</p>
+          <p class="note" data-i18n="firm.note">Po 90 dniach płacisz kartą na sessly.pl (Stripe).</p>
           <div class="actions">
-            <a class="btn light" href="/register?role=business">Załóż konto salonu</a>
-            <a class="link" href="/login" style="color:#fff">Mam konto</a>
+            <a class="btn light" href="/register?role=business" data-i18n="firm.register">Załóż konto salonu</a>
+            <a class="link" href="/login" style="color:#fff" data-i18n="firm.haveAccount">Mam konto</a>
           </div>
         </article>
       </div>
@@ -194,19 +208,19 @@
 
     <section class="section">
       <div class="wrap">
-        <h2>Co obejmuje panel</h2>
+        <h2 data-i18n="firm.includes">Co obejmuje panel</h2>
         <div class="tiles" style="margin-top:14px">
           <article class="tile">
-            <h3>Dla klientów</h3>
-            <p>Wizytówka salonu, cennik i rezerwacja terminu bez telefonowania.</p>
+            <h3 data-i18n="firm.forClients">Dla klientów</h3>
+            <p data-i18n="firm.forClientsBody">Wizytówka salonu, cennik i rezerwacja terminu bez telefonowania.</p>
           </article>
           <article class="tile">
-            <h3>Dla salonu</h3>
-            <p>Lokalizacje, usługi, personel, godziny otwarcia i kalendarz wizyt.</p>
+            <h3 data-i18n="firm.forSalon">Dla salonu</h3>
+            <p data-i18n="firm.forSalonBody">Lokalizacje, usługi, personel, godziny otwarcia i kalendarz wizyt.</p>
           </article>
           <article class="tile">
-            <h3>W przeglądarce</h3>
-            <p>Ten sam panel salonu na sessly.pl — grafik, usługi i rezerwacje.</p>
+            <h3 data-i18n="firm.online">W przeglądarce</h3>
+            <p data-i18n="firm.onlineBody">Ten sam panel salonu na sessly.pl — grafik, usługi i rezerwacje.</p>
           </article>
         </div>
       </div>
@@ -214,22 +228,22 @@
 
     <section class="section" style="padding-top:0">
       <div class="wrap">
-        <h2>Jak zacząć</h2>
+        <h2 data-i18n="firm.start">Jak zacząć</h2>
         <div class="steps" style="margin-top:14px">
           <article class="step">
             <span>1</span>
-            <h3>Konto firmy</h3>
-            <p>Rejestracja na dane firmy. NIP uzupełnia nazwę i adres z rejestru.</p>
+            <h3 data-i18n="firm.step1">Konto firmy</h3>
+            <p data-i18n="firm.step1Body">Rejestracja na dane firmy. NIP uzupełnia nazwę i adres z rejestru.</p>
           </article>
           <article class="step">
             <span>2</span>
-            <h3>Wizytówka</h3>
-            <p>Dodaj lokalizację, usługi i osoby, które przyjmują klientów.</p>
+            <h3 data-i18n="firm.step2">Wizytówka</h3>
+            <p data-i18n="firm.step2Body">Dodaj lokalizację, usługi i osoby, które przyjmują klientów.</p>
           </article>
           <article class="step">
             <span>3</span>
-            <h3>Rezerwacje</h3>
-            <p>Po weryfikacji firmy klienci widzą salon w wyszukiwarce Sessly.</p>
+            <h3 data-i18n="firm.step3">Rezerwacje</h3>
+            <p data-i18n="firm.step3Body">Po weryfikacji firmy klienci widzą salon w wyszukiwarce Sessly.</p>
           </article>
         </div>
       </div>
@@ -238,23 +252,26 @@
   <footer class="site-footer" data-testid="sessly-footer">
     <div class="wrap">
     <div class="foot">
-      <nav aria-label="Produkt">
-        <a href="/map">Mapa salonów</a>
-        <a href="/dla-firm">Dla firm</a>
-        <a class="sessly-guest" href="/login">Zaloguj się</a>
-        <a class="sessly-guest" href="/register">Załóż konto</a>
+      <nav data-i18n-aria="footer.product" aria-label="Produkt">
+        <a href="/map" data-i18n="footer.map">Mapa salonów</a>
+        <a href="/dla-firm" data-i18n="footer.forBusiness">Dla firm</a>
+        <a class="sessly-guest" href="/login" data-i18n="nav.signIn">Zaloguj się</a>
+        <a class="sessly-guest" href="/register" data-i18n="nav.register">Załóż konto</a>
       </nav>
-      <nav aria-label="Informacje prawne">
-        <a href="/privacy">Polityka prywatności</a>
-        <a href="/terms">Regulamin</a>
-        <a href="/cennik">Cennik</a>
-        <a href="/umowa-powierzenia">Umowa powierzenia</a>
-        <a href="/ranking">Kolejność wyników</a>
+      <nav data-i18n-aria="footer.legal" aria-label="Informacje prawne">
+        <a href="/privacy" data-i18n="footer.privacy">Polityka prywatności</a>
+        <a href="/terms" data-i18n="footer.terms">Regulamin</a>
+        <a href="/cennik" data-i18n="footer.pricing">Cennik</a>
+        <a href="/umowa-powierzenia" data-i18n="footer.dpa">Umowa powierzenia</a>
+        <a href="/ranking" data-i18n="footer.ranking">Kolejność wyników</a>
         <a href="mailto:support@sessly.pl">support@sessly.pl</a>
       </nav>
     </div>
-    <p class="foot-note">Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap. <a href="/privacy#11">Polityka prywatności</a></p>
-    <p class="foot-copy"><a href="/terms">© 2026 Sessly</a></p>
+    <p class="foot-note"><span data-i18n="footer.note">Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap.</span> <a href="/privacy#11" data-i18n="footer.privacy">Polityka prywatności</a></p>
+    <div class="foot-bottom">
+      <div data-sessly-locale-slot data-locale-testid="sessly-locale-footer"></div>
+      <p class="foot-copy"><a href="/terms">© 2026 Sessly</a></p>
+    </div>
     <p class="foot-legal">SESSLY sp. z o.o., ul. Wileńska 39 Box 99, 76-200 Słupsk · KRS 0001228185 · Sąd Rejonowy Gdańsk-Północ w Gdańsku, VIII Wydział Gospodarczy KRS · NIP 8393264130 · REGON 544267740 · kapitał zakładowy 5 000,00 zł</p>
     </div>
   </footer>

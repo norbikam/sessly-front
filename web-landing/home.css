@@ -789,6 +789,15 @@ a.btn.btn-on-dark:focus {
   text-decoration: none;
 }
 .site-footer .foot-copy { margin: 14px 0 0; font-size: 12px; font-weight: 600; line-height: 1.45; color: #8b849c; }
+.foot-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 14px;
+}
+.foot-bottom .foot-copy { margin: 0; }
+.foot-bottom .sessly-locale-trigger { margin-top: 0; }
 .foot-copy a { color: inherit; font-weight: 600; text-decoration: none; min-height: 0; }
 .site-footer .foot-legal {
   margin: 4px 0 0;

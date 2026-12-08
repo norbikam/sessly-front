@@ -4,6 +4,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationsContext';
 import { bindSesslyHeader, closeSesslyMenu, headerHtml, isSpaPath } from '../../web-landing/header';
+import { copy } from '../../web-landing/locale';
+import { localeTriggerHtml, setLocaleActions } from '../../web-landing/localePicker';
+import { useLocale } from '../../contexts/LocaleContext';
 import { COMPANY_IMPRINT } from '../../constants/companyImprint';
 import { WEB_PAGE_BACKGROUND } from '../../constants/webPaper';
 import { WEB_CSS } from './webCss';
@@ -34,7 +37,6 @@ function useWebAssets(pathname: string) {
       link.href = '/marketplace/chrome.css';
       document.head.appendChild(link);
     }
-    if (!document.documentElement.lang) document.documentElement.lang = 'pl';
   }, []);
 
   useEffect(() => {
@@ -82,14 +84,27 @@ export function WebShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   useWebAssets(pathname);
   const { user, isLoggedIn, isLoading, logout } = useAuth();
+  const { language, currency, setLanguage, setCurrency } = useLocale();
   const { unreadCount } = useNotifications();
   const signOutRef = useRef(logout);
   const routerRef = useRef(router);
+  const localeRef = useRef({ setLanguage, setCurrency });
   const headerRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     signOutRef.current = logout;
     routerRef.current = router;
-  }, [logout, router]);
+    localeRef.current = { setLanguage, setCurrency };
+    setLocaleActions({
+      onLocale: (patch) => {
+        if (patch.language === 'pl' || patch.language === 'en' || patch.language === 'de') {
+          void localeRef.current.setLanguage(patch.language);
+        }
+        if (patch.currency === 'PLN' || patch.currency === 'EUR') {
+          void localeRef.current.setCurrency(patch.currency);
+        }
+      },
+    });
+  }, [logout, router, setLanguage, setCurrency]);
   useEffect(() => {
     closeSesslyMenu(headerRef.current);
   }, [pathname]);
@@ -120,43 +135,53 @@ export function WebShell({ children }: { children: ReactNode }) {
             user: isLoggedIn ? user : null,
             loading: isLoading && !isLoggedIn,
             unread: unreadCount,
+            language,
+            currency,
           }),
         },
       })}
       <View style={styles.main} testID="sessly-main">{children}</View>
       <View style={styles.footer} testID="sessly-footer">
         <View style={styles.footerGrid} testID="sessly-footer-grid">
-          <View style={styles.footerCol} accessibilityLabel="Produkt">
-            <ShellLink href="/map">Mapa salonów</ShellLink>
-            <ShellLink href="/dla-firm">Dla firm</ShellLink>
+          <View style={styles.footerCol} accessibilityLabel={copy(language, 'footer.product')}>
+            <ShellLink href="/map">{copy(language, 'footer.map')}</ShellLink>
+            <ShellLink href="/dla-firm">{copy(language, 'footer.forBusiness')}</ShellLink>
             {isLoggedIn ? (
               <>
-                <ShellLink href="/account">Konto</ShellLink>
-                <ShellLink href="/account/preferences">Ustawienia</ShellLink>
+                <ShellLink href="/account">{copy(language, 'footer.account')}</ShellLink>
+                <ShellLink href="/account/preferences">{copy(language, 'footer.settings')}</ShellLink>
               </>
             ) : (
               <>
-                <ShellLink href="/login">Zaloguj się</ShellLink>
-                <ShellLink href="/register">Załóż konto</ShellLink>
+                <ShellLink href="/login">{copy(language, 'nav.signIn')}</ShellLink>
+                <ShellLink href="/register">{copy(language, 'nav.register')}</ShellLink>
               </>
             )}
           </View>
-          <View style={styles.footerCol} accessibilityLabel="Informacje prawne">
-            <ShellLink href="/privacy">Polityka prywatności</ShellLink>
-            <ShellLink href="/terms">Regulamin</ShellLink>
-            <ShellLink href="/cennik">Cennik</ShellLink>
-            <ShellLink href="/umowa-powierzenia">Umowa powierzenia</ShellLink>
-            <ShellLink href="/ranking">Kolejność wyników</ShellLink>
+          <View style={styles.footerCol} accessibilityLabel={copy(language, 'footer.legal')}>
+            <ShellLink href="/privacy">{copy(language, 'footer.privacy')}</ShellLink>
+            <ShellLink href="/terms">{copy(language, 'footer.terms')}</ShellLink>
+            <ShellLink href="/cennik">{copy(language, 'footer.pricing')}</ShellLink>
+            <ShellLink href="/umowa-powierzenia">{copy(language, 'footer.dpa')}</ShellLink>
+            <ShellLink href="/ranking">{copy(language, 'footer.ranking')}</ShellLink>
             {createElement('a', { href: 'mailto:support@sessly.pl', className: 'sessly-footer-link' }, 'support@sessly.pl')}
           </View>
         </View>
         <Text style={styles.footerNote} testID="sessly-footer-note">
-          Sessly używa wyłącznie niezbędnej pamięci przeglądarki — do utrzymania logowania, zapamiętania języka i ochrony przed nadużyciami. Nie używamy cookies analitycznych ani reklamowych. Mapa jest pobierana z serwerów OpenStreetMap.{' '}
-          <ShellLink href="/privacy#11" fine>Polityka prywatności</ShellLink>
+          {copy(language, 'footer.note')}{' '}
+          <ShellLink href="/privacy#11" fine>{copy(language, 'footer.privacy')}</ShellLink>
         </Text>
-        <Text style={styles.footerCopy} testID="sessly-footer-copy">
-          <ShellLink href="/terms" fine>© 2026 Sessly</ShellLink>
-        </Text>
+        <View style={styles.footerBottom}>
+          {createElement('div', {
+            'data-testid': 'sessly-locale-footer-slot',
+            dangerouslySetInnerHTML: {
+              __html: localeTriggerHtml(language, currency, { testId: 'sessly-locale-footer' }),
+            },
+          })}
+          <Text style={styles.footerCopy} testID="sessly-footer-copy">
+            <ShellLink href="/terms" fine>© 2026 Sessly</ShellLink>
+          </Text>
+        </View>
         <Text style={styles.footerLegal} testID="sessly-footer-legal">
           {COMPANY_IMPRINT}
         </Text>
@@ -295,7 +320,17 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
   },
-  footerCopy: { width: '100%', maxWidth: 1180, alignSelf: 'center', marginTop: 14, color: '#8b849c', fontSize: 12, fontWeight: '600', lineHeight: 18 },
+  footerBottom: {
+    width: '100%',
+    maxWidth: 1180,
+    alignSelf: 'center',
+    marginTop: 14,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+  },
+  footerCopy: { color: '#8b849c', fontSize: 12, fontWeight: '600', lineHeight: 18 },
   footerLegal: {
     width: '100%',
     maxWidth: 1180,

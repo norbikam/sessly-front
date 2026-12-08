@@ -7,8 +7,10 @@ import { getUserAppointments } from '../../api/appointments';
 import CityField from '../search/CityField';
 import { useAuth } from '../../contexts/AuthContext';
 import { Seo } from '../Seo';
-import { categoryLabel, visibleCategories } from '../../utils/categories';
-import { pluralCount, FIRM_FORMS } from '../../utils/plural';
+import { visibleCategories } from '../../utils/categories';
+import { firmWord } from '../../utils/plural';
+import { categoryName, copy } from '../../web-landing/locale';
+import { useLocale } from '../../contexts/LocaleContext';
 import { recordCityPick } from '../../utils/popularCities';
 import { SalonCard, salonCardFromBusiness } from './SalonCard';
 import { WebPage } from './WebShell';
@@ -30,6 +32,8 @@ const FALLBACK: BusinessCategory[] = [
 
 export function WebHome() {
   const { user, isLoggedIn, isLoading } = useAuth();
+  const { language } = useLocale();
+  const text = (key: string, vars?: Record<string, string | number>) => copy(language, key, vars);
   const [query, setQuery] = useState('');
   const [city, setCity] = useState('');
   const [category, setCategory] = useState('');
@@ -108,14 +112,19 @@ export function WebHome() {
   }, [applied, businesses, latitude, longitude]);
 
   const firstName = user?.first_name;
-  const title = !isLoading && isLoggedIn && firstName ? `Cześć, ${firstName}` : 'Umów wizytę';
+  const title = !isLoading && isLoggedIn && firstName
+    ? text('landing.helloName', { name: firstName })
+    : text('landing.hello');
+  const visits = upcoming === 1
+    ? text('landing.visitsOne')
+    : upcoming > 0
+      ? text('landing.visitsMany', { count: upcoming })
+      : text('landing.visitsNone');
 
   return (
     <WebPage
       title={title}
-      lede={isLoggedIn
-        ? 'Twoje salony, terminy i wyszukiwanie w jednym miejscu.'
-        : 'Wybierz usługę i miasto. Porównaj salony beauty i wellness i zarezerwuj termin online.'}
+      lede={isLoggedIn ? text('landing.homeIn') : text('landing.homeOut')}
     >
       <Seo
         title={title}
@@ -125,25 +134,25 @@ export function WebHome() {
       {isLoggedIn ? (
         <View style={styles.personal}>
           <Link href="/appointments" style={styles.personalLink}>
-            {upcoming === 1 ? '1 nadchodząca wizyta' : upcoming > 0 ? `${upcoming} nadchodzące wizyty` : 'Twoje wizyty'}
+            {visits}
           </Link>
-          <Link href="/favorites" style={styles.personalLink}>Ulubione salony</Link>
+          <Link href="/favorites" style={styles.personalLink}>{text('landing.favoriteSalons')}</Link>
         </View>
       ) : null}
       <View style={styles.search}>
         <View style={styles.field}>
-          <Text style={styles.fieldLabel}>Usługa lub salon</Text>
+          <Text style={styles.fieldLabel}>{text('landing.serviceLabel')}</Text>
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="np. depilacja, laser, fryzjer"
+            placeholder={text('landing.servicePlaceholder')}
             placeholderTextColor="#3f3a4c"
             style={styles.input}
-            accessibilityLabel="Usługa lub salon"
+            accessibilityLabel={text('landing.serviceLabel')}
           />
         </View>
         <View style={[styles.field, styles.cityField]}>
-          <Text style={styles.fieldLabel}>Miasto</Text>
+          <Text style={styles.fieldLabel}>{text('landing.cityLabel')}</Text>
           <CityField
             value={city}
             onChangeText={setCity}
@@ -162,7 +171,7 @@ export function WebHome() {
           }}
           accessibilityRole="button"
         >
-          <Text style={styles.goText}>Szukaj</Text>
+          <Text style={styles.goText}>{text('landing.search')}</Text>
         </Pressable>
       </View>
       <Pressable
@@ -172,13 +181,13 @@ export function WebHome() {
         accessibilityRole="button"
       >
         <Text style={styles.locateText}>
-          {busy ? 'Szukam lokalizacji…' : place?.status === 'denied' ? 'Lokalizacja wyłączona — spróbuj ponownie' : userCity ? `W pobliżu: ${userCity}` : 'Użyj mojej lokalizacji'}
+          {busy ? text('landing.locationBusy') : place?.status === 'denied' ? text('landing.locationDenied') : userCity ? text('landing.nearCity', { city: userCity }) : text('landing.useLocation')}
         </Text>
       </Pressable>
-      <Text style={styles.h2}>Kategorie</Text>
+      <Text style={styles.h2}>{text('landing.categories')}</Text>
       <View style={styles.cats}>
         <Pressable onPress={() => { setCategory(''); setApplied((prev) => ({ ...prev, category: '' })); }} style={[styles.cat, !category && styles.catOn]}>
-          <Text style={[styles.catText, !category && styles.catTextOn]}>Wszystkie</Text>
+          <Text style={[styles.catText, !category && styles.catTextOn]}>{text('landing.all')}</Text>
         </Pressable>
         {visibleCategories(categories).map((item) => {
           const value = item.value || item.slug;
@@ -192,27 +201,30 @@ export function WebHome() {
               }}
               style={[styles.cat, on && styles.catOn]}
             >
-              <Text style={[styles.catText, on && styles.catTextOn]}>{item.label || item.name || categoryLabel(value, 'pl')}</Text>
+              <Text style={[styles.catText, on && styles.catTextOn]}>{categoryName(language, value, item.label || item.name || '')}</Text>
             </Pressable>
           );
         })}
       </View>
       <View style={styles.resultsHead}>
-        <Text style={styles.h2}>{applied.query || applied.city || applied.category ? 'Salony' : 'Polecane'}</Text>
-        <Link href="/map" style={styles.mapLink}>Pokaż na mapie</Link>
+        <Text style={styles.h2}>{applied.query || applied.city || applied.category ? text('landing.salons') : text('landing.featured')}</Text>
+        <Link href="/map" style={styles.mapLink}>{text('landing.showMap')}</Link>
       </View>
-      <Text style={styles.count}>{loading ? 'Szukamy salonów…' : pluralCount(visible.length, FIRM_FORMS)}</Text>
+      <Text style={styles.count}>{loading ? text('landing.searching') : `${visible.length} ${firmWord(visible.length, language)}`}</Text>
       {loading ? <ActivityIndicator color="#6d28d9" style={{ marginTop: 24 }} /> : (
         <View style={visible.length > 0 && visible.length <= 2 ? styles.featureList : styles.grid}>
           {visible.length === 0 ? (
             <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>Brak wyników</Text>
-              <Text style={styles.emptyBody}>Zmień frazę, miasto albo kategorię.</Text>
+              <Text style={styles.emptyTitle}>{text('landing.emptyTitle')}</Text>
+              <Text style={styles.emptyBody}>{text('landing.emptyBody')}</Text>
             </View>
           ) : visible.map(({ item, distance }) => (
             <SalonCard
               key={item.id || item.slug}
-              salon={salonCardFromBusiness(item)}
+              salon={{
+                ...salonCardFromBusiness(item),
+                category: categoryName(language, item.category, item.category_label || ''),
+              }}
               featured={visible.length <= 2}
               distance={distance}
             />

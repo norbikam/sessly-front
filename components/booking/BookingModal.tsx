@@ -239,6 +239,7 @@ const BookingModal: React.FC<BookingModalProps> = ({
                     <Text style={styles.metaText}>
                       {formatServicePrice(service, currency, {
                         individuallyPricedLabel: t('booking.individuallyPriced'),
+                        fromLabel: t('price.from'),
                       })}
                       {service.price_is_indicative && !isIndividuallyPriced(service) ? '*' : ''}
                     </Text>

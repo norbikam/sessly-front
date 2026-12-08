@@ -24,6 +24,8 @@ export default function Root({ children }: { children: ReactNode }) {
   return (
     <html {...htmlAttributes} lang="pl">
       <head>
+        <style dangerouslySetInnerHTML={{ __html: 'html.sessly-i18n-pending body{visibility:hidden}' }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{var l=localStorage.getItem('sessly_language');if(l==='en'||l==='de'){document.documentElement.lang=l;document.documentElement.classList.add('sessly-i18n-pending');}setTimeout(function(){document.documentElement.classList.remove('sessly-i18n-pending');},2500);}catch(e){}" }} />
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
